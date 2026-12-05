@@ -601,7 +601,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       if (!drag || H.cameraController) return;
       drag.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
       view.tyaw = THREE.MathUtils.clamp(view.tyaw - e.movementX * 0.15, -12, 12);      // the world is filled where the camera
-      view.tpitch = THREE.MathUtils.clamp(view.tpitch + e.movementY * 0.12, 40, 55);  // looks; never so low the far edge shows
+      view.tpitch = THREE.MathUtils.clamp(view.tpitch + e.movementY * 0.12, view.pitchMin ?? 40, view.pitchMax ?? 55);  // looks; never so low the far edge shows
     });
     addEventListener('pointerup', () => { if (drag && drag.moved < 6 && autoOpen && !H.cameraController) setOpen(!up); drag = null; });
 

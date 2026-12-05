@@ -1096,6 +1096,7 @@ uniform float uBoost;
 void main() {
   vec2 texel = 1.0 / uRes;
   vec3 base = textureLod( tColor, vUv, 0.0 ).rgb;
+  if ( any( isnan( base ) ) || any( isinf( base ) ) ) base = vec3( 0.5 );   // one bad pixel must not bloom into a disc
   float c = coc( vUv );
   if ( c < 0.6 ) { gl_FragColor = vec4( base, 1.0 ); return; }
   float phi = hash12( gl_FragCoord.xy ) * 6.2831853;
@@ -1107,7 +1108,8 @@ void main() {
     vec2 uv = vUv + o * texel;
     float d = length( o );
     float w = smoothstep( d - 1.0, d + 1.0, coc( uv ) ) * pow( tr, 0.6667 ); // ... re-weighted to the area; tap must reach us
-    vec3 s = min( textureLod( tColor, uv, 0.0 ).rgb, vec3( 24.0 ) );
+    vec3 s = textureLod( tColor, uv, 0.0 ).rgb;
+    s = ( any( isnan( s ) ) || any( isinf( s ) ) ) ? base : min( s, vec3( 24.0 ) );
     w *= 1.0 + uBoost * min( dot( s, vec3( 0.2126, 0.7152, 0.0722 ) ), 6.0 );
     acc += s * w; wsum += w;
   }
