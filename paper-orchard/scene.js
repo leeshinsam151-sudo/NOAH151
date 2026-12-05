@@ -400,227 +400,254 @@ const paintThatch = (P) => {
   P.marks('hatch', { color: shade(C.straw, -0.4), alpha: 0.35, size: 0.05, angle: 1.4 });
 };
 
-// ---- 8. the hero: a forager in a teal hood with a hazel staff, a 3D doll of T-cards ---------------------------------
-// Every part is a frontal card with a profile card right behind it; overlapping cards sit in their own layers (the hood
-// face in front of the tunic, the legs behind it); limbs hang beside the body; the tool hangs beside the hand, outside
-// the arm, as its own T; the satchel (or basket, or cape) stands behind the torso's profile. Faces +z; the harness yaws her.
+// ---- 8. the hero: a forager, a papertoy of folded tubes ------------------------------------------------------------------
+// Every part is a volume folded from one strip of card: the head an octagonal tube (the face printed across its three
+// front panels, the hair wrapping round to the back), the body a flared tube (a tunic, a dress, overalls, a vest),
+// arms and legs six-sided tubes on shoulder and hip pivots, boots little boxes, hats cones, discs and drums. Seen from
+// any side it is the same solid; nothing is printed where it should not be (no face on the back of her head). Parts
+// stand apart: limbs beside the body, things on the back behind it, hair and hats outside the head.
+// Panel names are 'part#i': the panels of one folded part meet at their creases (the clip check lets those touch).
 // her look: the dressing room's choices. Colours: hood (the hat's colour), tunic (the outfit's), trousers, skin, hair,
-// satchel (the back item's); shapes: hat, hairStyle, outfit, back, tool; badge: a little sign printed on the hat.
+// satchel (the back item's); shapes: hat, hairStyle, outfit, back, tool; badge: a little pin on the hat.
 const LOOK0 = { hood: '#2f6272', tunic: '#bf5236', trousers: '#4b3b52', skin: '#f3dcbf', hair: '#8a4a26', satchel: '#b9873f', badge: 'leaf', hat: 'hood', hairStyle: 'bob', outfit: 'tunic', back: 'satchel', tool: 'staff' };
 const heroDoll = (look = LOOK0) => {
   const THREE = H.THREE, g = new THREE.Group(), body = new THREE.Group(); g.add(body);
-  const PROFILE = -Math.PI / 2, T = 0.05, GAP = 0.03, SIDE = 0.01;
-  const card = ([pts, paint], seed, { x = 0, y = 0, z = 0, ry = 0, parent = body, back = 'mirror', name = '', cut = null } = {}) => {
-    const m = makeCard(pts, { paint, paper: H.paper, thickness: T, edgeWidth: 0.04, pxPerUnit: 64, seed, back, folds: [], geomPts: cut });
-    m.position.set(x, y, z); m.rotation.y = ry; m.name = name; parent.add(m); return m;
-  };
-  const ext = ([pts]) => pts.reduce((e, [x, y]) => ({ x0: Math.min(e.x0, x), x1: Math.max(e.x1, x), y0: Math.min(e.y0, y), y1: Math.max(e.y1, y) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
-  const behind = (piece, z0) => z0 - T / 2 - GAP - ext(piece).x1;
-  const band = (pts, lo, hi, k = 1) => [[lo, 1], [hi, -1]].reduce((poly, [v, s]) => {
-    const out = [], ok = (p) => s * (p[k] - v) >= 0;
-    poly.forEach((a, i) => { const b = poly[(i + 1) % poly.length]; if (ok(a)) out.push(a); if (ok(a) !== ok(b)) { const t = (v - a[k]) / (b[k] - a[k]); out.push(k ? [a[0] + (b[0] - a[0]) * t, v] : [v, a[1] + (b[1] - a[1]) * t]); } });
-    return out;
-  }, pts);
-  const plain = (c) => (P) => { P.gradient(shade(c, 0.08), shade(c, -0.1), 0.5); P.felt(); P.innerShade(shade(c, -0.5), { alpha: 0.25, blurPx: 8 }); };
-  // a card's back is printed through the mirrored outline: back art draws with x flipped (s = -1)
-  const flip = (s) => ({
-    ell: (gg, x, y, rx, ry, r = 0) => D.ell(gg, s * x, y, rx, ry, s * r),
-    rect: (gg, x, y, w, h, rr = 0) => D.rect(gg, s > 0 ? x : -x - w, y, w, h, rr),
-    poly: (gg, p) => D.poly(gg, p.map(([x, y]) => [s * x, y])),
-  });
   const L = { ...LOOK0, ...look };
+  const T = 0.03, AIR = 0.006;
+  const PRINT = { paper: H.paper, thickness: T, edgeWidth: 0.022, pxPerUnit: 60, back: 'kraft', folds: [], contact: { amount: 0, height: 0.4 } };   // one folded sheet: no contact shade at each panel's foot
   const OUT = L.outfit, shirtly = OUT === 'overalls' || OUT === 'vest', dress = OUT === 'dress';
-  const tunic = L.tunic, tunicSide = shade(L.tunic, -0.08), trim = '#efdcb4', belt = '#5a3a22', shirt = '#ece0c4', hood = L.hood, hoodSide = shade(L.hood, -0.07), skin = L.skin;
-  const trousers = OUT === 'overalls' ? L.tunic : L.trousers, boot = '#4a2c1a', satchel = L.satchel, hair = L.hair, straw = '#d6ae5a', cream = '#f1e3c4';
-  const Z = { face: 0.08, tunic: 0, legs: dress ? -0.2 : -0.16 };   // under a skirt the legs stand further back
-  // the body: a tunic (scalloped hem, belt, V collar), a dress (a flared skirt from the waist), overalls (a bib and
-  // straps over a cream shirt) or a vest (two open panels over the shirt). Her arms hang beside the chest, so below the
-  // shoulders nothing reaches wider than the tunic: the dress flares only under her hands.
-  const bodyH = dress ? 1.68 : 1.28, tunicY = dress ? 0.38 : 0.78;
-  const tunicFront = P2.drawnPiece((gg, ink) => {
-    const t = bodyH;
-    if (dress) {
-      gg.fillStyle = ink(tunic); D.rect(gg, -0.36, 0.74, 0.72, t - 0.74, 0.18); D.poly(gg, [[-0.34, 0.82], [0.34, 0.82], [0.5, 0.08], [0.44, 0], [-0.44, 0], [-0.5, 0.08]]);
-      gg.fillStyle = ink(trim); D.poly(gg, [[-0.5, 0.08], [0.5, 0.08], [0.47, 0.2], [-0.47, 0.2]]); D.poly(gg, [[-0.22, t], [0.22, t], [0.05, t - 0.22], [-0.05, t - 0.22]]);
-      gg.fillStyle = ink(shade(tunic, -0.3)); D.rect(gg, -0.36, 0.84, 0.72, 0.12, 0.03);
-      gg.fillStyle = ink(cream, 'print'); for (let k = -2; k <= 2; k++) D.ell(gg, k * 0.18, 0.14, 0.04, 0.04);
-      gg.fillStyle = ink(shade(tunic, -0.25), 'print'); D.rect(gg, 0.1, 0.38, 0.18, 0.16, 0.04);
-      gg.fillStyle = ink('#6f8f45', 'print'); D.ell(gg, 0.2, t - 0.3, 0.07, 0.04, 0.6);
-    } else if (shirtly) {
-      gg.fillStyle = ink(shirt); D.rect(gg, -0.38, 0, 0.76, t, 0.2);
-      gg.fillStyle = ink(shade(shirt, -0.12), 'print'); D.poly(gg, [[-0.16, t], [0.16, t], [0, t - 0.14]]);
-      if (OUT === 'overalls') {
-        gg.fillStyle = ink(tunic); D.rect(gg, -0.38, 0, 0.76, 0.62, 0.12); D.rect(gg, -0.22, 0.5, 0.44, 0.5, 0.05);
-        D.poly(gg, [[-0.22, 0.96], [-0.1, 0.96], [-0.22, t], [-0.36, t]]); D.poly(gg, [[0.22, 0.96], [0.1, 0.96], [0.22, t], [0.36, t]]);
-        gg.fillStyle = ink(shade(tunic, -0.18), 'print'); D.rect(gg, -0.11, 0.62, 0.22, 0.18, 0.03); D.rect(gg, -0.005, 0, 0.01, 0.42);
-        gg.fillStyle = ink('#d9a640', 'print'); D.ell(gg, -0.16, 0.93, 0.035, 0.035); D.ell(gg, 0.16, 0.93, 0.035, 0.035);
-      } else {
-        gg.fillStyle = ink(belt); D.rect(gg, -0.38, 0.5, 0.76, 0.14, 0.03);
-        gg.fillStyle = ink(tunic); D.poly(gg, [[-0.38, 0.22], [-0.05, 0.22], [-0.05, 0.86], [-0.2, t], [-0.38, t]]); D.poly(gg, [[0.38, 0.22], [0.05, 0.22], [0.05, 0.86], [0.2, t], [0.38, t]]);
-        gg.fillStyle = ink(shade(tunic, -0.22), 'print'); D.rect(gg, -0.3, 0.42, 0.16, 0.03); D.rect(gg, 0.14, 0.42, 0.16, 0.03);
-        gg.fillStyle = ink('#d9a640', 'print'); for (const y of [0.36, 0.56, 0.76]) D.ell(gg, -0.09, y, 0.03, 0.03);
-        gg.fillStyle = ink('#6f8f45', 'print'); D.ell(gg, 0.22, 0.98, 0.07, 0.04, 0.6);
+  const tunic = L.tunic, trim = '#efdcb4', belt = '#5a3a22', shirt = '#ece0c4', hood = L.hood, skin = L.skin, hair = L.hair, satchel = L.satchel;
+  const trousers = OUT === 'overalls' ? L.tunic : L.trousers, boot = '#4a2c1a', straw = '#d6ae5a', cream = '#f1e3c4', leaf = '#6f8f45';
+  const HAT = L.hat, HS = L.hairStyle, HOOD = HAT === 'hood';
+  const flat = (c) => (P) => { P.gradient(shade(c, 0.06), shade(c, -0.08), 0.5); P.felt(0.5); P.innerShade(shade(c, -0.5), { alpha: 0.2, blurPx: 6 }); };
+  const named = (m, n) => { m.traverse((o) => { if (o.isMesh) o.name = n; }); return m; };
+  // a folded tube: n panels round a polygon (apothem aB at the foot, aT at the top), their art drawn once on the
+  // unrolled strip (u: arc length from the front centre, y: up the panel); lids and a cone roof of the same card
+  const crease = (x0, y0, x1, y1) => Math.abs(y1 - y0) > 1e-6;   // the slanted sides of a panel: folds round the tube
+  const tube = (name, { n, aB, aT = aB, y0 = 0, h, x = 0, z = 0, parent = body, base, art = null, top = null, bottom = null, cone = 0, coneBase = base, coneArt = null, only = null, seed = 500, lap = 0 }) => {
+    const grp = new THREE.Group(); grp.position.set(x, y0, z); parent.add(grp);
+    // panel widths at the outer face, so the corners close (the inner faces overlap inside, out of sight)
+    const al = 2 * Math.PI / n, tn = Math.tan(al / 2), wB = 2 * (aB + T / 2) * tn, wT = 2 * (aT + T / 2) * tn, s = Math.hypot(h, aB - aT), tilt = Math.atan2(aB - aT, h), wM = (wB + wT) / 2, per = n * wM;
+    const lo = -Math.floor((n - 1) / 2);
+    for (let si = lo; si < lo + n; si++) {
+      if (only && !only(si)) continue;
+      const phi = si * al, pv = new THREE.Group(); pv.position.set(aB * Math.sin(phi), 0, aB * Math.cos(phi)); pv.rotation.y = phi; grp.add(pv);
+      const paint = (P) => {
+        P.gradient(shade(base, 0.06), shade(base, -0.08), 0.5);
+        if (art) for (const k of [-per, 0, per]) P.draw((gg) => { gg.translate(-si * wM + k, 0); art(gg, s); });
+        P.felt(0.5); P.innerShade(shade(base, -0.5), { alpha: 0.07, blurPx: 6 });
+      };
+      const m = makeCard([[-wB / 2 - (wB - wT) / 2 * lap / s, -lap], [wB / 2 + (wB - wT) / 2 * lap / s, -lap], [wT / 2, s], [-wT / 2, s]], { ...PRINT, paint, seed: seed + si * 7, edgeColor: shade(base, -0.04), folds: crease });
+      m.rotation.x = -tilt; m.name = `${name}#${si}`; pv.add(m);
+      if (cone) {   // the roof: a triangle on each top edge, leaning in to an apex above the centre
+        const cv = new THREE.Group(); cv.position.set(aT * Math.sin(phi), h, aT * Math.cos(phi)); cv.rotation.y = phi; grp.add(cv);
+        const sl = Math.hypot(cone, aT), wTc = wT;
+        const cpaint = (P) => { P.gradient(shade(coneBase, 0.08), shade(coneBase, -0.08), 0.5); if (coneArt) P.draw((gg) => coneArt(gg, si, sl, wTc)); P.felt(0.5); P.innerShade(shade(coneBase, -0.5), { alpha: 0.2, blurPx: 6 }); };
+        const c = makeCard([[-wT / 2, 0], [wT / 2, 0], [0, sl]], { ...PRINT, paint: cpaint, seed: seed + 300 + si * 7, edgeColor: shade(coneBase, -0.04), folds: () => true });
+        c.rotation.x = -Math.atan2(aT, cone); c.name = `${name}#c${si}`; cv.add(c);
       }
-    } else {
-      gg.fillStyle = ink(tunic); D.rect(gg, -0.38, 0, 0.76, 1.28, 0.2);
-      gg.fillStyle = ink(trim); D.rect(gg, -0.38, 0, 0.76, 0.14, 0.06);
-      gg.fillStyle = ink(trim); D.poly(gg, [[-0.24, 1.28], [0.24, 1.28], [0.05, 1.02], [-0.05, 1.02]]);
-      gg.fillStyle = ink(belt); D.rect(gg, -0.38, 0.5, 0.76, 0.14, 0.03);
-      gg.fillStyle = ink('#d9a640', 'print'); D.rect(gg, -0.07, 0.51, 0.14, 0.12, 0.02);
-      gg.fillStyle = ink('#6f8f45', 'print'); D.ell(gg, 0.2, 0.96, 0.07, 0.04, 0.6);
     }
-  }, { w: dress ? 1.1 : 0.85, h: bodyH + 0.02, name: 'tunic' });
-  const tx = ext(tunicFront), tunicTop = tunicY + tx.y1;
-  const chestX = dress ? Math.max(...tunicFront[0].filter(([, y]) => y > 0.7).map(([x]) => Math.abs(x))) : tx.x1;   // the skirt's flare is below her hands
-  card(tunicFront, 401, { y: tunicY, z: Z.tunic, back: plain(shade(tunic, -0.06)), name: 'tunic' });
-  const tunicSidePiece = P2.drawnPiece((gg, ink) => {
-    const h = bodyH - 0.04;
-    gg.fillStyle = ink(OUT === 'overalls' ? shade(shirt, -0.06) : tunicSide); D.rect(gg, -0.24, 0, 0.48, h, 0.18);
-    if (OUT === 'overalls') { gg.fillStyle = ink(tunicSide); D.rect(gg, -0.24, 0, 0.48, 0.6, 0.1); }
-    else if (dress) { gg.fillStyle = ink(shade(tunic, -0.3)); D.rect(gg, -0.24, 0.84, 0.48, 0.12, 0.03); gg.fillStyle = ink(trim); D.rect(gg, -0.24, 0.08, 0.48, 0.12, 0.05); }
-    else { gg.fillStyle = ink(belt); D.rect(gg, -0.24, 0.5, 0.48, 0.13, 0.03); if (OUT === 'tunic') { gg.fillStyle = ink(trim); D.rect(gg, -0.24, 0, 0.48, 0.13, 0.05); } }
-  }, { w: 0.55, h: bodyH + 0.02, name: 'tunic side' });
-  const TORSO = 0.32, tunicSideZ = behind(tunicSidePiece, Z.tunic), tunicBack = Z.tunic - T / 2 - GAP - TORSO;
-  card(tunicSidePiece, 402, { y: tunicY + 0.02, z: tunicSideZ, ry: PROFILE, name: 'tunic side', cut: band(tunicSidePiece[0], tunicBack - tunicSideZ, 9, 0) });
-  // legs: trousers (the overalls' own colour), laced boots
-  const legFront = (i) => P2.drawnPiece((gg, ink) => { gg.fillStyle = ink(trousers); D.rect(gg, -0.1, 0.2, 0.2, 0.78, 0.05); gg.fillStyle = ink(boot); D.rect(gg, -0.12, 0, 0.24, 0.3, 0.07); gg.fillStyle = ink(trim, 'print'); D.rect(gg, -0.12, 0.25, 0.24, 0.04); }, { w: 0.3, h: 1.0, name: `leg ${i}` });
-  const legSide = (i) => P2.drawnPiece((gg, ink) => { gg.fillStyle = ink(shade(trousers, -0.08)); D.rect(gg, -0.1, 0.2, 0.2, 0.78, 0.05); gg.fillStyle = ink(boot); D.rect(gg, -0.1, 0, 0.3, 0.3, 0.08); }, { w: 0.45, h: 1.0, name: `leg ${i} side` });
-  const hipX = ext(legFront(0)).x1 + T / 2 + SIDE;
+    const lid = (a, y, up, color, tag) => {   // the polygon closing an end (its corners on the panels' corners)
+      const r = a / Math.cos(al / 2), pts = [];
+      for (let k = 0; k < n; k++) { const t = (k + 0.5) * al + (lo % 2 ? 0 : 0); pts.push([r * Math.sin(t), up ? -r * Math.cos(t) : r * Math.cos(t)]); }
+      if (pts.reduce((A, [px, py], i) => { const [qx, qy] = pts[(i + 1) % n]; return A + px * qy - qx * py; }, 0) < 0) pts.reverse();
+      const m = makeCard(pts, { ...PRINT, paint: flat(color), seed: seed + 900 + (up ? 1 : 2) });
+      m.rotation.x = up ? -Math.PI / 2 : Math.PI / 2; m.position.y = y + (up ? 1 : -1) * (T / 2 + AIR); m.name = `${name}#${tag}`; grp.add(m);
+    };
+    if (top) lid(aT, h, true, top, 'top');
+    if (bottom) lid(aB, 0, false, bottom, 'bottom');
+    return { grp, s, wM, per, aAt: (y) => aB + (aT - aB) * (y / h), R: (a) => a / Math.cos(al / 2) };
+  };
+  // a little box (boots, the satchel): four walls and a lid
+  const box = (name, { w, d, h, x = 0, y = 0, z = 0, parent = body, base, front = null, seed = 700 }) => {
+    const grp = new THREE.Group(); grp.position.set(x, y, z); parent.add(grp);
+    const wall = (W, px, pz, ry, art, tag, k) => {
+      const paint = (P) => { P.gradient(shade(base, 0.06), shade(base, -0.1), 0.5); if (art) P.draw((gg) => art(gg, W, h)); P.felt(0.5); P.innerShade(shade(base, -0.5), { alpha: 0.2, blurPx: 6 }); };
+      const m = makeCard([[-W / 2, 0], [W / 2, 0], [W / 2, h], [-W / 2, h]], { ...PRINT, paint, seed: seed + k, edgeColor: shade(base, -0.04), folds: crease });
+      m.position.set(px, 0, pz); m.rotation.y = ry; m.name = `${name}#${tag}`; grp.add(m);
+    };
+    wall(w, 0, d / 2, 0, front, 'f', 1); wall(w, 0, -d / 2, Math.PI, null, 'b', 2);
+    wall(d, w / 2, 0, Math.PI / 2, null, 'r', 3); wall(d, -w / 2, 0, -Math.PI / 2, null, 'l', 4);
+    const lid = makeCard([[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]], { ...PRINT, paint: flat(shade(base, -0.06)), seed: seed + 5 });
+    lid.rotation.x = -Math.PI / 2; lid.position.y = h + T / 2 + AIR; lid.name = `${name}#lid`; grp.add(lid);
+    return grp;
+  };
+  const disc = (name, { n = 14, r, y, x = 0, z = 0, tiltZ = 0, parent = body, base, art = null, seed = 800 }) => {   // a level disc: a brim, a beret
+    const pts = []; for (let k = 0; k < n; k++) { const t = k / n * Math.PI * 2; pts.push([r * Math.cos(t), r * Math.sin(t)]); }
+    const paint = (P) => { P.gradient(shade(base, 0.08), shade(base, -0.08), 0.5); if (art) P.draw((gg) => art(gg, r)); P.felt(0.5); P.innerShade(shade(base, -0.5), { alpha: 0.2, blurPx: 6 }); };
+    const m = makeCard(pts, { ...PRINT, paint, seed }); const pv = new THREE.Group(); pv.position.set(x, y, z); pv.rotation.z = tiltZ; parent.add(pv);
+    m.rotation.x = -Math.PI / 2; m.name = name; pv.add(m); return pv;
+  };
+  const ball = (name, { r, x = 0, y, z = 0, parent = body, base, seed = 850 }) => {   // a round bead: a slotted cross of two circles
+    const pts = []; for (let k = 0; k < 12; k++) { const t = k / 12 * Math.PI * 2; pts.push([r * Math.cos(t), r + r * Math.sin(t)]); }
+    const m = crossCard(pts, { paint: flat(base), paper: H.paper, thickness: 0.025, edgeWidth: 0.02, pxPerUnit: 60, seed, folds: [] });
+    m.position.set(x, y - r, z); parent.add(named(m, name)); return m;
+  };
+
+  // ---- the body ----------------------------------------------------------------------------------------------------------
+  const SHOULDER = 1.95;
+  const sleeve = shirtly ? shirt : tunic;
+  let torso;   // { aAt(yWorld) } for laying out what hangs beside and behind it
+  if (dress) {
+    const bod = tube('bodice', { n: 10, aB: 0.3, aT: 0.29, y0: 1.31, h: SHOULDER - 1.31, base: tunic, top: tunic, seed: 401,
+      art: (gg, s) => {
+        gg.fillStyle = trim; D.poly(gg, [[-0.13, s], [0.13, s], [0.02, s - 0.2], [-0.02, s - 0.2]]);
+        gg.fillStyle = shade(tunic, -0.3); D.rect(gg, -9, 0, 18, 0.11);
+        gg.fillStyle = leaf; D.ell(gg, 0.14, s - 0.25, 0.06, 0.035, 0.6);
+      } });
+    const sk = tube('skirt', { n: 12, aB: 0.54, aT: 0.3, y0: 0.44, h: 0.85, base: tunic, seed: 421,
+      art: (gg, s) => {
+        gg.fillStyle = trim; D.rect(gg, -9, 0.04, 18, 0.12);
+        gg.fillStyle = cream; for (let u = -3; u <= 3; u += 0.28) D.ell(gg, u, 0.26, 0.035, 0.035);
+        gg.fillStyle = shade(tunic, -0.22); D.rect(gg, 0.12, 0.38, 0.17, 0.15, 0.04);
+      } });
+    torso = { aAt: (y) => (y >= 1.3 ? 0.3 : sk.aAt(Math.max(0, y - 0.44))), R: (a) => a / Math.cos(Math.PI / 10) };
+    void bod;
+  } else {
+    const hem = OUT === 'tunic' ? 0.8 : 0.86, aB = OUT === 'tunic' ? 0.38 : 0.33;
+    const art = OUT === 'tunic' ? (gg, s) => {
+      gg.fillStyle = trim; D.rect(gg, -9, 0, 18, 0.12);
+      gg.fillStyle = belt; D.rect(gg, -9, 0.45, 18, 0.12);
+      gg.fillStyle = '#d9a640'; D.rect(gg, -0.06, 0.46, 0.12, 0.1, 0.02);
+      gg.fillStyle = trim; D.poly(gg, [[-0.14, s], [0.14, s], [0.02, s - 0.24], [-0.02, s - 0.24]]);
+      gg.fillStyle = leaf; D.ell(gg, 0.15, s - 0.3, 0.06, 0.035, 0.6);
+    } : OUT === 'overalls' ? (gg, s) => {
+      gg.fillStyle = shade(shirt, -0.12); D.poly(gg, [[-0.12, s], [0.12, s], [0, s - 0.12]]);
+      gg.fillStyle = tunic; D.rect(gg, -9, 0, 18, 0.42);
+      D.rect(gg, -0.17, 0.3, 0.34, 0.45, 0.03);
+      D.poly(gg, [[-0.17, 0.72], [-0.09, 0.72], [-0.13, s], [-0.22, s]]); D.poly(gg, [[0.17, 0.72], [0.09, 0.72], [0.13, s], [0.22, s]]);
+      for (const c of [-1, 1]) D.poly(gg, [[c * 1.05 - 0.05, s], [c * 1.05 + 0.04, s], [c * 0.8 + 0.04, 0.4], [c * 0.8 - 0.05, 0.4]]);
+      gg.fillStyle = shade(tunic, -0.18); D.rect(gg, -0.09, 0.45, 0.18, 0.14, 0.02); D.rect(gg, -0.005, 0, 0.01, 0.3);
+      gg.fillStyle = '#d9a640'; D.ell(gg, -0.13, 0.69, 0.03, 0.03); D.ell(gg, 0.13, 0.69, 0.03, 0.03);
+    } : (gg, s) => {   // vest
+      gg.fillStyle = belt; D.rect(gg, -9, 0.3, 18, 0.1);
+      gg.fillStyle = tunic; D.poly(gg, [[0.05, 0.14], [9, 0.14], [9, s], [0.15, s], [0.05, s - 0.4]]); D.poly(gg, [[-0.05, 0.14], [-9, 0.14], [-9, s], [-0.15, s], [-0.05, s - 0.4]]);
+      gg.fillStyle = shade(tunic, -0.22); D.rect(gg, -0.3, 0.42, 0.14, 0.025); D.rect(gg, 0.16, 0.42, 0.14, 0.025);
+      gg.fillStyle = '#d9a640'; for (const y of [0.3, 0.5, 0.7]) D.ell(gg, -0.09, y, 0.025, 0.025);
+      gg.fillStyle = leaf; D.ell(gg, 0.2, s - 0.3, 0.06, 0.035, 0.6);
+    };
+    const tb = tube('torso', { n: 12, aB, aT: 0.29, y0: hem, h: SHOULDER - hem, base: shirtly ? shirt : tunic, top: shirtly ? shirt : tunic, art, seed: 401 });
+    torso = { aAt: (y) => tb.aAt(Math.max(0, y - hem)), R: tb.R };
+  }
+  // the satchel's strap, printed across the chest: a thin card band would only stand off the body
+  // legs: trousers, laced boots (boxes, toes forward)
+  const HIP = 0.95, hipX = 0.17;
   const legs = [-hipX, hipX].map((x, i) => {
-    const hip = new THREE.Group(); hip.position.set(x, 0.95, Z.legs); body.add(hip);
-    const side = legSide(i);
-    card(legFront(i), 410 + i, { y: -0.97, parent: hip, name: `leg ${i}` });
-    card(side, 420 + i, { y: -0.97, z: behind(side, 0), ry: PROFILE, parent: hip, name: `leg ${i} side` });
+    const hip = new THREE.Group(); hip.position.set(x, HIP, 0); body.add(hip);
+    tube(`leg${i}`, { n: 6, aB: 0.095, aT: 0.1, y0: -HIP + 0.19, h: HIP - 0.19, parent: hip, base: trousers, seed: 410 + i * 20,
+      art: (gg) => { gg.fillStyle = boot; D.rect(gg, -9, 0, 18, 0.14); gg.fillStyle = trim; D.rect(gg, -9, 0.12, 18, 0.03); } });
+    box(`leg${i}`, { w: 0.22, d: 0.32, h: 0.15, y: -HIP, z: 0.05, parent: hip, base: boot, seed: 470 + i * 9,
+      front: (gg, w) => { gg.fillStyle = shade(boot, 0.15); D.rect(gg, -w / 2 + 0.03, 0.02, w - 0.06, 0.03); } });
     return hip;
   });
-  // the head: hair (bob, braids, ponytail, short, curls) under a hat (hood, straw hat, pointed cap, beret, flower
-  // crown, or none); the face pale with rosy cheeks; the back of the card prints the back of her hair and hat
-  const HAT = L.hat, HOOD = HAT === 'hood', HS = L.hairStyle;
-  const hairMass = (gg, ink, F, c) => {
-    gg.fillStyle = ink(c);
-    if (HS === 'braids') { F.ell(gg, 0, 0.44, 0.34, 0.36); [[0.28, 0.075], [0.18, 0.07], [0.08, 0.065]].forEach(([y, r]) => { F.ell(gg, -0.31, y, r, r * 1.1); F.ell(gg, 0.31, y, r, r * 1.1); }); }
-    else if (HS === 'ponytail') { F.ell(gg, 0, 0.45, 0.33, 0.35); F.ell(gg, 0.4, 0.42, 0.11, 0.24, -0.35); F.ell(gg, 0.45, 0.22, 0.08, 0.14, -0.2); }
-    else if (HS === 'short') F.ell(gg, 0, 0.47, 0.31, 0.32);
-    else if (HS === 'curly') { F.ell(gg, 0, 0.45, 0.3, 0.32); for (let k = 0; k <= 9; k++) { const t = -0.35 + k / 9 * (Math.PI + 0.7); F.ell(gg, Math.cos(t) * 0.31, 0.45 + Math.sin(t) * 0.31, 0.1, 0.1); } }
-    else { F.ell(gg, 0, 0.44, 0.37, 0.38); F.rect(gg, -0.37, 0.1, 0.74, 0.36, 0.1); }
-  };
-  const hairTies = (gg, ink, F) => {   // braid ribbons and the ponytail's tie, in the hat's colour
-    gg.fillStyle = ink(hood, 'print');
-    if (HS === 'braids') { F.ell(gg, -0.31, 0.04, 0.05, 0.03); F.ell(gg, 0.31, 0.04, 0.05, 0.03); }
-    if (HS === 'ponytail') F.ell(gg, 0.33, 0.58, 0.05, 0.05);
-  };
-  const fringe = (gg, ink) => {
-    gg.fillStyle = ink(hair, 'print');
-    if (HS === 'short') { D.rect(gg, -0.24, 0.53, 0.48, 0.1, 0.05); for (const x of [-0.16, 0, 0.16]) D.ell(gg, x, 0.52, 0.06, 0.05); }
-    else if (HS === 'braids') { D.ell(gg, -0.13, 0.57, 0.16, 0.07, 0.3); D.ell(gg, 0.13, 0.57, 0.16, 0.07, -0.3); }
-    else if (HS === 'ponytail') { D.ell(gg, -0.06, 0.57, 0.24, 0.08, 0.25); D.ell(gg, -0.2, 0.49, 0.07, 0.09); }
-    else if (HS === 'curly') { for (let k = -2; k <= 2; k++) D.ell(gg, k * 0.1, 0.57 - Math.abs(k) * 0.02, 0.065, 0.065); }
-    else { D.rect(gg, -0.26, 0.5, 0.52, 0.12, 0.06); D.ell(gg, -0.2, 0.5, 0.08, 0.1); D.ell(gg, 0.2, 0.5, 0.08, 0.1); }
-  };
-  const hatShape = (gg, ink, F, front) => {   // the hat's silhouette and its colours (front: the details too)
-    if (HAT === 'straw') {
-      gg.fillStyle = ink(straw); F.rect(gg, -0.26, 0.64, 0.52, 0.31, 0.13);
-      gg.fillStyle = ink(shade(straw, 0.08)); F.ell(gg, 0, 0.66, 0.57, 0.1);
-      gg.fillStyle = ink(hood); F.rect(gg, -0.26, 0.74, 0.52, 0.07, 0.02);
-      if (front) { gg.fillStyle = ink(shade(straw, -0.25), 'print'); for (const y of [0.85, 0.9]) F.rect(gg, -0.22, y, 0.44, 0.012); F.rect(gg, -0.48, 0.655, 0.96, 0.012); }
-    } else if (HAT === 'cap') {
-      gg.fillStyle = ink(hood); F.poly(gg, [[-0.31, 0.6], [0.31, 0.6], [0.1, 1.3]]);
-      gg.fillStyle = ink(trim); F.rect(gg, -0.33, 0.56, 0.66, 0.1, 0.04);
-      gg.fillStyle = ink(cream); F.ell(gg, 0.1, 1.3, 0.08, 0.08);
-      if (front) { gg.fillStyle = ink(shade(hood, 0.3), 'print'); [[-0.12, 0.74], [0.1, 0.9], [0.04, 1.08], [0.18, 0.72]].forEach(([x, y]) => F.ell(gg, x, y, 0.025, 0.025)); }
-    } else if (HAT === 'beret') {
-      gg.fillStyle = ink(hood); F.ell(gg, 0.05, 0.71, 0.38, 0.15, -0.1);
-      gg.fillStyle = ink(shade(hood, -0.2)); F.rect(gg, 0.02, 0.82, 0.05, 0.08, 0.02);
-      if (front) { gg.fillStyle = ink(shade(hood, -0.25), 'print'); F.rect(gg, -0.28, 0.6, 0.56, 0.025, 0.01); }
-    } else if (HAT === 'crown') {
-      for (let k = -3; k <= 3; k++) {
-        const x = k * 0.1, y = 0.72 - (k * k) * 0.006;
-        gg.fillStyle = ink('#6f8f45'); F.ell(gg, x + 0.04, y - 0.03, 0.07, 0.035, 0.5);
-        gg.fillStyle = ink(k % 2 ? cream : hood); F.ell(gg, x, y, 0.065, 0.065);
-        if (front) { gg.fillStyle = ink('#d9a640', 'print'); F.ell(gg, x, y, 0.025, 0.025); }
-      }
-    }
-  };
-  const BADGE_AT = { hood: [0.25, 0.7], straw: [0.16, 0.775], cap: [-0.08, 0.8], beret: [-0.18, 0.72], none: [0.24, 0.62] };
-  const badge = (gg, ink) => {
-    const at = BADGE_AT[HAT]; if (!at) return;
-    const [bx, by] = at;
-    if (L.badge === 'leaf') { gg.fillStyle = ink('#6f8f45', 'print'); D.ell(gg, bx + 0.02, by, 0.1, 0.05, 0.7); gg.fillStyle = ink('#9ab35e', 'print'); D.ell(gg, bx - 0.06, by + 0.04, 0.08, 0.04, -0.5); }
-    else if (L.badge === 'flower') { gg.fillStyle = ink(cream, 'print'); for (let k = 0; k < 5; k++) { const t = k / 5 * 6.283; D.ell(gg, bx + Math.cos(t) * 0.055, by + Math.sin(t) * 0.055, 0.045, 0.045); } gg.fillStyle = ink('#d9a640', 'print'); D.ell(gg, bx, by, 0.035, 0.035); }
-    else if (L.badge === 'feather') { gg.fillStyle = ink('#c8432f', 'print'); D.ell(gg, bx - 0.01, by + 0.02, 0.045, 0.14, -0.5); gg.fillStyle = ink('#f3dcbf', 'print'); D.rect(gg, bx - 0.015, by - 0.08, 0.012, 0.2, 0.005); }
-    else if (L.badge === 'star') { gg.fillStyle = ink('#e3b23c', 'print'); const pts = []; for (let k = 0; k < 10; k++) { const t = k / 10 * 6.283 - Math.PI / 2, r = k % 2 ? 0.035 : 0.085; pts.push([bx + Math.cos(t) * r, by - Math.sin(t) * r]); } D.poly(gg, pts); }
-  };
-  const F1 = flip(1), FB = flip(-1);
-  const face = P2.drawnPiece((gg, ink) => {
-    if (HOOD) { gg.fillStyle = ink(hood); D.ell(gg, 0, 0.42, 0.42, 0.42); D.poly(gg, [[-0.2, 0.7], [0.2, 0.7], [0.02, 0.98], [-0.04, 0.98]]); }
-    else hairMass(gg, ink, F1, hair);
-    gg.fillStyle = ink(skin); D.ell(gg, 0, 0.36, 0.28, 0.3);
-    fringe(gg, ink);
-    if (HOOD && HS === 'braids') { gg.fillStyle = ink(hair); D.ell(gg, -0.33, 0.1, 0.065, 0.1); D.ell(gg, 0.33, 0.1, 0.065, 0.1); }
-    if (!HOOD) hatShape(gg, ink, F1, true);
-    hairTies(gg, ink, F1);
-    badge(gg, ink);
-    gg.fillStyle = ink('#2a1608', 'print'); D.ell(gg, -0.11, 0.35, 0.04, 0.055); D.ell(gg, 0.11, 0.35, 0.04, 0.055);
-    gg.fillStyle = ink('#e59a84', 'print'); D.ell(gg, -0.18, 0.25, 0.05, 0.035); D.ell(gg, 0.18, 0.25, 0.05, 0.035);
-    gg.fillStyle = ink('#8a3a22', 'print'); D.rect(gg, -0.06, 0.18, 0.12, 0.03, 0.015);
-    if (HOOD) { gg.fillStyle = ink(trim, 'print'); D.rect(gg, -0.36, 0.03, 0.72, 0.07, 0.03); }
-  }, { w: 1.3, h: 1.45, name: 'face' });
-  const headBackArt = HOOD ? plain(hood) : (P) => {
-    P.parts((gg, ink) => {
-      gg.fillStyle = ink(skin); FB.ell(gg, 0, 0.36, 0.28, 0.3);
-      hairMass(gg, ink, FB, hair); hatShape(gg, ink, FB, false); hairTies(gg, ink, FB);
-    });
-    P.innerShade('#3a2010', { alpha: 0.3, blurPx: 8 });
-  };
-  const headY = 1.86;
-  card(face, 404, { y: headY, z: Z.face, back: headBackArt, name: 'face' });
-  // the head in profile: +x is her front (the face plane), so a hat brim or a ponytail reaches back, never forward
-  const headSide = P2.drawnPiece((gg, ink) => {
-    if (HOOD) {
-      gg.fillStyle = ink(hoodSide); D.ell(gg, -0.04, 0.42, 0.38, 0.4);
-      gg.fillStyle = ink(skin); D.ell(gg, 0.16, 0.36, 0.16, 0.26);
-      gg.fillStyle = ink('#2a1608', 'print'); D.ell(gg, 0.22, 0.36, 0.03, 0.045);
-      gg.fillStyle = ink(shade(hoodSide, -0.2), 'print'); D.rect(gg, -0.3, 0.3, 0.3, 0.03);
-      return;
-    }
-    const hs = shade(hair, -0.06);
-    gg.fillStyle = ink(hs);
-    if (HS === 'ponytail') { D.ell(gg, -0.04, 0.45, 0.33, 0.35); D.ell(gg, -0.4, 0.4, 0.11, 0.24, 0.45); D.ell(gg, -0.48, 0.2, 0.08, 0.14, 0.2); }
-    else if (HS === 'braids') { D.ell(gg, -0.04, 0.44, 0.34, 0.36); D.ell(gg, -0.12, 0.16, 0.07, 0.16); }
-    else if (HS === 'short') D.ell(gg, -0.02, 0.47, 0.31, 0.32);
-    else if (HS === 'curly') { D.ell(gg, -0.04, 0.45, 0.3, 0.32); for (let k = 0; k <= 7; k++) { const t = Math.PI * 0.35 + k / 7 * Math.PI * 1.1; D.ell(gg, -0.04 + Math.cos(t) * 0.3, 0.45 + Math.sin(t) * 0.3, 0.1, 0.1); } }
-    else { D.ell(gg, -0.04, 0.44, 0.37, 0.38); D.rect(gg, -0.4, 0.1, 0.44, 0.36, 0.1); }
-    gg.fillStyle = ink(skin); D.ell(gg, 0.16, 0.36, 0.16, 0.26);
-    gg.fillStyle = ink(shade(skin, -0.12), 'print'); D.ell(gg, -0.02, 0.34, 0.05, 0.07);
-    gg.fillStyle = ink(hair, 'print'); D.ell(gg, 0.14, 0.56, 0.14, 0.07, -0.3);
-    gg.fillStyle = ink('#2a1608', 'print'); D.ell(gg, 0.22, 0.36, 0.03, 0.045);
-    gg.fillStyle = ink('#e59a84', 'print'); D.ell(gg, 0.18, 0.26, 0.04, 0.03);
-    if (HAT === 'straw') { gg.fillStyle = ink(straw); D.rect(gg, -0.3, 0.64, 0.52, 0.31, 0.13); gg.fillStyle = ink(shade(straw, 0.08)); D.ell(gg, -0.04, 0.66, 0.5, 0.08); gg.fillStyle = ink(hood); D.rect(gg, -0.3, 0.74, 0.52, 0.07, 0.02); }
-    else if (HAT === 'cap') { gg.fillStyle = ink(hood); D.poly(gg, [[-0.36, 0.6], [0.26, 0.6], [-0.12, 1.28]]); gg.fillStyle = ink(trim); D.rect(gg, -0.38, 0.56, 0.66, 0.1, 0.04); gg.fillStyle = ink(cream); D.ell(gg, -0.12, 1.28, 0.08, 0.08); }
-    else if (HAT === 'beret') { gg.fillStyle = ink(hood); D.ell(gg, -0.08, 0.72, 0.36, 0.14, 0.15); }
-    else if (HAT === 'crown') for (let k = -2; k <= 2; k++) { gg.fillStyle = ink('#6f8f45'); D.ell(gg, k * 0.12 - 0.04, 0.7, 0.07, 0.035, 0.5); gg.fillStyle = ink(k % 2 ? cream : hood); D.ell(gg, k * 0.12, 0.73, 0.06, 0.06); }
-    if (HS === 'ponytail' || HS === 'braids') { gg.fillStyle = ink(hood, 'print'); D.ell(gg, HS === 'braids' ? -0.12 : -0.3, HS === 'braids' ? 0.02 : 0.56, 0.05, 0.04); }
-  }, { w: 1.3, h: 1.45, name: 'head side' });
-  const headSideZ = behind(headSide, Z.face), headBack = headSideZ + ext(headSide).x0;
-  card(headSide, 405, { y: headY, z: headSideZ, ry: PROFILE, name: 'head side', cut: band(headSide[0], tunicTop + GAP - headY, HOOD ? 0.78 : 9) });
-  // arms: sleeves (the shirt's under overalls or a vest), cream cuffs, hands; the right hand holds the tool
-  const sleeve = shirtly ? shirt : tunic, sleeveSide = shade(sleeve, -0.08);
-  const armArt = (c, name) => P2.drawnPiece((gg, ink) => { gg.fillStyle = ink(c); D.rect(gg, -0.1, 0.14, 0.2, 0.66, 0.09); gg.fillStyle = ink(shirtly ? shade(shirt, -0.12) : trim); D.rect(gg, -0.1, 0.12, 0.2, 0.1, 0.04); gg.fillStyle = ink(skin); D.ell(gg, 0, 0.08, 0.09, 0.08); }, { w: 0.3, h: 0.85, name });
-  const shoulderX = chestX + ext(armArt(sleeve, 'arm')).x1 + SIDE;
+  // arms beside the body: sleeves, cuffs, hands (the hand is the tube's foot and its lid)
+  const ARM = 0.72, armA = 0.085, armR = armA / Math.cos(Math.PI / 6);
+  const shoulderX = torso.R(torso.aAt(SHOULDER - ARM)) + armR + 0.022;
   const arms = [-shoulderX, shoulderX].map((x, i) => {
-    const sh = new THREE.Group(); sh.position.set(x, 1.98, Z.tunic); body.add(sh);
-    const side = armArt(sleeveSide, `arm ${i} side`);
-    card(armArt(sleeve, `arm ${i}`), 430 + i, { y: -0.8, parent: sh, name: `arm ${i}` });
-    card(side, 440 + i, { y: -0.8, z: behind(side, 0), ry: PROFILE, parent: sh, name: `arm ${i} side` });
+    const sh = new THREE.Group(); sh.position.set(x, SHOULDER - 0.02, 0); body.add(sh);
+    tube(`arm${i}`, { n: 6, aB: armA, y0: -ARM, h: ARM, parent: sh, base: sleeve, top: sleeve, bottom: skin, seed: 430 + i * 20,
+      art: (gg) => { gg.fillStyle = skin; D.rect(gg, -9, 0, 18, 0.13); gg.fillStyle = shirtly ? shade(shirt, -0.12) : trim; D.rect(gg, -9, 0.12, 18, 0.07); } });
     return sh;
   });
-  // the tool: a slotted cross (two printed planes, the way the kit builds a post), hung beside the hand. Its grip sits
-  // at y ~1.0 of the art, where the hand closes on it: a hazel staff, a wooden sword, a shepherd's crook, a fruit net
+  tube('neck', { n: 6, aB: 0.12, y0: SHOULDER + 0.04, h: 0.09, base: skin, seed: 490 });
+
+  // ---- the head ----------------------------------------------------------------------------------------------------------
+  const HEAD = 2.0, CHIN = 0.13, HH = 0.37, TOPH = 0.1, headA = 0.37, headAT = 0.385, crownA = 0.3;
+  const PENT = (gg, cx, cy, r, c) => { gg.fillStyle = c; for (let k = 0; k < 5; k++) { const t = k / 5 * 6.283; D.ell(gg, cx + Math.cos(t) * r, cy + Math.sin(t) * r, r * 0.8, r * 0.8); } gg.fillStyle = '#d9a640'; D.ell(gg, cx, cy, r * 0.6, r * 0.6); };
+  const faceArt = (gg, s) => {
+    if (!HOOD) {
+      gg.fillStyle = skin; if (HS === 'short') D.rect(gg, -9, 0, 18, 0.12);   // the nape under short hair
+      gg.fillStyle = skin; D.rect(gg, -0.36, -0.1, 0.72, 0.36, 0.12);
+      gg.fillStyle = hair;   // the fringe, by style
+      if (HS === 'short') { D.rect(gg, -0.36, 0.24, 0.72, 0.2); for (const u of [-0.2, -0.07, 0.07, 0.2]) D.ell(gg, u, 0.25, 0.07, 0.05); }
+      else if (HS === 'braids') { D.ell(gg, -0.15, 0.29, 0.2, 0.07, 0.25); D.ell(gg, 0.15, 0.29, 0.2, 0.07, -0.25); D.rect(gg, -0.4, 0.3, 0.8, 0.2); }
+      else if (HS === 'ponytail') { D.ell(gg, -0.05, 0.28, 0.3, 0.07, 0.2); D.rect(gg, -0.4, 0.3, 0.8, 0.2); D.ell(gg, -0.3, 0.2, 0.07, 0.1); }
+      else if (HS === 'curly') { for (let u = -0.32; u <= 0.33; u += 0.11) D.ell(gg, u, 0.28 - Math.abs(u) * 0.08, 0.07, 0.07); D.rect(gg, -0.4, 0.3, 0.8, 0.2); gg.fillStyle = shade(hair, -0.2); for (let u = -3; u < 3; u += 0.16) if (Math.abs(u) > 0.45) D.ell(gg, u, 0.1 + (Math.abs(u * 7) % 2) * 0.12, 0.03, 0.03); }
+      else { D.rect(gg, -0.36, 0.26, 0.72, 0.2); D.ell(gg, -0.29, 0.18, 0.08, 0.12); D.ell(gg, 0.29, 0.18, 0.08, 0.12); for (const u of [-0.1, 0.1]) D.ell(gg, u, 0.26, 0.12, 0.05); }
+    } else {
+      gg.fillStyle = skin; D.rect(gg, -0.33, -0.1, 0.66, 0.37, 0.13);
+      gg.fillStyle = trim; D.rect(gg, -0.37, 0.26, 0.74, 0.045, 0.02); D.rect(gg, -0.39, -0.1, 0.045, 0.4); D.rect(gg, 0.345, -0.1, 0.045, 0.4);
+      gg.fillStyle = hair; for (const u of [-0.18, -0.06, 0.06, 0.18]) D.ell(gg, u, 0.26, 0.08, 0.045);
+      if (HS === 'braids') { D.rect(gg, -0.33, -0.1, 0.05, 0.28); D.rect(gg, 0.28, -0.1, 0.05, 0.28); }
+    }
+    const lum = [1, 3, 5].reduce((t, k, i) => t + parseInt(skin.slice(k, k + 2), 16) / 255 * [0.3, 0.59, 0.11][i], 0);
+    if (lum < 0.5) { gg.fillStyle = '#f4ead6'; D.ell(gg, -0.11, 0.13, 0.05, 0.064); D.ell(gg, 0.11, 0.13, 0.05, 0.064); }   // on a dark face the eyes get their whites
+    gg.fillStyle = '#2a1608'; D.ell(gg, -0.11, 0.13, 0.036, 0.05); D.ell(gg, 0.11, 0.13, 0.036, 0.05);
+    gg.fillStyle = '#fff6e6'; D.ell(gg, -0.1, 0.15, 0.013, 0.013); D.ell(gg, 0.12, 0.15, 0.013, 0.013);
+    gg.fillStyle = '#e59a84'; D.ell(gg, -0.22, 0.06, 0.055, 0.035); D.ell(gg, 0.22, 0.06, 0.055, 0.035);
+    gg.fillStyle = '#8a3a22'; D.rect(gg, -0.05, 0.015, 0.1, 0.025, 0.012);
+  };
+  const roof = { hood: 0.34, cap: 0.7, crown: 0.12, none: 0.13, curly: 0.16 };
+  const coneH = HOOD ? roof.hood : HAT === 'cap' ? roof.cap : (HAT === 'straw' || HAT === 'beret') ? 0 : HS === 'curly' ? roof.curly : HAT === 'crown' ? roof.crown : roof.none;
+  const capColor = HOOD || HAT === 'cap' ? hood : hair;
+  // the chin band below the face: skin in front, hair (or hood) behind; the face band; the crown band leaning in
+  tube('head', { n: 10, aB: 0.27, aT: headA, y0: HEAD, h: CHIN, base: HOOD ? hood : HS === 'bob' || HS === 'braids' ? hair : skin, seed: 521,
+    art: (gg, s) => {
+      gg.fillStyle = skin; D.rect(gg, -0.3, -0.1, 0.6, s + 0.2, 0.08);
+      if (!HOOD && (HS === 'bob')) { gg.fillStyle = hair; D.rect(gg, -0.36, -0.1, 0.08, s + 0.2); D.rect(gg, 0.28, -0.1, 0.08, s + 0.2); }
+      if (HOOD) { gg.fillStyle = trim; D.rect(gg, -0.34, -0.1, 0.045, s + 0.2); D.rect(gg, 0.295, -0.1, 0.045, s + 0.2); }
+    } });
+  const head = tube('head', { n: 10, aB: headA, aT: headAT, y0: HEAD + CHIN, h: HH, lap: 0.012, base: HOOD ? hood : hair, art: faceArt, seed: 501 });
+  tube('head', { n: 10, aB: headAT, aT: crownA, y0: HEAD + CHIN + HH, h: TOPH, lap: 0.012, base: capColor, cone: coneH, coneBase: capColor, seed: 541,
+    top: coneH ? null : hair,
+    art: HAT === 'cap' ? (gg) => { gg.fillStyle = trim; D.rect(gg, -9, 0, 18, 0.06); } : null,
+    coneArt: HAT === 'cap' ? (gg, si, sl) => { gg.fillStyle = shade(hood, 0.3); if (si % 2 === 0) { D.ell(gg, -0.04, sl * 0.3, 0.025, 0.025); D.ell(gg, 0.03, sl * 0.55, 0.02, 0.02); } } : null });
+  const ring = (name, { n = 8, y, a, r, colors, kind = 'flower', seed = 560, skip = null }) => {   // small round cards standing out from the head's panels
+    for (let k = 0; k < n; k++) {
+      if (skip && skip(k)) continue;
+      const phi = k / n * Math.PI * 2, c = colors[k % colors.length];
+      const piece = P2.drawnPiece((gg, ink) => {
+        if (kind === 'flower') { gg.fillStyle = ink(leaf); D.ell(gg, 0.06, r * 0.7, 0.07, 0.035, 0.5); gg.fillStyle = ink(c); for (let p = 0; p < 5; p++) { const t = p / 5 * 6.283; D.ell(gg, Math.cos(t) * r * 0.55, r + Math.sin(t) * r * 0.55, r * 0.5, r * 0.5); } gg.fillStyle = ink('#d9a640', 'print'); D.ell(gg, 0, r, r * 0.3, r * 0.3); }
+        else { gg.fillStyle = ink(c); D.ell(gg, -r * 0.35, r * 0.9, r * 0.7, r * 0.7); D.ell(gg, r * 0.35, r * 1.05, r * 0.72, r * 0.72); D.ell(gg, 0, r * 0.55, r * 0.6, r * 0.55); }   // a puff of three curls, plain
+      }, { w: r * 3.6, h: r * 3, name });
+      const pv = new THREE.Group(); pv.position.set((a + T + AIR) * Math.sin(phi), y - r, (a + T + AIR) * Math.cos(phi)); pv.rotation.y = phi; body.add(pv);
+      const m = makeCard(piece[0], { ...PRINT, paint: piece[1], seed: seed + k }); m.name = `${name}${k}`; pv.add(m);
+    }
+  };
+  const headTop = HEAD + CHIN + HH + TOPH;
+  if (HAT === 'straw') {
+    disc('straw#brim', { r: 0.56, y: headTop + 0.062, base: shade(straw, 0.06), seed: 811, art: (gg, r) => { gg.fillStyle = shade(straw, -0.2); for (let k = 0.2; k < r; k += 0.12) { gg.beginPath(); gg.arc(0, 0, k, 0, 6.283); gg.lineWidth = 0.012; gg.strokeStyle = shade(straw, -0.25); gg.stroke(); } } });
+    tube('straw', { n: 10, aB: 0.29, aT: 0.27, y0: headTop + 0.084, h: 0.2, base: straw, top: straw, seed: 820,
+      art: (gg) => { gg.fillStyle = hood; D.rect(gg, -9, 0.02, 18, 0.07); gg.fillStyle = shade(straw, -0.22); D.rect(gg, -9, 0.13, 18, 0.012); D.rect(gg, -9, 0.16, 18, 0.012); } });
+  } else if (HAT === 'beret') {
+    disc('beret', { n: 12, r: 0.5, y: headTop + 0.1, x: 0.04, tiltZ: -0.12, base: hood, seed: 830, art: (gg, r) => { gg.lineWidth = 0.02; gg.strokeStyle = shade(hood, -0.25); gg.beginPath(); gg.arc(0, 0, r * 0.82, 0, 6.283); gg.stroke(); } });
+    ball('beret stalk', { r: 0.045, x: 0.02, y: headTop + 0.185, base: shade(hood, -0.2), seed: 835 });
+  } else if (HAT === 'cap') {
+    ball('pompom', { r: 0.075, y: headTop + roof.cap + 0.085, base: cream, seed: 840 });
+  } else if (HAT === 'crown') {
+    ring('crown', { n: 10, y: headTop - TOPH - 0.005, a: headAT, r: 0.075, colors: [hood, cream], seed: 860 });
+  }
+  if (HS === 'curly') ring('curl', { n: 10, skip: (k) => k <= 1 || k >= 9, y: HEAD + CHIN + 0.12, a: headAT + 0.004, r: 0.085, colors: [hair], kind: 'curl', seed: 870 });
+  // hair that hangs: braids down her back (outside whatever she carries there), a ponytail from the back of her head
+  const backA = L.back === 'cape' ? 0.41 : 0.33;   // braids hang outside whatever is on her back
+  if (HS === 'braids') for (const bx of [-0.15, 0.15]) {
+    tube(`braid${bx > 0 ? 1 : 0}`, { n: 6, aB: 0.05, aT: 0.06, y0: 1.66, h: 0.27, x: bx, z: -(backA + 0.09), base: hair, top: hair, bottom: hair, seed: 880 + (bx > 0 ? 9 : 0),
+      art: (gg) => { gg.fillStyle = shade(hair, -0.22); for (let y = 0.06; y < 0.4; y += 0.08) D.rect(gg, -9, y, 18, 0.015); gg.fillStyle = hood; D.rect(gg, -9, 0.01, 18, 0.05); } });
+  }
+  if (HS === 'ponytail') tube('ponytail', { n: 6, aB: 0.05, aT: 0.08, y0: 1.82, h: 0.43, z: -(headAT + 0.14), base: hair, top: hair, bottom: hair, seed: 890,
+    art: (gg, s) => { gg.fillStyle = hood; D.rect(gg, -9, s - 0.08, 18, 0.05); gg.fillStyle = shade(hair, -0.2); D.rect(gg, -9, s * 0.4, 18, 0.012); } });
+  // the badge: a little die-cut pin on the hat (on the hair for the bare-headed)
+  if (L.badge !== 'none' && HAT !== 'crown') {
+    const pin = P2.drawnPiece((gg, ink) => {
+      if (L.badge === 'leaf') { gg.fillStyle = ink(leaf); D.ell(gg, 0.02, 0.08, 0.09, 0.045, 0.7); gg.fillStyle = ink('#9ab35e'); D.ell(gg, -0.05, 0.12, 0.07, 0.035, -0.5); }
+      else if (L.badge === 'flower') PENT(gg, 0, 0.08, 0.05, ink(cream));
+      else if (L.badge === 'feather') { gg.fillStyle = ink('#c8432f'); D.ell(gg, 0, 0.12, 0.04, 0.12, -0.4); gg.fillStyle = ink('#f3dcbf', 'print'); D.rect(gg, -0.005, 0.02, 0.01, 0.18); }
+      else { gg.fillStyle = ink('#e3b23c'); const pts = []; for (let k = 0; k < 10; k++) { const t = k / 10 * 6.283 + Math.PI / 2, r = k % 2 ? 0.03 : 0.075; pts.push([Math.cos(t) * r, 0.08 + Math.sin(t) * r]); } D.poly(gg, pts); }
+    }, { w: 0.26, h: 0.28, name: 'badge' });
+    const onStraw = HAT === 'straw', phi = Math.PI / 5, y = onStraw ? headTop + 0.2 : HEAD + CHIN + 0.24;
+    const a = onStraw ? 0.28 : head.aAt(y - HEAD - CHIN);
+    const pv = new THREE.Group(); pv.position.set((a + T + AIR) * Math.sin(phi), y - 0.08, (a + T + AIR) * Math.cos(phi)); pv.rotation.y = phi; body.add(pv);
+    const m = makeCard(pin[0], { ...PRINT, paint: pin[1], seed: 899 }); m.rotation.x = onStraw ? -Math.atan2(0.02, 0.2) : -Math.atan2(headA - headAT, HH); m.name = 'badge'; pv.add(m);
+  }
+
+  // ---- what she carries ---------------------------------------------------------------------------------------------------
+  // the tool: a slotted cross (two printed planes, the way the kit builds a post), hung beside the hand, its grip at
+  // y ~1.0 of the art: a hazel staff, a wooden sword, a shepherd's crook, a fruit net
   const TOOLS = {
     staff: [0.3, 2.65, (gg, ink) => {
       gg.fillStyle = ink('#9a6a3e'); D.rect(gg, -0.07, 0, 0.14, 2.5, 0.06);
       gg.fillStyle = ink('#b07c4a'); D.ell(gg, 0, 2.5, 0.12, 0.12);
-      gg.fillStyle = ink('#6f8f45', 'print'); D.ell(gg, 0.02, 2.2, 0.06, 0.1, 0.4);
+      gg.fillStyle = ink(leaf, 'print'); D.ell(gg, 0.02, 2.2, 0.06, 0.1, 0.4);
       gg.fillStyle = ink('#5e3c20', 'print'); for (const y of [0.5, 1.15, 1.9]) D.rect(gg, -0.07, y, 0.14, 0.05);
     }],
     sword: [0.3, 2.65, (gg, ink) => {
@@ -649,49 +676,34 @@ const heroDoll = (look = LOOK0) => {
   const [tw, th, tdraw] = TOOLS[L.tool] || TOOLS.staff;
   const toolArt = P2.drawnPiece(tdraw, { w: tw, h: th, name: 'tool' });
   const staff = crossCard(toolArt[0], { paint: toolArt[1], paper: H.paper, thickness: 0.04, edgeWidth: 0.03, pxPerUnit: 64, seed: 450, folds: [] });
-  staff.position.set(0.23, -0.8 - 1.0, 0); staff.traverse((o) => { if (o.isMesh) o.name = 'staff'; }); arms[1].add(staff);
-  // on her back: a satchel or a basket of fruit (a side card right behind the torso's, its own card behind both), or a
-  // cape (one card hung behind the torso, narrower than the chest so the swinging arms pass beside it, and short of
-  // the legs' backswing), or nothing
-  if (L.back === 'satchel' || L.back === 'basket') {
-    const basket = L.back === 'basket', wick = shade(satchel, 0.06);
-    const bag = (side) => P2.drawnPiece((gg, ink) => {
-      const x0 = side ? -0.18 : -0.3, w = side ? 0.36 : 0.6;
-      if (basket) {
-        if (!side) { gg.fillStyle = ink(C.apricot); D.ell(gg, -0.14, 0.62, 0.11, 0.1); gg.fillStyle = ink(C.plum); D.ell(gg, 0.04, 0.66, 0.1, 0.11); gg.fillStyle = ink('#c8432f'); D.ell(gg, 0.18, 0.6, 0.08, 0.08); }
-        gg.fillStyle = ink(wick); D.poly(gg, [[x0, 0.58], [x0 + w, 0.58], [x0 + w - 0.05, 0], [x0 + 0.05, 0]]);
-        gg.fillStyle = ink(shade(wick, -0.15)); D.rect(gg, x0 - 0.01, 0.52, w + 0.02, 0.08, 0.03);
-        gg.fillStyle = ink(shade(wick, -0.25), 'print'); for (const y of [0.12, 0.24, 0.36]) D.rect(gg, x0 + 0.06, y, w - 0.12, 0.018); for (let x = x0 + 0.1; x < x0 + w - 0.05; x += 0.1) D.rect(gg, x, 0.03, 0.018, 0.48);
-      } else {
-        gg.fillStyle = ink(side ? shade(satchel, -0.08) : satchel); D.rect(gg, x0, 0, w, 0.62, 0.1);
-        gg.fillStyle = ink(shade(satchel, -0.22)); D.rect(gg, x0, 0.36, w, 0.26, 0.08);
-        gg.fillStyle = ink('#d9a640', 'print'); D.ell(gg, 0, 0.4, 0.04, 0.04);
-        if (!side) { gg.fillStyle = ink(C.apricot); D.ell(gg, -0.12, 0.68, 0.11, 0.1); gg.fillStyle = ink(C.plum); D.ell(gg, 0.1, 0.7, 0.1, 0.11); }
-      }
-    }, { w: 0.65, h: 0.85, name: basket ? 'basket' : 'satchel' });
-    const bagSide = bag(true), bs = ext(bagSide), bagY = 1.0, DEPTH = 0.2;
-    const bagSideZ = tunicBack - GAP - bs.x1, bagZ = bagSideZ + bs.x1 - DEPTH - GAP - T / 2;
-    card(bagSide, 461, { x: T + SIDE, y: bagY, z: bagSideZ, ry: PROFILE, name: 'satchel side', cut: band(bagSide[0], bs.x1 - DEPTH, 9, 0) });
-    card(bag(false), 460, { y: bagY, z: Math.min(bagZ, headBack - T / 2 - GAP), name: 'satchel' });
+  staff.position.set(0.25, -ARM + 0.06 - 1.08, 0); arms[1].add(named(staff, 'staff'));
+  // on her back: a satchel (a box), a basket of fruit (a flared tube with fruit beads), a short cape (three panels of
+  // a cone, narrower than her shoulders so the swinging arms pass beside it), or nothing
+  const backAt = (y) => torso.R(torso.aAt(y));
+  if (L.back === 'satchel') {
+    const y0 = 1.05, d = 0.2, zf = -(Math.max(backAt(y0), backAt(1.6)) + T + 0.02);
+    box('satchel', { w: 0.5, d, h: 0.52, y: y0, z: zf - d / 2, base: satchel, seed: 720,
+      front: null });
+    const flap = makeCard([[-0.25, 0], [0.25, 0], [0.25, 0.26], [-0.25, 0.26]], { ...PRINT, seed: 725, paint: (P) => { P.gradient(shade(satchel, -0.16), shade(satchel, -0.26), 0.5); P.draw((gg) => { gg.fillStyle = '#d9a640'; D.ell(gg, 0, 0.05, 0.035, 0.035); }); P.felt(0.5); } });
+    flap.position.set(0, y0 + 0.28, zf - d - T - AIR); flap.rotation.y = Math.PI; flap.name = 'satchel flap'; body.add(flap);
+  } else if (L.back === 'basket') {
+    const y0 = 1.2, h = 0.36, aT = 0.21, zc = -(backAt(y0 + h) + T + 0.03 + aT / Math.cos(Math.PI / 8));
+    tube('basket', { n: 8, aB: 0.17, aT, y0, h, z: zc, base: shade(satchel, 0.06), bottom: shade(satchel, -0.1), seed: 740,
+      art: (gg, s) => { gg.fillStyle = shade(satchel, -0.22); for (let y = 0.07; y < s - 0.06; y += 0.08) D.rect(gg, -9, y, 18, 0.014); for (let u = -3; u < 3; u += 0.07) D.rect(gg, u, 0, 0.012, s - 0.06); gg.fillStyle = shade(satchel, -0.12); D.rect(gg, -9, s - 0.07, 18, 0.07); } });
+    ball('fruit0', { r: 0.085, x: -0.06, y: y0 + h + 0.12, z: zc + 0.02, base: C.apricot, seed: 750 });
+    ball('fruit1', { r: 0.08, x: 0.07, y: y0 + h + 0.1, z: zc - 0.04, base: C.plum, seed: 751 });
   } else if (L.back === 'cape') {
-    const capeW = Math.min(0.36, shoulderX - 0.16);
-    const cape = P2.drawnPiece((gg, ink) => {
-      gg.fillStyle = ink(satchel); D.poly(gg, [[-capeW + 0.06, 0.86], [capeW - 0.06, 0.86], [capeW, 0.1], [capeW - 0.06, 0], [0, 0.06], [-capeW + 0.06, 0], [-capeW, 0.1]]);
-      gg.fillStyle = ink(shade(satchel, -0.2)); D.rect(gg, -capeW + 0.04, 0.72, (capeW - 0.04) * 2, 0.16, 0.06);
-      gg.fillStyle = ink(shade(satchel, -0.14), 'print'); for (const x of [-0.14, 0, 0.14]) D.rect(gg, x - 0.008, 0.1, 0.016, 0.58);
-      gg.fillStyle = ink('#d9a640', 'print'); D.ell(gg, 0, 0.8, 0.045, 0.045);
-    }, { w: 0.8, h: 0.92, name: 'cape' });
-    card(cape, 462, { y: 1.18, z: tunicBack - GAP - T / 2, back: plain(shade(satchel, -0.1)), name: 'cape' });
+    tube('cape', { n: 12, aB: 0.46, aT: 0.36, y0: 1.05, h: SHOULDER - 0.02 - 1.05, base: satchel, only: (si) => Math.abs(si) >= 5, seed: 760,
+      art: (gg, s) => { gg.fillStyle = shade(satchel, -0.2); D.rect(gg, -9, s - 0.1, 18, 0.1); gg.fillStyle = trim; D.rect(gg, -9, 0.02, 18, 0.04); } });
   }
-  // the stride: legs linear in distance in the stance, eased in the swing; arms opposite; the tool arm less. Under a
-  // dress the legs take small steps (a full swing would carry the knees through the skirt)
-  const legLen = 0.97 * 1.25, stepLen = 1.2, R = stepLen / (2 * legLen) * (dress ? 0.42 : 1);
+  // the stride: legs linear in distance in the stance, eased in the swing; arms opposite; the tool arm less
+  const legLen = 0.95 * 1.25, stepLen = 1.2, R = stepLen / (2 * legLen);
   const leg = (ph, gait) => { const u = (ph / Math.PI) % 2, A = gait * R; if (u >= 1) return A * (3 - 2 * u); const e = u * u * (3 - 2 * u); return A * (2 * e - 1); };
   let staffBase = 0;
   g.userData.stride = (walked, gait) => {
-    const ph = walked / stepLen * Math.PI, l0 = leg(ph, gait), l1 = leg(ph + Math.PI, gait), k = dress ? 1 / 0.42 : 1;
+    const ph = walked / stepLen * Math.PI, l0 = leg(ph, gait), l1 = leg(ph + Math.PI, gait);
     legs[0].rotation.x = -l0; legs[1].rotation.x = -l1;
-    arms[0].rotation.x = l0 * 0.7 * k; staffBase = l1 * 0.7 * 0.35 * k; arms[1].rotation.x = staffBase;
+    arms[0].rotation.x = l0 * 0.7; staffBase = l1 * 0.7 * 0.35; arms[1].rotation.x = staffBase;
     body.position.y = Math.abs(Math.sin(ph)) * 0.05 * gait;
   };
   g.userData.swing = (a) => { arms[1].rotation.x = staffBase + a; };   // the strike: rotation about the shoulder only
@@ -1305,7 +1317,7 @@ function rebuildHero() {
 
 // the camera for the front matter: a slow drift over the hut and the groves; in the dressing room, close on her
 const V3 = THREE.Vector3, TITLE_AT = new V3(7, 1.2, -6);
-let camCur = null, lastCtx = null, spin = 0, dragSpin = null;
+let camCur = null, lastCtx = null, spin = 0, shown = 0, dragSpin = null;
 function camGoal(t) {
   if (G.mode === 'dress') {
     const p = hero(), wide = innerWidth / innerHeight > 1.1;
@@ -1324,7 +1336,7 @@ const camCtl = (time, dt, ctx) => {
   ctx.target.copy(camCur.look); ctx.setFocus(...gl.focus);
   if (ctx.shadowAt.distanceTo(camCur.look) > 4) { ctx.shadowAt.copy(camCur.look); ctx.fitShadow(ctx.lights, ctx.shadowAt); }
   if (heroDollNode) {
-    if (G.mode === 'dress') { if (!dragSpin) spin += dt * 0.45; heroDollNode.rotation.y = spin - heading(); }
+    if (G.mode === 'dress') { shown += (spin - shown) * (1 - Math.exp(-dt * 10)); heroDollNode.rotation.y = shown - heading(); }   // she turns only when turned (a drag, the turn buttons)
     else heroDollNode.rotation.y = 0;
   }
   if (rebuildT > 0 && (rebuildT -= dt) <= 0) rebuildHero();
@@ -1391,7 +1403,7 @@ front.innerHTML = `
       <div class="row"><span>등</span>${seg('back', SHAPES.back)}</div>${swatchRow('satchel')}
       <div class="row"><span>손</span>${seg('tool', SHAPES.tool)}</div></div>
     <nav class="menu row-menu"><button type="button" class="opt small" data-act="random">무작위</button><button type="button" class="opt" data-act="dress-done" id="dressgo">이대로 출발 ▸</button></nav>
-    <div class="keys">캐릭터를 드래그해 돌려 보세요</div>
+    <div class="turnrow"><button type="button" class="opt small" data-act="rot-l" aria-label="왼쪽으로 돌리기">◀</button><span>드래그하거나 버튼으로 돌려 보세요</span><button type="button" class="opt small" data-act="rot-r" aria-label="오른쪽으로 돌리기">▶</button></div>
   </section>
   <section class="panel pause-card" id="p-pause">
     <h2>잠깐 쉬기</h2>
@@ -1456,9 +1468,10 @@ function act2(a) {
   }
   else if (a === 'settings') { back = G.mode === 'pause' ? 'pause' : 'title'; syncPanels(); show('settings'); }
   else if (a === 'back') { syncPanels(); show(back); }
-  else if (a === 'story-next') { dressFrom = 'new'; spin = 0; syncPanels(); setMode('dress'); }
-  else if (a === 'dress') { dressFrom = 'pause'; spin = 0; syncPanels(); turn(() => { holdCamera(); setMode('dress'); }); }
+  else if (a === 'story-next') { dressFrom = 'new'; spin = shown = 0; syncPanels(); setMode('dress'); }
+  else if (a === 'dress') { dressFrom = 'pause'; spin = shown = 0; syncPanels(); turn(() => { holdCamera(); setMode('dress'); }); }
   else if (a === 'dress-done') { G.name = (front.querySelector('#nm').value.trim() || '채집꾼').slice(0, 8); store.set(LOOK_KEY, { look, name: G.name }); if (rebuildT > 0) { rebuildT = 0; rebuildHero(); } if (dressFrom === 'pause') turn(() => { releaseCamera(); setMode('play'); save.now(); }); else begin(); }
+  else if (a === 'rot-l' || a === 'rot-r') spin += (a === 'rot-l' ? -1 : 1) * Math.PI / 4;
   else if (a === 'random') { for (const k of Object.keys(LOOKS)) look[k] = LOOKS[k][Math.floor(Math.random() * LOOKS[k].length)][0]; for (const k of Object.keys(SHAPES)) look[k] = SHAPES[k][Math.floor(Math.random() * SHAPES[k].length)][0]; syncPanels(); rebuildT = 0.05; }
   else if (a === 'pause') { if (G.mode === 'play') pause(); }
   else if (a === 'resume') setMode('play');
@@ -1520,5 +1533,5 @@ if (capture || Q.has('play') || flags.TEST) {
   holdCamera(); syncPanels();
   if (goNew) setMode('story'); else setMode('title');
 }
-window.__game = { AU, turnTo: (a) => { spin = heading() + a; },  G, S, beasts, sources, npc: () => npc, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave };
+window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave };
 

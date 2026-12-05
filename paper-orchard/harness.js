@@ -939,7 +939,8 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
     function clips(n = 24) {
       if (!hero) return [];
       const found = new Map(), stride = H.heroStride, keep = [walked, gait];
-      const scan = (at) => { for (const c of cardClips(hero.group)) { const k = `${c.a} / ${c.b}`; if (!found.has(k)) found.set(k, { ...c, at }); } };
+      const solid = (n) => (String(n).includes('#') ? String(n).split('#')[0] : null);   // panels of one folded tube (name 'tube#3') meet at their creases
+      const scan = (at) => { for (const c of cardClips(hero.group)) { if (solid(c.a) && solid(c.a) === solid(c.b)) continue; const k = `${c.a} / ${c.b}`; if (!found.has(k)) found.set(k, { ...c, at }); } };
       if (stride) stride(0, 0);
       scan('standing');
       if (stride) for (let i = 0; i < n; i++) { const w = i / n * 4.8; stride(w, 1); scan(`walking ${w.toFixed(1)}`); }

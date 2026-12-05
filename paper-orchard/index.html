@@ -94,7 +94,7 @@
   .dress-card { right: max(4vw, 14px); top: 50%; width: min(440px, 46vw); transform: translateY(-50%) rotate(.8deg); }
   .dress-card:not(.on) { transform: translate(130%, -50%) rotate(6deg); }
   @media (max-aspect-ratio: 11/10) { .dress-card { left: 50%; right: auto; top: auto; bottom: 10px; width: min(520px, 96vw); max-height: 52vh; padding: 16px 20px 14px; transform: translateX(-50%) rotate(.4deg); }
-    .dress-card h2 { font-size: 19px; margin-bottom: 6px; } .dress-card .row { margin: 5px 0; } .dress-card .sw { width: 30px; height: 30px; } .dress-card .keys { display: none; } .dress-card .tabpane { min-height: 0; } .dress-card .seg.tabs { margin: 6px 0 2px; }
+    .dress-card h2 { font-size: 19px; margin-bottom: 6px; } .dress-card .row { margin: 5px 0; } .dress-card .sw { width: 30px; height: 30px; } .dress-card .keys { display: none; } .dress-card .tabpane { min-height: 0; } .dress-card .turnrow { margin-top: 6px; } .dress-card .turnrow span { flex: 1; text-align: center; } .dress-card .seg.tabs { margin: 6px 0 2px; }
     .dress-card .menu.row-menu { margin-top: 8px; } .dress-card .seg button { min-height: 34px; padding: 4px 10px; }
     .dress-card:not(.on) { transform: translate(-50%, 120%); } }
   .menu { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
@@ -121,6 +121,8 @@
   .seg.tabs button { flex: 1; min-height: 36px; border-radius: 4px 4px 0 0; background: transparent; box-shadow: none; font-weight: 700; color: #7a5a3a; }
   .seg.tabs button[aria-pressed=true] { background: #e9dcbc; color: #3c2412; box-shadow: inset 0 -3px 0 #bf5236; }
   .tabpane { min-height: 168px; }
+  .turnrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; opacity: .85; }
+  .turnrow .opt { min-height: 34px; padding: 2px 14px; font-size: 18px; }
   .tabpane .seg button { padding: 5px 10px; }
   .row.dim { opacity: .4; }
   .sw { width: 34px; height: 34px; border-radius: 50%; border: 0; cursor: pointer; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), 0 2px 3px rgba(70,40,16,.3); transition: transform .15s; }
