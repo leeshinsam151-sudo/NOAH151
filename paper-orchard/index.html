@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>종이 과수원 — 팝업북 RPG</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #d4cea0; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: none; }
+  /* the one line of controls: serif, warm cream, no panel; it fades at the first input and never shows in captures */
+  .hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); font: 500 14px/1.4 Georgia, 'Nanum Myeongjo', 'Batang', serif;
+          color: rgba(255,240,214,.86); letter-spacing: .1em; pointer-events: none; white-space: nowrap;
+          text-shadow: 0 1px 3px rgba(74,44,22,.85), 0 0 10px rgba(74,44,22,.35); transition: opacity 1.4s ease; }
+  .hint.gone { opacity: 0; }
+  /* the field ledger: a small torn sheet of cardstock pinned in the corner, inked by hand */
+  .ledger { position: fixed; left: 18px; top: 16px; padding: 12px 18px 13px 16px; min-width: 168px;
+            font: 600 12px/1.25 Georgia, 'Nanum Myeongjo', 'Batang', serif; letter-spacing: .12em; color: rgba(74,46,26,.88);
+            background-color: #f1e6cc; background-image: var(--fibre);
+            clip-path: var(--torn); filter: drop-shadow(3px 4px 3px rgba(96,60,24,.38)); transform: rotate(-1.2deg); transform-origin: 0 0;
+            pointer-events: none; user-select: none; }
+  .ledger .title { font-variant: small-caps; font-size: 13px; letter-spacing: .2em; margin-bottom: 6px; opacity: .8; }
+  .ledger .rule { height: 1px; margin: 6px 0 7px; background: linear-gradient(90deg, rgba(90,58,34,.0), rgba(90,58,34,.55) 12%, rgba(90,58,34,.45) 88%, rgba(90,58,34,0)); }
+  .ledger .row { display: flex; align-items: center; gap: 7px; margin: 3px 0; }
+  .ledger .num { font-size: 15px; letter-spacing: .06em; min-width: 46px; }
+  .hearts { display: flex; gap: 3px; }
+  .hearts svg { width: 22px; height: 20px; transition: transform .35s cubic-bezier(.3,1.6,.5,1); transform-origin: 50% 100%; }
+  .hearts svg.lost { transform: perspective(60px) rotateX(58deg); }
+  .bump { animation: bump .5s cubic-bezier(.3,1.7,.5,1); }
+  @keyframes bump { 0% { transform: rotate(0); } 30% { transform: rotate(-9deg); } 70% { transform: rotate(4deg); } 100% { transform: rotate(0); } }
+  /* a sheet of paper that slides in: fainting and the end of the quest */
+  .sheet { position: fixed; left: 50%; top: 50%; width: 420px; padding: 26px 34px 24px; text-align: center;
+           font: 500 15px/1.6 Georgia, 'Nanum Myeongjo', 'Batang', serif; color: rgba(74,46,26,.9); letter-spacing: .06em;
+           background-color: #f3e9d1; background-image: var(--fibre); clip-path: var(--torn2);
+           filter: drop-shadow(0 10px 8px rgba(80,48,20,.42)); pointer-events: none;
+           transform: translate(-50%, 140vh) rotate(4deg); transition: transform .9s cubic-bezier(.25,1.25,.4,1); }
+  .sheet.on { transform: translate(-50%, -50%) rotate(-1deg); }
+  .sheet h2 { margin: 0 0 8px; font-weight: 600; font-size: 22px; font-variant: small-caps; letter-spacing: .16em; }
+  .sheet .neat { border: 1.5px solid rgba(90,58,34,.5); border-radius: 2px; padding: 16px 12px; outline: 1px solid rgba(90,58,34,.25); outline-offset: 4px; }
+  .sheet small { display: block; margin-top: 10px; opacity: .7; letter-spacing: .14em; }
+</style>
+<!-- three r187 is served from vendor/ (the CDN is unreachable here); "papercraft/" points at the folder holding lib/ -->
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "papercraft/": "./" } }</script>
+</head>
+<body>
+<div class="hint" id="hint">방향키 이동 &nbsp;·&nbsp; 스페이스 공격 / 열매 따기 &nbsp;·&nbsp; E 열매 먹기 &nbsp;·&nbsp; 드래그로 둘러보기</div>
+<!-- 종이 과수원: a pop-up papercraft wandering RPG (three.js). harness.js is the papercraft skill's fixed harness;
+     scene.js is this world and its game. Serve this folder over http and open index.html.
+     ?capture ?test ?still ?diag=key ?ss=2 -->
+<script type="module" src="./scene.js"></script>
+</body>
+</html>
