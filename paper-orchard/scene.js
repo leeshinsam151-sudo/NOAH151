@@ -62,6 +62,15 @@ const H = createHarness({
   light: { leak: C.leak }, lens: { haze: C.haze },
 });
 const { walk, flags } = H;
+const Q = new URLSearchParams(location.search);
+// ---- storage: one viewer's save slot, settings and look (localStorage may be missing or refuse: the game runs without)
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch { /* no storage */ } },
+};
+const SAVE_KEY = 'paper-orchard/save/v1', SET_KEY = 'paper-orchard/settings/v1', LOOK_KEY = 'paper-orchard/look/v1';
+const SAVED_LOOK = () => ({ ...LOOK0, ...(store.get(LOOK_KEY, {})?.look || {}) });
 
 // ---- 3. the printed ground ---------------------------------------------------------------------------------------------
 const PLUM_GROVE = [-15, -9], APRICOT_GROVE = [5, -21], PEAR_GROVE = [-24, -25];
@@ -394,7 +403,9 @@ const paintThatch = (P) => {
 // Every part is a frontal card with a profile card right behind it; overlapping cards sit in their own layers (the hood
 // face in front of the tunic, the legs behind it); limbs hang beside the body; the staff hangs beside the hand, outside
 // the arm, as its own T; the satchel stands behind the torso's profile. Faces +z; the harness yaws her.
-const heroDoll = () => {
+// her look: the dressing room's choices (hood, tunic, trousers, skin, hair, satchel, a badge printed on the hood)
+const LOOK0 = { hood: '#2f6272', tunic: '#bf5236', trousers: '#4b3b52', skin: '#f3dcbf', hair: '#8a4a26', satchel: '#b9873f', badge: 'leaf' };
+const heroDoll = (look = LOOK0) => {
   const THREE = H.THREE, g = new THREE.Group(), body = new THREE.Group(); g.add(body);
   const PROFILE = -Math.PI / 2, T = 0.05, GAP = 0.03, SIDE = 0.01;
   const card = ([pts, paint], seed, { x = 0, y = 0, z = 0, ry = 0, parent = body, back = 'mirror', name = '', cut = null } = {}) => {
@@ -409,7 +420,8 @@ const heroDoll = () => {
     return out;
   }, pts);
   const plain = (c) => (P) => { P.gradient(shade(c, 0.08), shade(c, -0.1), 0.5); P.felt(); P.innerShade(shade(c, -0.5), { alpha: 0.25, blurPx: 8 }); };
-  const tunic = '#bf5236', tunicSide = '#a94631', trim = '#efdcb4', belt = '#5a3a22', hood = '#2f6272', hoodSide = '#29586a', skin = '#f3dcbf', trousers = '#4b3b52', boot = '#4a2c1a', satchel = '#b9873f';
+  const L = { ...LOOK0, ...look };
+  const tunic = L.tunic, tunicSide = shade(L.tunic, -0.08), trim = '#efdcb4', belt = '#5a3a22', hood = L.hood, hoodSide = shade(L.hood, -0.07), skin = L.skin, trousers = L.trousers, boot = '#4a2c1a', satchel = L.satchel;
   const Z = { face: 0.08, tunic: 0, legs: -0.16 };
   // the tunic: a scalloped cream hem, a leather belt with a brass buckle, a V collar, a little leaf brooch
   const tunicFront = P2.drawnPiece((gg, ink) => {
@@ -440,7 +452,11 @@ const heroDoll = () => {
   const face = P2.drawnPiece((gg, ink) => {
     gg.fillStyle = ink(hood); D.ell(gg, 0, 0.42, 0.42, 0.42); D.poly(gg, [[-0.2, 0.7], [0.2, 0.7], [0.02, 0.98], [-0.04, 0.98]]);
     gg.fillStyle = ink(skin); D.ell(gg, 0, 0.36, 0.28, 0.3);
-    gg.fillStyle = ink('#8a4a26', 'print'); D.rect(gg, -0.26, 0.5, 0.52, 0.12, 0.06);
+    gg.fillStyle = ink(L.hair, 'print'); D.rect(gg, -0.26, 0.5, 0.52, 0.12, 0.06); D.ell(gg, -0.2, 0.5, 0.08, 0.1); D.ell(gg, 0.2, 0.5, 0.08, 0.1);
+    if (L.badge === 'leaf') { gg.fillStyle = ink('#6f8f45', 'print'); D.ell(gg, 0.27, 0.7, 0.1, 0.05, 0.7); gg.fillStyle = ink('#9ab35e', 'print'); D.ell(gg, 0.19, 0.74, 0.08, 0.04, -0.5); }
+    else if (L.badge === 'flower') { gg.fillStyle = ink('#f1e3c4', 'print'); for (let k = 0; k < 5; k++) { const t = k / 5 * 6.283; D.ell(gg, 0.25 + Math.cos(t) * 0.055, 0.7 + Math.sin(t) * 0.055, 0.045, 0.045); } gg.fillStyle = ink('#d9a640', 'print'); D.ell(gg, 0.25, 0.7, 0.035, 0.035); }
+    else if (L.badge === 'feather') { gg.fillStyle = ink('#c8432f', 'print'); D.ell(gg, 0.24, 0.72, 0.045, 0.14, -0.5); gg.fillStyle = ink('#f3dcbf', 'print'); D.rect(gg, 0.235, 0.62, 0.012, 0.2, 0.005); }
+    else if (L.badge === 'star') { gg.fillStyle = ink('#e3b23c', 'print'); const pts = []; for (let k = 0; k < 10; k++) { const t = k / 10 * 6.283 - Math.PI / 2, r = k % 2 ? 0.035 : 0.085; pts.push([0.25 + Math.cos(t) * r, 0.7 - Math.sin(t) * r]); } D.poly(gg, pts); }
     gg.fillStyle = ink('#2a1608', 'print'); D.ell(gg, -0.11, 0.35, 0.04, 0.055); D.ell(gg, 0.11, 0.35, 0.04, 0.055);
     gg.fillStyle = ink('#e59a84', 'print'); D.ell(gg, -0.18, 0.25, 0.05, 0.035); D.ell(gg, 0.18, 0.25, 0.05, 0.035);
     gg.fillStyle = ink('#8a3a22', 'print'); D.rect(gg, -0.06, 0.18, 0.12, 0.03, 0.015);
@@ -589,8 +605,8 @@ let heroDollNode = null;
 const keepOut = [], mark = (x, z, r) => keepOut.push([x, z, r]);
 const free = (x, z, m = 0) => TRACK.dist(x, z) > 2.4 + m && keepOut.every(([hx, hz, r]) => Math.hypot(x - hx, z - hz) > r + m);
 function placeHero(x, z) {
-  heroDollNode = heroDoll();
-  H.setHero(popup(null, null, { node: heroDollNode, height: 3.1, x, z, sway: 0.15, scale: 1.25 }), { stride: heroDollNode.userData.stride });
+  heroDollNode = heroDoll(SAVED_LOOK());
+  H.setHero(popup(null, null, { node: heroDollNode, height: 3.1, x, z, sway: 0.15, scale: 1.25 }), { stride: (w, g) => heroDollNode.userData.stride(w, g) });
 }
 if (flags.TEST) {
   placeHero(2, -4);
@@ -705,8 +721,18 @@ H.onRestart(() => life.reset(H.target));
 // wolf pack, then its chief wakes at the north-west end of the track. Each errand pays: a heart more, a harder staff.
 const NEED = { plum: 3, apricot: 3, pear: 2 };
 const NAME = { plum: '자두', apricot: '살구', pear: '배', berry: '산딸기' };
-const G = { hp: 5, maxHp: 5, power: 1, bag: { plum: 0, apricot: 0, pear: 0, berry: 0 }, picked: 0, taken: 0, invuln: 0, atk: -1, atkHit: false,
-  dead: false, deadT: 0, won: false, armed: false, flights: [], flinch: 0, t: 0, t0: null, quest: 'meet', talk: null };
+const G = { hp: 5, maxHp: 5, bonusHp: 0, power: 1, bag: { plum: 0, apricot: 0, pear: 0, berry: 0 }, picked: 0, taken: 0, invuln: 0, atk: -1, atkHit: false,
+  dead: false, deadT: 0, won: false, armed: false, flights: [], flinch: 0, t: 0, playT: 0, quest: 'meet', talk: null,
+  mode: 'title', started: false, name: '채집꾼' };
+// settings: sound, the camera's height and distance, the lens, difficulty (kept between visits when storage allows)
+const SET0 = { sound: true, volume: 0.8, height: 'mid', dist: 'mid', blur: 'mid', diff: 'normal' };
+const S = { ...SET0, ...(store.get(SET_KEY, {}) || {}) };
+const DIFF = { easy: { hp: 2, beastHp: 1, speed: 0.85, cool: 1.35, name: '쉬움' }, normal: { hp: 0, beastHp: 1, speed: 1, cool: 1, name: '보통' }, hard: { hp: -1, beastHp: 1.5, speed: 1.12, cool: 0.8, name: '어려움' } };
+const DF = () => DIFF[S.diff] || DIFF.normal;
+const beastMax = (b) => Math.ceil(b.B.hp * DF().beastHp);
+const fitHp = () => { const m = Math.max(3, 5 + G.bonusHp + DF().hp); G.hp = Math.max(1, Math.min(m, G.hp + (m - G.maxHp))); G.maxHp = m; };
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const NM = () => esc(G.name || '채집꾼');
 const hero = () => H.hero.group.position;
 const heading = () => H.hero.group.rotation.y;
 const THREE = H.THREE;
@@ -727,7 +753,7 @@ const QUEST = {
   boar: { title: '멧돼지 쫓아내기', prog: () => `멧돼지 ${beaten('boar')}/${of('boar').length}`, to: () => nearAt(of('boar').filter((b) => !b.dead).map(posOf)) },
   boarBack: { title: '할머니에게 알리기', prog: () => '멧돼지를 모두 쫓아냈다', to: npcSpot },
   wolf: { title: '늑대 무리 물리치기', prog: () => `늑대 ${beaten('wolf')}/${of('wolf').length}`, to: () => nearAt(of('wolf').filter((b) => !b.dead).map(posOf)) },
-  chief: { title: '늑대 우두머리 물리치기', prog: () => `북서쪽 언덕 아래 · 우두머리 기운 ${Math.max(0, chief().hp)}/${chief().B.hp}`, to: () => posOf(chief()) },
+  chief: { title: '늑대 우두머리 물리치기', prog: () => `북서쪽 언덕 아래 · 우두머리 기운 ${Math.max(0, chief().hp)}/${beastMax(chief())}`, to: () => posOf(chief()) },
   home: { title: '할머니에게 돌아가기', prog: () => '과수원을 지켜 냈다', to: npcSpot },
   done: { title: '과수원에 평화가', prog: () => '', to: () => null },
 };
@@ -755,7 +781,7 @@ ledger.innerHTML = `<div class="title">들판 일지</div><div class="hearts" id
 const sheet = document.createElement('div'); sheet.className = 'sheet';
 const talkEl = document.createElement('div'); talkEl.className = 'talk';
 const noteEl = document.createElement('div'); noteEl.className = 'note';
-if (!new URLSearchParams(location.search).has('capture') || new URLSearchParams(location.search).has('ledger')) document.body.append(ledger, sheet, talkEl, noteEl);
+if (!Q.has('capture') || Q.has('ledger')) document.body.append(ledger, sheet, talkEl, noteEl);
 const $ = (id) => ledger.querySelector('#' + id);
 const arrowEl = $('arrow');
 function ui(bump = null) {
@@ -772,7 +798,7 @@ function hideSheet() { sheet.classList.remove('on'); }
 let noteT = 0;
 function note(html, secs = 3.6) { noteEl.innerHTML = html; noteEl.classList.add('on'); noteT = secs; }
 function setQuest(id, announce = true) {
-  G.quest = id; ui('qtitle');
+  G.quest = id; ui('qtitle'); save.soon();
   if (announce && id !== 'done') note(`<small>새 할 일</small>${QUEST[id].title}`);
   checkQuest();
 }
@@ -783,7 +809,7 @@ function checkQuest() {
   else if (G.quest === 'chief' && chief().dead) { G.quest = 'home'; ui('qtitle'); note('<small>우두머리가 쓰러졌다</small>할머니에게 돌아가자'); }
 }
 function summonChief() {
-  const b = chief(); b.dormant = false; b.hp = b.B.hp;
+  const b = chief(); b.dormant = false; b.hp = beastMax(b);
   H.fold(b.h, true, 0.4);
   setTimeout(() => { const q = b.h.group.position; burst(q.x, 2, q.z, b.B.colors, 30, 1.6); sound(0.9, true); }, 500);
   G.quest = 'chief'; ui('qtitle'); note('<small>멀리서 우렁찬 울음소리…</small>늑대 우두머리가 깨어났다!', 4.4);
@@ -791,17 +817,17 @@ function summonChief() {
 
 // the keeper's lines: Space turns the page; what she says depends on the errand
 const SAY = {
-  meet: () => ({ lines: ['어서 오렴, 꼬마 채집꾼.', '올여름엔 짐승들이 산에서 내려와 과수원을 온통 헤집어 놓았단다.', '우선 잼을 쑬 열매가 필요해. <b>자두 3개, 살구 3개, 배 2개</b>를 따다 주겠니?', '나무 곁에서 스페이스를 누르면 열매를 딸 수 있어. 덤불의 <b>산딸기</b>는 네 몫이란다. 다치면 E 키로 먹으렴.'], then: () => setQuest('fruit') }),
+  meet: () => ({ lines: [`어서 오렴, ${NM()}.`, '올여름엔 짐승들이 산에서 내려와 과수원을 온통 헤집어 놓았단다.', '우선 잼을 쑬 열매가 필요해. <b>자두 3개, 살구 3개, 배 2개</b>를 따다 주겠니?', '나무 곁에서 스페이스를 누르면 열매를 딸 수 있어. 덤불의 <b>산딸기</b>는 네 몫이란다. 다치면 E 키로 먹으렴.'], then: () => setQuest('fruit') }),
   fruit: () => haveFruit()
     ? { lines: ['오, 잘 익은 것만 골라 왔구나!', '자, 갓 쑨 잼을 한 숟갈 먹으렴. 마음이 하나 더 단단해질 거야. <small>최대 마음 +1</small>', '이제 멧돼지들 차례야. 덤불을 파헤치는 <b>멧돼지 4마리</b>를 쫓아내 주렴.'],
-      then: () => { for (const [k, n] of Object.entries(NEED)) G.bag[k] -= n; G.maxHp++; G.hp = G.maxHp; ui('hearts'); setQuest('boar'); } }
+      then: () => { for (const [k, n] of Object.entries(NEED)) G.bag[k] -= n; G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); setQuest('boar'); } }
     : { lines: [`아직 열매가 모자라는구나. ${QUEST.fruit.prog()}`, '왼쪽 숲엔 자두, 위쪽엔 살구, 북서쪽엔 배나무가 있단다.'] },
   boar: () => ({ lines: [`멧돼지가 아직 ${of('boar').length - beaten('boar')}마리 남았구나. 뿔뿔이 굴에 숨어 있단다.`, '돌진하기 전에 몸을 움츠리니, 그때 옆으로 비키렴.'] }),
   boarBack: () => ({ lines: ['멧돼지들이 조용해졌구나! 고맙다.', '영감이 쓰던 참나무 지팡이 끝을 달아 주마. 한 번에 두 배로 아플 게다. <small>공격력 ×2</small>', '남은 건 <b>늑대 무리</b>야. 늑대 4마리를 물리쳐 주렴.'],
     then: () => { G.power = 2; G.hp = G.maxHp; ui('qstaff'); setQuest('wolf'); } }),
   wolf: () => ({ lines: [`늑대가 아직 ${of('wolf').length - beaten('wolf')}마리 남았어. 날쌔니 조심하렴.`] }),
   chief: () => ({ lines: ['우두머리는 북서쪽 언덕 아래 굴에 산단다. 덩치가 크고 한 번 물면 마음 두 개가 날아가.', '움츠렸다 덤빌 때 피하고, 그 틈에 때리렴. 산딸기도 넉넉히 챙기고!'] }),
-  home: () => ({ lines: ['해냈구나! 우두머리가 사라지니 과수원이 다시 숨을 쉬는구나.', '올가을엔 네 덕에 잼 항아리가 가득하겠어. 정말 고맙다, 꼬마 채집꾼.'], then: win }),
+  home: () => ({ lines: ['해냈구나! 우두머리가 사라지니 과수원이 다시 숨을 쉬는구나.', `올가을엔 네 덕에 잼 항아리가 가득하겠어. 정말 고맙다, ${NM()}.`], then: win }),
 };
 function startTalk() {
   const s = SAY[G.quest]?.(); if (!s) return;
@@ -816,9 +842,10 @@ function nextTalk() {
 const nearNpc = () => npc && Math.hypot(hero().x - npc.x, hero().z - npc.z) < 4.6;
 function win() {
   G.quest = 'done'; G.won = true; ui(); dispatchEvent(new Event('blur'));
-  const secs = Math.round(G.t - (G.t0 ?? 0)), mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
+  const secs = Math.round(G.playT), mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
   burst(npc.x, 3, npc.z, [C.apricot, C.plum, C.pear, C.cream], 40, 1.4); sound(0.9, true);
-  showSheet(`<h2>과수원에 평화가</h2>할머니의 부탁을 모두 들어주었어요.<br>걸린 시간 <b>${mm}:${ss}</b> · 딴 열매 <b>${G.picked}</b>개 · 다친 횟수 <b>${G.taken}</b><small>R 키를 누르면 처음부터</small>`);
+  store.del(SAVE_KEY);
+  showSheet(`<h2>과수원에 평화가</h2>${NM()}, 할머니의 부탁을 모두 들어주었어요.<br>난이도 ${DF().name} · 걸린 시간 <b>${mm}:${ss}</b> · 딴 열매 <b>${G.picked}</b>개 · 다친 횟수 <b>${G.taken}</b><small>R 키를 누르면 표지로</small>`);
 }
 ui();
 
@@ -827,13 +854,17 @@ ui();
 const MOVE = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
 const hint = document.getElementById('hint');
 document.addEventListener('keydown', (e) => {
-  if (MOVE.has(e.code) || e.code === 'Space') { if (!G.armed) G.t0 = G.t; G.armed = true; hint?.classList.add('gone'); }
+  if (e.target?.tagName === 'INPUT' && e.target.type === 'text') { e.stopPropagation(); return; }   // typing a name
+  if (G.mode !== 'play') { if (MOVE.has(e.code)) { e.stopPropagation(); e.preventDefault(); menuKey(e); } return; }
+  if (MOVE.has(e.code) || e.code === 'Space') { G.armed = true; hint?.classList.add('gone'); }
   if (MOVE.has(e.code) && (G.dead || G.won || G.talk)) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 addEventListener('keydown', (e) => {
+  if (e.code === 'Escape' && !e.repeat) { menuEscape(); return; }
+  if (G.mode !== 'play') return;
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) space(); }
   else if (e.code === 'KeyE' && !e.repeat) eat();
-  else if (e.code === 'KeyR' && !e.repeat && G.won) location.reload();
+  else if (e.code === 'KeyR' && !e.repeat && G.won) { store.del(SAVE_KEY); location.href = location.pathname; }
 });
 function space() {
   if (G.talk) return nextTalk();
@@ -855,7 +886,7 @@ function strike() {
     if (b.dead || b.dormant) continue;
     const q = b.h.group.position, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), big = (b.B.scale - 1.2) * 1.4;
     if (d > 3.9 + big || (d > 1.6 + big && (dx * fx + dz * fz) / d < 0.2)) continue;
-    hit++; b.hp -= G.power; b.hurt = 0.32; b.wind = -1; b.cool = Math.max(b.cool, 0.6);
+    hit++; b.hp -= G.power; save.soon(); b.hurt = 0.32; b.wind = -1; b.cool = Math.max(b.cool, 0.6);
     const kb = b.kind === 'chief' ? 4 : 9; b.kx = dx / (d || 1) * kb; b.kz = dz / (d || 1) * kb;
     burst(q.x, 1.4, q.z, b.B.colors, 10);
     sound(0.45, false);
@@ -869,7 +900,7 @@ function defeat(b) {
   b.h.group.rotation.z = 0; b.h.group.position.y = b.y0;
   H.fold(b.h, false, 0.12);
   const q = b.h.group.position; burst(q.x, 1.2, q.z, b.B.colors, b.kind === 'chief' ? 40 : 22, b.kind === 'chief' ? 2 : 1.3);
-  ui('qprog'); checkQuest();
+  ui('qprog'); checkQuest(); save.now();
 }
 function pickFrom(p) {
   let best = null, bd = Infinity;
@@ -906,7 +937,7 @@ function revive() {
   G.dead = false; G.hp = G.maxHp; G.invuln = 1.5; hideSheet();
   window.__papercraft.place(HERO_AT[0], HERO_AT[1]);
   H.fold(H.hero, true, 0);
-  for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.hp = b.B.hp; }
+  for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.hp = beastMax(b); }
   ui();
 }
 const moveBeast = (b, dx, dz) => {
@@ -927,7 +958,8 @@ H.onStep((t, dt) => {
   G.t = t;
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.classList.remove('on'); }
   if (!H.hero) return;
-  const p = hero(), cam = H.camera.position, alive = !G.dead && !G.won && !G.talk;
+  const p = hero(), cam = H.camera.position, alive = G.mode === 'play' && !G.dead && !G.won && !G.talk;
+  if (G.mode === 'play' && !G.won) { G.playT += dt; save.tick(dt); }
   G.invuln = Math.max(0, G.invuln - dt);
   pointArrow();
   // the keeper: always faces the page, turns to her, bobs while she talks
@@ -962,8 +994,8 @@ H.onStep((t, dt) => {
       if (b.wind >= 0) {                                     // the lunge: a crouch, then a short dash at her
         b.wind += dt;
         if (b.wind < b.B.windup) b.tilt = 0.16 * b.face;
-        else { const k = (b.wind - b.B.windup) / 0.18; if (d > 1.3) { vx = dx / d * 11; vz = dz / d * 11; } b.tilt = -0.14 * b.face; if (k >= 1) { if (d < b.B.reach + 0.8) hurtHero(b); b.wind = -1; b.cool = b.B.cool; } }
-      } else if (d > b.B.reach) { vx = dx / d * b.B.speed; vz = dz / d * b.B.speed; sp = 1; }
+        else { const k = (b.wind - b.B.windup) / 0.18; if (d > 1.3) { vx = dx / d * 11; vz = dz / d * 11; } b.tilt = -0.14 * b.face; if (k >= 1) { if (d < b.B.reach + 0.8) hurtHero(b); b.wind = -1; b.cool = b.B.cool * DF().cool; } }
+      } else if (d > b.B.reach) { vx = dx / d * b.B.speed * DF().speed; vz = dz / d * b.B.speed * DF().speed; sp = 1; }
       else if (b.cool <= 0) b.wind = 0;
     } else {                                                // roam: amble to a spot near the den, pause, again
       b.wind = -1;
@@ -995,7 +1027,7 @@ H.onStep((t, dt) => {
     f.m.quaternion.copy(f.q0); f.m.rotateY(u * u * 2.5 * Math.PI * 2);
     f.m.scale.setScalar(f.s0 * (u > 0.7 ? Math.max(0.001, 1 - ((u - 0.7) / 0.3) ** 2) : 1));
     if (u >= 1) {
-      H.scene.remove(f.m); G.flights.splice(i, 1); G.bag[f.kind]++; G.picked++; ui('n-' + f.kind);
+      H.scene.remove(f.m); G.flights.splice(i, 1); G.bag[f.kind]++; G.picked++; ui('n-' + f.kind); save.soon();
       if (G.quest === 'fruit' && haveFruit() && !G.toldFruit) { G.toldFruit = true; note('<small>열매를 다 모았다</small>할머니에게 가져가자'); }
     }
   }
@@ -1007,8 +1039,264 @@ H.onStep((t, dt) => {
 });
 H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; } });
 
+// ---- 14. the front matter: title, prologue, settings, the dressing room, the pause menu, the save slot -------------
+// One save slot in this viewer's browser: the errand, the bag, hearts, the staff, the beaten beasts, where she stands.
+const save = (() => {
+  let soonT = -1, tickT = 0;
+  const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, picked: G.picked, taken: G.taken, playT: G.playT,
+    toldFruit: !!G.toldFruit, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+  const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
+  return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
+})();
+const readSave = () => { const d = store.get(SAVE_KEY, null); return d && d.v === 1 && QUEST[d.quest] && d.quest !== 'done' ? d : null; };
+function applySave(d) {
+  G.quest = d.quest; Object.assign(G.bag, d.bag || {}); G.bonusHp = d.bonusHp | 0; G.power = d.power || 1; G.picked = d.picked | 0; G.taken = d.taken | 0;
+  G.playT = +d.playT || 0; G.toldFruit = !!d.toldFruit; if (d.name) G.name = String(d.name).slice(0, 8);
+  G.maxHp = 5; G.hp = 5; fitHp(); G.hp = Math.max(1, Math.min(G.maxHp, d.hp | 0));
+  beasts.forEach((b, i) => { if (d.dead?.[i]) { b.dead = true; b.dormant = false; H.fold(b.h, false, 0); } });
+  const c = chief(); if (c && !c.dead && G.quest === 'chief') { c.dormant = false; H.fold(c.h, true, 0); c.hp = d.chiefHp > 0 ? Math.min(d.chiefHp, beastMax(c)) : beastMax(c); }
+  if (d.pos && window.__papercraft.place(d.pos[0], d.pos[1]) == null) window.__papercraft.place(HERO_AT[0], HERO_AT[1]);
+  ui();
+}
+
+// settings: applied live and kept
+let BLUR0 = null;
+function applySettings(diffChanged = false) {
+  const snd = H.sound; if (snd) { snd.volume = S.volume; snd.setMuted(!S.sound || S.volume <= 0.001); }
+  const P = { low: 27, mid: 34, high: 44 }[S.height] ?? 34; H.view.tpitch = P; H.view.pitchMin = P - 7; H.view.pitchMax = P + 9;
+  H.view.dist = { near: 34, mid: 40, far: 47 }[S.dist] ?? 40;
+  const post = window.__papercraft?.post; if (post) { BLUR0 ??= post.o.maxBlur; post.o.maxBlur = BLUR0 * ({ strong: 1.35, mid: 1, soft: 0.4 }[S.blur] ?? 1); }
+  fitHp();
+  if (diffChanged) for (const b of beasts) if (!b.dead) b.hp = beastMax(b);
+  ui(); store.set(SET_KEY, S);
+}
+for (const b of beasts) b.hp = beastMax(b);
+
+// her look and name (kept apart from the save: a new game starts in the clothes she last wore)
+const LOOKS = {
+  hood: [['#2f6272', '물총새'], ['#6c3a5c', '자두'], ['#4f6b34', '이끼'], ['#b8862a', '겨자'], ['#2e3e66', '밤하늘'], ['#b5576a', '들장미']],
+  tunic: [['#bf5236', '꼭두서니'], ['#c9922e', '황토'], ['#4f7fa6', '하늘'], ['#6e8a3e', '잎새'], ['#8a6aa0', '라일락'], ['#d9c6a0', '삼베']],
+  trousers: [['#4b3b52', '가지'], ['#3e4a2e', '숲'], ['#5a4030', '흙'], ['#2f3b52', '먹'], ['#7a6a52', '모래']],
+  skin: [['#f3dcbf', ''], ['#e8c39e', ''], ['#c99a72', ''], ['#8f6448', ''], ['#5e3f2c', '']],
+  hair: [['#8a4a26', '밤색'], ['#2a1a10', '검정'], ['#c9962e', '금빛'], ['#a8452a', '붉은'], ['#d8d0c0', '은빛']],
+  satchel: [['#b9873f', '가죽'], ['#7a5a3a', '짙은 가죽'], ['#6f8f45', '풀빛'], ['#a84a3a', '팥']],
+};
+const BADGES = [['leaf', '잎사귀'], ['flower', '꽃'], ['feather', '깃털'], ['star', '별'], ['none', '없음']];
+const LOOK_NAMES = { hood: '두건', tunic: '옷', trousers: '바지', skin: '피부', hair: '머리', satchel: '가방' };
+const look = SAVED_LOOK();
+G.name = String(store.get(LOOK_KEY, {})?.name || G.name).slice(0, 8);
+let rebuildT = 0;
+function rebuildHero() {
+  const old = heroDollNode, parent = old?.parent; if (!parent) return;
+  const fresh = heroDoll(look), i = parent.children.indexOf(old);
+  fresh.position.copy(old.position); fresh.rotation.copy(old.rotation); fresh.scale.copy(old.scale);
+  parent.remove(old); parent.add(fresh); parent.children.splice(parent.children.indexOf(fresh), 1); parent.children.splice(i, 0, fresh);
+  old.traverse((o) => o.geometry?.dispose());
+  heroDollNode = fresh; heroDollNode.userData.stride(0, 0);
+  store.set(LOOK_KEY, { look, name: G.name });
+}
+
+// the camera for the front matter: a slow drift over the hut and the groves; in the dressing room, close on her
+const V3 = THREE.Vector3, TITLE_AT = new V3(7, 1.2, -6);
+let camCur = null, lastCtx = null, spin = 0, dragSpin = null;
+function camGoal(t) {
+  if (G.mode === 'dress') {
+    const p = hero(), wide = innerWidth / innerHeight > 1.1;
+    return wide ? { pos: new V3(p.x - 0.2, p.y + 2.6, p.z + 11.5), look: new V3(p.x + 1.45, p.y + 1.95, p.z), focus: [p.x, p.y + 2, p.z] }
+      : { pos: new V3(p.x, p.y + 6.4, p.z + 17), look: new V3(p.x, p.y + 0.1, p.z), focus: [p.x, p.y + 2, p.z] };   // narrow: from higher, she stands above the panel
+  }
+  const yaw = (Math.sin(t * 0.045) * 14 - 6) * Math.PI / 180, pit = 26 * Math.PI / 180, dist = 46, c = TITLE_AT;
+  return { pos: new V3(c.x + Math.sin(yaw) * Math.cos(pit) * dist, c.y + Math.sin(pit) * dist, c.z + Math.cos(yaw) * Math.cos(pit) * dist), look: c.clone(), focus: [c.x + 2, c.y, c.z - 2] };
+}
+const camCtl = (time, dt, ctx) => {
+  lastCtx = ctx;
+  const gl = camGoal(time);
+  if (!camCur || dt === 0) camCur = { pos: gl.pos.clone(), look: gl.look.clone() };
+  else { const a = 1 - Math.exp(-dt * 2.4); camCur.pos.lerp(gl.pos, a); camCur.look.lerp(gl.look, a); }
+  ctx.camera.position.copy(camCur.pos); ctx.camera.lookAt(camCur.look);
+  ctx.target.copy(camCur.look); ctx.setFocus(...gl.focus);
+  if (ctx.shadowAt.distanceTo(camCur.look) > 4) { ctx.shadowAt.copy(camCur.look); ctx.fitShadow(ctx.lights, ctx.shadowAt); }
+  if (heroDollNode) {
+    if (G.mode === 'dress') { if (!dragSpin) spin += dt * 0.45; heroDollNode.rotation.y = spin - heading(); }
+    else heroDollNode.rotation.y = 0;
+  }
+  if (rebuildT > 0 && (rebuildT -= dt) <= 0) rebuildHero();
+};
+function holdCamera() { camCur = null; H.setCameraController(camCtl); }
+function releaseCamera() {
+  H.setCameraController(null); camCur = null; if (heroDollNode) heroDollNode.rotation.y = 0;
+  const p = hero(); window.__papercraft.place(p.x, p.z);
+}
+
+// the panels: paper sheets laid over the page
+const front = document.createElement('div'); front.className = 'front';
+const swatchRow = (key) => `<div class="row"><span>${LOOK_NAMES[key]}</span><div class="swatches" data-key="${key}">${LOOKS[key].map(([c, n]) => `<button type="button" class="sw" data-v="${c}" style="--c:${c}" title="${n}" aria-label="${LOOK_NAMES[key]} ${n}"></button>`).join('')}</div></div>`;
+const seg = (key, opts) => `<div class="seg" data-key="${key}">${opts.map(([v, n]) => `<button type="button" data-v="${v}">${n}</button>`).join('')}</div>`;
+front.innerHTML = `
+  <section class="panel title-card" id="p-title">
+    <div class="kicker">팝업북 RPG</div>
+    <h1>종이 과수원</h1>
+    <p class="sub">짐승들이 내려온 늦여름 과수원.<br>할머니의 부탁을 들어주세요.</p>
+    <nav class="menu">
+      <button type="button" class="opt" data-act="new">새로 하기</button>
+      <button type="button" class="opt" data-act="continue">이어 하기<small id="saveinfo"></small></button>
+      <button type="button" class="opt" data-act="settings">환경 설정</button>
+    </nav>
+    <div class="keys">↑ ↓ 고르기 · Enter 확인</div>
+  </section>
+  <section class="panel story-card" id="p-story">
+    <div class="kicker">첫 장</div>
+    <p>늦여름, 산기슭의 작은 과수원.</p>
+    <p>올해는 산에서 내려온 멧돼지와 늑대들이 나무를 헤집고, 익은 열매를 떨어뜨리고 다녔어요.</p>
+    <p>혼자 과수원을 지키던 할머니에게, 개암나무 지팡이를 든 작은 채집꾼이 찾아옵니다.</p>
+    <nav class="menu row-menu"><button type="button" class="opt" data-act="story-next">채집꾼 꾸미기 ▸</button></nav>
+  </section>
+  <section class="panel confirm-card" id="p-confirm">
+    <p>저장된 기록을 지우고<br>처음부터 시작할까요?</p>
+    <nav class="menu row-menu"><button type="button" class="opt" data-act="new-yes">새로 하기</button><button type="button" class="opt" data-act="back">돌아가기</button></nav>
+  </section>
+  <section class="panel sheet-card" id="p-settings">
+    <h2>환경 설정</h2>
+    <div class="row"><span>소리</span>${seg('sound', [['true', '켜기'], ['false', '끄기']])}</div>
+    <div class="row"><span>소리 크기</span><input type="range" id="vol" min="0" max="100" step="5" aria-label="소리 크기"></div>
+    <div class="row"><span>카메라 높이</span>${seg('height', [['low', '낮게'], ['mid', '보통'], ['high', '높게']])}</div>
+    <div class="row"><span>카메라 거리</span>${seg('dist', [['near', '가깝게'], ['mid', '보통'], ['far', '멀리']])}</div>
+    <div class="row"><span>렌즈 흐림</span>${seg('blur', [['strong', '강하게'], ['mid', '보통'], ['soft', '약하게']])}</div>
+    <div class="row"><span>난이도</span>${seg('diff', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']])}</div>
+    <details class="help"><summary>조작법</summary><ul>
+      <li><b>방향키</b> 걷기</li><li><b>스페이스</b> 말 걸기 · 지팡이 휘두르기 · 열매 따기</li>
+      <li><b>E</b> 산딸기 먹기 (마음 1칸)</li><li><b>Esc</b> 잠깐 쉬기 메뉴</li><li><b>드래그</b> 둘러보기</li></ul></details>
+    <nav class="menu row-menu"><button type="button" class="opt" data-act="back">돌아가기</button></nav>
+  </section>
+  <section class="panel dress-card" id="p-dress">
+    <h2>채집꾼 꾸미기</h2>
+    <div class="row"><span>이름</span><input type="text" id="nm" maxlength="8" autocomplete="off" spellcheck="false" aria-label="이름"></div>
+    ${Object.keys(LOOKS).map(swatchRow).join('')}
+    <div class="row"><span>두건 장식</span>${seg('badge', BADGES)}</div>
+    <nav class="menu row-menu"><button type="button" class="opt small" data-act="random">무작위</button><button type="button" class="opt" data-act="dress-done" id="dressgo">이대로 출발 ▸</button></nav>
+    <div class="keys">캐릭터를 드래그해 돌려 보세요</div>
+  </section>
+  <section class="panel pause-card" id="p-pause">
+    <h2>잠깐 쉬기</h2>
+    <nav class="menu">
+      <button type="button" class="opt" data-act="resume">계속하기</button>
+      <button type="button" class="opt" data-act="dress">꾸미기</button>
+      <button type="button" class="opt" data-act="settings">환경 설정</button>
+      <button type="button" class="opt" data-act="to-title">저장하고 표지로</button>
+    </nav>
+    <div class="keys" id="saved"></div>
+  </section>
+  <button type="button" class="pausebtn" data-act="pause" aria-label="잠깐 쉬기 메뉴">≡</button>
+  <div class="curtain"></div>`;
+const capture = Q.has('capture') && !Q.has('front');
+if (!capture) document.body.append(front);
+const panel = (id) => front.querySelector('#p-' + id);
+const curtain = front.querySelector('.curtain');
+let back = 'title', dressFrom = 'new';
+function show(id) {
+  front.querySelectorAll('.panel').forEach((p) => p.classList.toggle('on', p.id === 'p-' + id));
+  const first = id && panel(id)?.querySelector('button.opt:not([disabled]), input');
+  if (first) setTimeout(() => first.focus({ preventScroll: true }), 60);
+}
+function setMode(m, pane = null) {
+  G.mode = m; document.body.dataset.mode = m;
+  if (m === 'play') { show(null); dispatchEvent(new Event('blur')); }
+  else show(pane || m);
+}
+function turn(fn) {   // a page turns: the paper curtain covers the change
+  curtain.classList.add('on');
+  setTimeout(() => { fn(); setTimeout(() => curtain.classList.remove('on'), 160); }, 420);
+}
+function syncPanels() {
+  const d = readSave(), c = front.querySelector('[data-act=continue]');
+  c.disabled = !d && !G.started;
+  const info = G.started ? QUEST[G.quest].title : d ? `${QUEST[d.quest].title} · ${Math.floor((d.playT || 0) / 60)}분` : '기록 없음';
+  front.querySelector('#saveinfo').textContent = info;
+  front.querySelectorAll('.seg').forEach((sg) => { const k = sg.dataset.key, v = k === 'badge' ? look.badge : String(S[k]); sg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); });
+  front.querySelectorAll('.swatches').forEach((sw) => sw.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === look[sw.dataset.key])));
+  front.querySelector('#vol').value = Math.round(S.volume * 100);
+  front.querySelector('#nm').value = G.name;
+  front.querySelector('#dressgo').textContent = dressFrom === 'pause' ? '다 됐어요' : '이대로 출발 ▸';
+}
+function begin() {   // from the dressing room into the orchard, a new game
+  turn(() => {
+    releaseCamera(); G.started = true; setMode('play'); hint?.classList.remove('gone');
+    ui(); save.now();
+    setTimeout(() => { if (G.mode === 'play' && !G.talk) note('<small>할 일</small>오두막 할머니에게 말을 걸어 보세요', 4.2); }, 900);
+  });
+}
+function act2(a) {
+  sound(0.12, true);
+  if (a === 'new') { if (readSave() || G.started) { back = 'title'; show('confirm'); } else startNew(); }
+  else if (a === 'new-yes') startNew();
+  else if (a === 'continue') {
+    if (G.started) turn(() => { releaseCamera(); setMode('play'); });
+    else { const d = readSave(); if (d) turn(() => { G.started = true; releaseCamera(); applySave(d); setMode('play'); note(`<small>이어 하기</small>${esc(QUEST[G.quest].title)}`, 3.4); }); }
+  }
+  else if (a === 'settings') { back = G.mode === 'pause' ? 'pause' : 'title'; syncPanels(); show('settings'); }
+  else if (a === 'back') { syncPanels(); show(back); }
+  else if (a === 'story-next') { dressFrom = 'new'; spin = 0; syncPanels(); setMode('dress'); }
+  else if (a === 'dress') { dressFrom = 'pause'; spin = 0; syncPanels(); turn(() => { holdCamera(); setMode('dress'); }); }
+  else if (a === 'dress-done') { G.name = (front.querySelector('#nm').value.trim() || '채집꾼').slice(0, 8); store.set(LOOK_KEY, { look, name: G.name }); if (rebuildT > 0) { rebuildT = 0; rebuildHero(); } if (dressFrom === 'pause') turn(() => { releaseCamera(); setMode('play'); save.now(); }); else begin(); }
+  else if (a === 'random') { for (const k of Object.keys(LOOKS)) look[k] = LOOKS[k][Math.floor(Math.random() * LOOKS[k].length)][0]; look.badge = BADGES[Math.floor(Math.random() * BADGES.length)][0]; syncPanels(); rebuildT = 0.05; }
+  else if (a === 'pause') { if (G.mode === 'play') pause(); }
+  else if (a === 'resume') setMode('play');
+  else if (a === 'to-title') { save.now(); turn(() => { holdCamera(); syncPanels(); setMode('title'); }); }
+}
+function startNew() {
+  store.del(SAVE_KEY);
+  if (G.started) { try { sessionStorage.setItem('paper-orchard/new', '1'); } catch { /* no storage: the title shows again */ } location.reload(); return; }
+  turn(() => setMode('story'));
+}
+function pause() { if (G.won || G.dead) return; const ok = save.now(); front.querySelector('#saved').textContent = ok ? '여기까지 저장했어요' : '이 브라우저에서는 저장할 수 없어요'; syncPanels(); setMode('pause'); }
+function menuEscape() {
+  if (G.mode === 'play') pause();
+  else if (G.mode === 'pause') setMode('play');
+  else if (panel('settings').classList.contains('on') || panel('confirm').classList.contains('on')) act2('back');
+  else if (G.mode === 'dress' && dressFrom === 'pause') act2('dress-done');
+}
+// arrow keys in the menus: up/down walk the panel's controls, left/right pick within a row of choices
+function menuKey(e) {
+  const pane = front.querySelector('.panel.on'); if (!pane) return;
+  const items = [...pane.querySelectorAll('button.opt:not([disabled]), .seg, .swatches, input')];
+  const at = items.findIndex((el) => el === document.activeElement || el.contains(document.activeElement));
+  const up = e.code === 'ArrowUp' || e.code === 'KeyW', down = e.code === 'ArrowDown' || e.code === 'KeyS';
+  if (up || down) { const n = items[(at + (down ? 1 : -1) + items.length) % items.length] || items[0]; (n.matches('.seg, .swatches') ? n.querySelector('[aria-pressed=true]') || n.querySelector('button') : n).focus(); return; }
+  const row = items[at];
+  if (row?.type === 'range') { row.value = +row.value + (e.code === 'ArrowRight' || e.code === 'KeyD' ? 5 : -5); row.dispatchEvent(new Event('input')); return; }
+  if (!row || !row.matches('.seg, .swatches')) { if (row?.matches('.row-menu .opt')) { const sib = [...row.parentElement.querySelectorAll('.opt:not([disabled])')], i = sib.indexOf(row); sib[(i + (e.code === 'ArrowRight' || e.code === 'KeyD' ? 1 : -1) + sib.length) % sib.length].focus(); } return; }
+  const bs = [...row.querySelectorAll('button')], i = Math.max(0, bs.indexOf(document.activeElement)), j = (i + (e.code === 'ArrowRight' || e.code === 'KeyD' ? 1 : -1) + bs.length) % bs.length;
+  bs[j].focus(); bs[j].click();
+}
+front.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.act) return act2(b.dataset.act);
+  const sg = b.closest('.seg, .swatches'); if (!sg) return;
+  const k = sg.dataset.key, v = b.dataset.v;
+  if (sg.classList.contains('swatches') || k === 'badge') { look[k] = v; rebuildT = 0.12; sound(0.1, true); }
+  else { const was = S[k]; S[k] = k === 'sound' ? v === 'true' : v; applySettings(k === 'diff' && was !== S[k]); sound(0.1, true); }
+  syncPanels();
+});
+front.querySelector('#vol').addEventListener('input', (e) => { S.volume = e.target.value / 100; applySettings(); });
+front.querySelector('#nm').addEventListener('input', (e) => { G.name = e.target.value.slice(0, 8); });
+// keys typed into the name field stay there (the hero and the menus never see them)
+front.querySelector('#nm').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') act2('dress-done'); });
+// in the dressing room a drag turns her
+H.renderer.domElement.addEventListener('pointerdown', (e) => { if (G.mode === 'dress') dragSpin = { x: e.clientX }; });
+addEventListener('pointermove', (e) => { if (dragSpin) { spin += (e.clientX - dragSpin.x) * 0.012; dragSpin.x = e.clientX; } });
+addEventListener('pointerup', () => { dragSpin = null; });
+
+// start: the world rises behind the title; ?play (or a capture) goes straight into the orchard
 H.start();
-// the world rises; the chief stays folded flat in its den until the pack is beaten
 H.cue(0.2, () => { H.setOpen(true); const c = beasts.find((b) => b.dormant); if (c) H.fold(c.h, false, 0); });
-H.cue(2.4, () => { if (npc && !G.talk) note('<small>할 일</small>오두막 할머니에게 말을 걸어 보세요', 4.2); });
-window.__game = { G, beasts, sources, npc: () => npc, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST };
+applySettings();
+let goNew = false; try { goNew = sessionStorage.getItem('paper-orchard/new') === '1'; sessionStorage.removeItem('paper-orchard/new'); } catch { /* none */ }
+if (capture || Q.has('play') || flags.TEST) {
+  G.mode = 'play'; document.body.dataset.mode = 'play'; G.started = true;
+  H.cue(2.4, () => { if (npc && !G.talk) note('<small>할 일</small>오두막 할머니에게 말을 걸어 보세요', 4.2); });
+} else {
+  holdCamera(); syncPanels();
+  if (goNew) setMode('story'); else setMode('title');
+}
+window.__game = { G, S, beasts, sources, npc: () => npc, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave };
+

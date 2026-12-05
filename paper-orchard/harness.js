@@ -555,7 +555,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
     moodMixed = false;                              // true once the scene itself changes the light
 
     // choreography: the nearest card lies on top of the flat stack, so it rises first; closing is the exact reverse
-    const sound = new PaperSound({ flap: flapVoicing || FLAP });
+    const sound = new PaperSound({ flap: flapVoicing || FLAP }); H.sound = sound;   // the page can set volume / mute
     const flapEvents = [], _sp = new THREE.Vector3();
     let time = 0;
     const spatialFor = (obj) => {
