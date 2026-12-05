@@ -657,7 +657,7 @@ function reveal() {
 }
 function build(name, on = true) {
   const list = { shelter: ['shelter'], fire: ['fireRing', 'fire'], pyre: ['pyre'], pyreFire: ['pyreFire'], raft: ['raft'], ship: ['ship'] }[name] || [];
-  const hideFlat = ['ship', 'fire', 'pyreFire'];
+  const hideFlat = ['ship', 'fire', 'pyreFire', 'raft'];   // the raft too: once it has sailed, nothing is left on the sand
   list.forEach((k, i) => {
     if (on === made.has(k)) return;
     const h = builds[k];
@@ -669,6 +669,7 @@ function build(name, on = true) {
 }
 function look(name, { dist = 42, pitch = 47 } = {}) {
   if (name === 'overview') { cam.gx = -2; cam.gz = -8; cam.gdist = 80; cam.gpitch = 52; cam.followHero = false; return; }
+  if (name === 'raft') { cam.gx = BUILD_AT.raft[0] + 2; cam.gz = BUILD_AT.raft[1] + 4; cam.gdist = 48; cam.gpitch = 44; cam.followHero = false; return; }   // the shore the raft left from
   if (name === 'sea') { cam.gx = 40; cam.gz = 1; cam.gdist = 52; cam.gpitch = 46; cam.followHero = false; return; }   // the sail and the lookout together
   const s = SPOT[name]; cam.gx = s.x; cam.gz = s.z; cam.gdist = dist; cam.gpitch = pitch;
 }

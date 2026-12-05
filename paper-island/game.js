@@ -11,6 +11,10 @@ let I, S, busy = false;
 const R = Math.random;
 const clamp = (v) => Math.max(0, Math.min(10, v));
 
+// Korean particles that follow the last syllable: 을/를, 으로/로
+const jong = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 ? c % 28 : 0; };
+const eul = (w) => w + (jong(w) ? '을' : '를');
+const euro = (w) => w + (jong(w) && jong(w) !== 8 ? '으로' : '로');
 function newState() {
   return { day: 1, phase: 0, hp: 9, food: 6, water: 5, hope: 6,
     inv: { wood: 0, coconut: 0, fish: 0, biscuit: 0, bottle: 0, water: 0, rope: 0, canvas: 0, knife: 0, spear: 0 },
@@ -214,8 +218,8 @@ function act(place, fn) {
   const secs = I.travel(place);
   I.look(place);
   const r = fn();
-  if (S.over) return;
-  const going = secs > 0.5 ? [`<p class="fx" style="border:0;padding:0">— ${I.SPOT[place].name}(으)로 걸어간다.</p>`] : [];
+  if (S.over) { if (r) show({ cls: 'ending', ...r, free: false }); return; }   // an ending that returns its page (the raft) is shown here
+  const going = secs > 0.5 ? [`<p class="fx" style="border:0;padding:0">— ${euro(I.SPOT[place].name)} 걸어간다.</p>`] : [];
   page({ title: r.title, text: [...going, ...[].concat(r.text)], fx: r.fx, choices: r.choices || [{ label: '계속', primary: true, fn: advance }] });
 }
 function searchWreck() {
@@ -292,7 +296,7 @@ function night(fx0) {
     text.push('<b>별이 쏟아지는 밤.</b> 이렇게 많은 별은 처음 본다. 어딘가에서 누군가도 이 별을 보고 있겠지.'); fx.push(...apply({ hope: 1 }));
   } else if (r < 0.78 && (has('coconut') || has('biscuit') || has('fish'))) {
     const k = has('fish') ? 'fish' : has('biscuit') ? 'biscuit' : 'coconut';
-    text.push(`<b>도둑.</b> 새벽에 바스락거리는 소리에 깨 보니, 게들이 ${ITEM[k]}을(를) 끌고 가고 있었다.`); fx.push(...apply({ [k]: -1 }));
+    text.push(`<b>도둑.</b> 새벽에 바스락거리는 소리에 깨 보니, 게들이 ${eul(ITEM[k])} 끌고 가고 있었다.`); fx.push(...apply({ [k]: -1 }));
   } else {
     const good = R() < 0.6;
     text.push(good ? '<b>꿈.</b> 집 부엌에서 누군가 내 이름을 불렀다. 깨고 나서도 목소리가 귀에 남았다.' : '<b>악몽.</b> 끝없이 가라앉는 꿈을 꿨다. 숨을 헐떡이며 깼다.'); fx.push(...apply({ hope: good ? 1 : -1 }));
@@ -352,6 +356,8 @@ function rescue(how, text) {
 function raftEnding() {
   S.over = true;
   I.build('raft', false);
+  setTimeout(() => I.look('raft'), 600);
+  setTimeout(() => { I.H.hero.group.visible = false; }, 1600);   // he went with it
   const supplies = S.inv.water * 2 + S.water + S.food + (has('coconut') ? S.inv.coconut * 2 : 0) + (has('biscuit') ? 3 : 0);
   const ok = R() < Math.min(0.85, 0.2 + supplies * 0.03);
   return { title: '', text: ok
@@ -364,7 +370,8 @@ function checkDeath() {
   S.over = true;
   I.setMood('night');
   const cause = S.water === 0 ? '갈증' : S.food === 0 ? '굶주림' : S.hope === 0 ? '절망' : '상처';
-  show({ cls: 'ending', text: ['<h1>종이섬의 일부가 되다</h1>', `${S.day}일째 ${PHASES[S.phase]}, 더는 일어날 수 없었다. ${cause}이(가) 마지막 힘까지 가져갔다.`, '야자 잎이 바람에 사각거렸다. 파도는 아무 일 없다는 듯 모래를 쓸었다.', `<div class="fx">사망 · ${S.day}일째 · 원인: ${cause}</div>`], choices: [{ label: '다시 표류하기', primary: true, fn: restart }], free: false });
+  const subj = cause + (cause === '상처' ? '가' : '이');
+  show({ cls: 'ending', text: ['<h1>종이섬의 일부가 되다</h1>', `${S.day}일째 ${PHASES[S.phase]}, 더는 일어날 수 없었다. ${subj} 마지막 힘까지 가져갔다.`, '야자 잎이 바람에 사각거렸다. 파도는 아무 일 없다는 듯 모래를 쓸었다.', `<div class="fx">사망 · ${S.day}일째 · 원인: ${cause}</div>`], choices: [{ label: '다시 표류하기', primary: true, fn: restart }], free: false });
   return true;
 }
 
