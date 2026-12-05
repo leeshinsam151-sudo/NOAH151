@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>종이섬 표류기</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./journal.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "papercraft/": "./" } }</script>
+</head>
+<body>
+<div class="hint" id="hint">종이섬을 펼치는 중…</div>
+<aside id="sheet" class="sheet" aria-live="polite">
+  <div class="sheet-inner">
+    <header class="head">
+      <div class="label">표류 일지</div>
+      <div class="when" id="when"></div>
+      <div class="where" id="where"></div>
+    </header>
+    <div class="stats" id="stats"></div>
+    <hr class="rule">
+    <article class="page" id="page"></article>
+    <hr class="rule">
+    <section class="bag">
+      <div class="label small">가방</div>
+      <div class="items" id="items"></div>
+    </section>
+  </div>
+</aside>
+<script type="module" src="./scene.js"></script>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
