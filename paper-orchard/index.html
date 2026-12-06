@@ -68,6 +68,19 @@
   .note.on { transform: translate(-50%, 0) rotate(-.8deg); }
   .note small { display: block; font-size: 11px; font-weight: 500; letter-spacing: .2em; opacity: .7; margin-bottom: 2px; }
 
+  /* the map: a torn sheet in the lower right (round her); large: the whole country laid over the middle of the page */
+  .minimap { position: fixed; right: 18px; bottom: 18px; width: 240px; padding: 10px 10px 7px;
+             background-color: #efe3c4; background-image: var(--fibre); clip-path: var(--torn2); filter: drop-shadow(3px 5px 4px rgba(96,60,24,.4));
+             transform: rotate(1deg); transform-origin: 100% 100%; cursor: zoom-in; pointer-events: auto;
+             transition: width .45s cubic-bezier(.25,1.2,.4,1), right .45s, bottom .45s, transform .45s, opacity .4s; }
+  .minimap canvas { display: block; width: 100%; aspect-ratio: 5 / 4; cursor: inherit; }
+  .minimap .mapkey { font: 600 10px/1 'Gowun Batang', Georgia, serif; letter-spacing: .12em; color: rgba(74,46,26,.6); text-align: right; margin-top: 4px; }
+  .minimap[data-size=large] { width: min(640px, 82vw, 92vh); right: 50%; bottom: 50%; transform: translate(50%, 50%) rotate(-.6deg); cursor: zoom-out; }
+  .minimap[data-size=large] canvas { aspect-ratio: 102 / 83; }
+  .minimap[data-size=hidden] { opacity: 0; pointer-events: none; }
+  body:not([data-mode=play]) .minimap { opacity: 0; pointer-events: none; }
+  @media (max-aspect-ratio: 11/10) { .minimap { width: 160px; } }
+
   /* ---- the front matter: a title sheet, paper panels, a page-turn curtain ---- */
   body:not([data-mode=play]):not([data-mode=pause]) .ledger, body:not([data-mode=play]) .hint, body:not([data-mode=play]) .pausebtn { opacity: 0; pointer-events: none; }
   body:not([data-mode=play]):not([data-mode=pause]) .note { opacity: 0; }
@@ -143,7 +156,7 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "papercraft/": "./" } }</script>
 </head>
 <body>
-<div class="hint" id="hint">방향키 이동 &nbsp;·&nbsp; 스페이스 말 걸기 · 공격 · 열매 따기 &nbsp;·&nbsp; E 산딸기 먹기 &nbsp;·&nbsp; 드래그로 둘러보기</div>
+<div class="hint" id="hint">방향키 이동 &nbsp;·&nbsp; 스페이스 말 걸기 · 공격 · 열매 따기 &nbsp;·&nbsp; E 산딸기 먹기 &nbsp;·&nbsp; M 지도 &nbsp;·&nbsp; 드래그로 둘러보기</div>
 <!-- 종이 과수원: a pop-up papercraft wandering RPG (three.js). harness.js is the papercraft skill's fixed harness;
      scene.js is this world and its game. Serve this folder over http and open index.html.
      ?capture ?test ?still ?diag=key ?ss=2 -->

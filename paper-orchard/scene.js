@@ -427,7 +427,9 @@ function fruitTree(kind, x, z, { scale = 1, fruit = true } = {}) {
   if (fruit && FRUIT[kind]) sources.push({ kind, x, z, reach: 3.4 * scale, fruits: hangFruit(h.pivot.children[0], s.pts, kind, 4 + Math.floor(rnd() * 3)) });
   return h;
 }
+const pines = [];                                     // for the map: where the ridge's pines stand
 function pine(x, z, scale = 1) {
+  pines.push([x, z]);
   const s = stamp('pine', 3, () => { const h = between(9, 11.5); return [pineTree(rnd, { w: h * 0.55, h }), paintPine]; }, { cross: true });
   return popup(s.pts, null, { materials: s.mat, x, z, cross: true, sway: 0.35, scale, solid: 0.6, sight: true });
 }
@@ -1319,6 +1321,108 @@ function win() {
 }
 ui();
 
+// ---- the map: a cut-paper sheet in the lower right. The printed part (brook, tracks, groves, huts) is drawn once per
+// size and per discovery; her arrow, the keepers, the beasts and the errand's mark are drawn ten times a second. M (or a
+// click) turns it: small, large, hidden. A region stays hatched until she has set foot in it.
+const MAP = { x0: WALK.x0 - 3, x1: WALK.x1 + 3, z0: WALK.z0 - 3, z1: WALK.z1 + 3 }, MAP_K = 8;   // the printed sheet: 8 px a unit
+G.seen = { orchard: true, brook: false, ridge: false };
+const mapEl = document.createElement('div'); mapEl.className = 'minimap';
+mapEl.innerHTML = '<canvas></canvas><div class="mapkey">M 지도</div>';
+if (!Q.has('capture') || Q.has('ledger')) document.body.append(mapEl);
+const mapCv = mapEl.querySelector('canvas'), mapBase = document.createElement('canvas');
+let mapSize = 0, mapDirty = true, mapT = 0;   // mapSize: 0 small (round her), 1 large (the whole country), 2 hidden
+function drawMapBase() {
+  const k = MAP_K, W = Math.round((MAP.x1 - MAP.x0) * k), Hh = Math.round((MAP.z1 - MAP.z0) * k);
+  mapBase.width = W; mapBase.height = Hh;
+  const g = mapBase.getContext('2d'), MX = (x) => (x - MAP.x0) * k, MZ = (z) => (z - MAP.z0) * k;
+  const path = (pts) => { g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(MX(x), MZ(z)) : g.moveTo(MX(x), MZ(z)))); };
+  // the regions' washes: watercolour pools of the ground's own tints
+  const wash = (x, z, rx, rz, col) => { g.save(); g.translate(MX(x), MZ(z)); g.scale(1, rz / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx * k); gr.addColorStop(0, rgba(col, 0.55)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx * k, 0, 7); g.fill(); g.restore(); };
+  wash(0, -14, 32, 22, '#a9b57a'); wash(-52, -14, 15, 28, '#8fa66a'); wash(-2, -56, 32, 15, '#b49a6a');
+  // the brook and its bridge, the tracks
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  path(STREAM.pts); g.strokeStyle = '#e8e0c8'; g.lineWidth = 5.6 * k; g.stroke(); g.strokeStyle = '#8fabae'; g.lineWidth = 3.8 * k; g.stroke(); g.strokeStyle = rgba('#5f8590', 0.7); g.lineWidth = 1.2 * k; g.stroke();
+  for (const T of TRACKS) { path(T.pts); g.strokeStyle = '#dcc596'; g.lineWidth = 2.3 * k; g.stroke(); g.setLineDash([2.5 * k, 2 * k]); g.strokeStyle = rgba('#9a7a4a', 0.6); g.lineWidth = 0.35 * k; g.stroke(); g.setLineDash([]); }
+  g.fillStyle = '#9a6a3a'; g.fillRect(MX(BRIDGE.x - BRIDGE.half), MZ(BRIDGE.z - 1.3), BRIDGE.half * 2 * k, 2.6 * k);
+  g.fillStyle = rgba('#3b2717', 0.5); for (let i = 1; i < 6; i++) g.fillRect(MX(BRIDGE.x - BRIDGE.half + i * BRIDGE.half / 3), MZ(BRIDGE.z - 1.3), 0.15 * k, 2.6 * k);
+  // pines (little dark triangles), fruit trees (a round crown with one fruit of its kind)
+  for (const [x, z] of pines) { const r = 1.3 * k; g.fillStyle = '#4f6e4a'; g.beginPath(); g.moveTo(MX(x), MZ(z) - r * 1.4); g.lineTo(MX(x) + r, MZ(z) + r * 0.6); g.lineTo(MX(x) - r, MZ(z) + r * 0.6); g.closePath(); g.fill(); }
+  for (const src of sources) {
+    if (src.kind === 'berry') continue;
+    const r = 1.3 * k; g.fillStyle = '#7e9a4e'; g.beginPath(); g.arc(MX(src.x), MZ(src.z), r, 0, 7); g.fill();
+    g.fillStyle = FRUIT[src.kind].body; g.beginPath(); g.arc(MX(src.x) + r * 0.35, MZ(src.z) - r * 0.2, r * 0.45, 0, 7); g.fill();
+  }
+  // the huts (a gabled house), the cave (a dark arch)
+  const house = (x, z, roof) => { const r = 2 * k, px = MX(x), pz = MZ(z); g.fillStyle = '#c49a66'; g.fillRect(px - r, pz - r * 0.4, r * 2, r * 1.2); g.fillStyle = roof; g.beginPath(); g.moveTo(px - r * 1.25, pz - r * 0.35); g.lineTo(px, pz - r * 1.4); g.lineTo(px + r * 1.25, pz - r * 0.35); g.closePath(); g.fill(); g.fillStyle = '#3b2717'; g.fillRect(px - r * 0.2, pz + r * 0.2, r * 0.4, r * 0.6); };
+  house(HUT.x, HUT.z, '#c9902e'); house(MILL.x, MILL.z, '#b9863a');
+  { const px = MX(CAVE_AT[0]), pz = MZ(CAVE_AT[1]), r = 2.8 * k; g.fillStyle = '#9a9384'; g.beginPath(); g.ellipse(px, pz, r * 1.3, r, 0, Math.PI, 0); g.fill(); g.fillStyle = '#2a1d14'; g.beginPath(); g.ellipse(px, pz, r * 0.5, r * 0.55, 0, Math.PI, 0); g.fill(); }
+  // what she has not seen yet: hatched paper
+  const cell = 1;
+  for (let z = MAP.z0; z < MAP.z1; z += cell) for (let x = MAP.x0; x < MAP.x1; x += cell) {
+    if (G.seen[REGION(x + cell / 2, z + cell / 2)]) continue;
+    g.fillStyle = 'rgb(236,225,198)'; g.fillRect(MX(x) - 0.5, MZ(z) - 0.5, cell * k + 1, cell * k + 1);
+  }
+  g.save(); g.beginPath();
+  for (let z = MAP.z0; z < MAP.z1; z += cell) for (let x = MAP.x0; x < MAP.x1; x += cell) if (!G.seen[REGION(x + cell / 2, z + cell / 2)]) g.rect(MX(x), MZ(z), cell * k, cell * k);
+  g.clip(); g.strokeStyle = rgba('#8a6a40', 0.3); g.lineWidth = 1.5;
+  for (let d = -Hh; d < W; d += 9) { g.beginPath(); g.moveTo(d, Hh); g.lineTo(d + Hh, 0); g.stroke(); }
+  g.restore();
+  mapDirty = false;
+}
+const REGION_AT = { orchard: [6, -9], brook: [-55, -24], ridge: [2, -56] };
+function drawMap(t) {
+  const big = mapSize === 1, dpr = Math.min(2, devicePixelRatio || 1), cw = mapCv.clientWidth, ch = mapCv.clientHeight;
+  if (!cw || !ch) return;
+  if (mapCv.width !== Math.round(cw * dpr) || mapCv.height !== Math.round(ch * dpr)) { mapCv.width = Math.round(cw * dpr); mapCv.height = Math.round(ch * dpr); }
+  // the view: the whole country (large), or about fifty paces round her (small), kept on the sheet
+  const p = hero(); let vw, vh, vx, vz;
+  if (big) { vw = MAP.x1 - MAP.x0; vh = MAP.z1 - MAP.z0; const fit = Math.max(vw / cw, vh / ch); vw = cw * fit; vh = ch * fit; vx = (MAP.x0 + MAP.x1 - vw) / 2; vz = (MAP.z0 + MAP.z1 - vh) / 2; }
+  else { vw = 54; vh = vw * ch / cw; vx = Math.max(MAP.x0, Math.min(MAP.x1 - vw, p.x - vw / 2)); vz = Math.max(MAP.z0, Math.min(MAP.z1 - vh, p.z - vh * 0.55)); }
+  const s = cw / vw, MX = (x) => (x - vx) * s, MZ = (z) => (z - vz) * s;
+  const g = mapCv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
+  g.drawImage(mapBase, (vx - MAP.x0) * MAP_K, (vz - MAP.z0) * MAP_K, vw * MAP_K, vh * MAP_K, 0, 0, cw, ch);
+  // the regions' names (large), a '?' over what she has not seen
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const [r, [x, z]] of Object.entries(REGION_AT)) {
+    const tx = G.seen[r] ? (big ? REGION_NAME[r] : '') : '?'; if (!tx) continue;
+    g.font = `600 ${tx === '?' ? (big ? 34 : 22) : 15}px 'Gowun Batang', Georgia, serif`; g.lineWidth = 3; g.strokeStyle = 'rgba(246,238,216,0.85)'; g.strokeText(tx, MX(x), MZ(z)); g.fillStyle = rgba('#4a2e1a', 0.8); g.fillText(tx, MX(x), MZ(z));
+  }
+  // the beasts she knows of (in regions she has seen): small dark dots, the errand's quarry in red, a waking boss bigger
+  const want = ['boar', 'wolf', 'chief', 'fox', 'badger', 'bear'].includes(G.quest) ? G.quest : null;
+  for (const b of beasts) {
+    if (b.dead || b.dormant) continue;
+    const q = b.h.group.position; if (!G.seen[REGION(q.x, q.z)]) continue;
+    const r = (b.kind === 'chief' || b.kind === 'bear' ? 5 : 3) * (big ? 1.3 : 1);
+    g.fillStyle = b.kind === want ? '#b8433a' : rgba('#3b2717', 0.75); g.beginPath(); g.arc(MX(q.x), MZ(q.z), r, 0, 7); g.fill();
+  }
+  // the keepers: a cream dot with a ring
+  for (const o of npcs) { if (!G.seen[REGION(o.x, o.z)]) continue; g.fillStyle = '#f3e7cb'; g.strokeStyle = '#4a2e1a'; g.lineWidth = 1.5; g.beginPath(); g.arc(MX(o.x), MZ(o.z), big ? 5.5 : 4.2, 0, 7); g.fill(); g.stroke(); }
+  // the errand's mark: a pulsing ring (at the sheet's edge, pointing, when it lies outside the small view)
+  const to = QUEST[G.quest]?.to?.();
+  if (to) {
+    let tx = MX(to.x), tz = MZ(to.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
+    tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
+    const pr = (out ? 5 : 7) * (1 + 0.22 * Math.sin(t * 5)); g.strokeStyle = '#bf5236'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#bf5236', out ? 0.75 : 0.3); g.fill();
+  }
+  // her: a cut-paper arrow the way she faces, in her hood's colour
+  const a = heading(), fx = Math.sin(a), fz = Math.cos(a), r = big ? 11 : 8, px = MX(p.x), pz = MZ(p.z);
+  g.fillStyle = look.hood || '#2f6272'; g.strokeStyle = '#f6eed8'; g.lineWidth = 2;
+  g.beginPath(); g.moveTo(px + fx * r, pz + fz * r); g.lineTo(px - fx * r * 0.6 + fz * r * 0.6, pz - fz * r * 0.6 - fx * r * 0.6); g.lineTo(px - fx * r * 0.25, pz - fz * r * 0.25); g.lineTo(px - fx * r * 0.6 - fz * r * 0.6, pz - fz * r * 0.6 + fx * r * 0.6); g.closePath(); g.stroke(); g.fill();
+  // north is up the page
+  { const nx = cw - 12, nz = 14; g.fillStyle = rgba('#4a2e1a', 0.75); g.beginPath(); g.moveTo(nx, nz - 8); g.lineTo(nx + 4, nz + 3); g.lineTo(nx, nz + 1); g.lineTo(nx - 4, nz + 3); g.closePath(); g.fill(); g.font = "600 9px 'Gowun Batang', serif"; g.fillText('북', nx, nz + 11); }
+}
+function setMapSize(n) { mapSize = n; mapEl.dataset.size = ['small', 'large', 'hidden'][n]; mapT = 0; }
+setMapSize(0);
+// a size change (small <-> large, a window resize) redraws at once, at the new size, not on the next tick
+if (window.ResizeObserver) new ResizeObserver(() => { if (mapSize !== 2 && H.hero) { if (mapDirty) drawMapBase(); drawMap(G.t); } }).observe(mapCv);
+mapEl.addEventListener('click', () => { if (G.mode === 'play') setMapSize(mapSize === 1 ? 0 : 1); });
+function mapStep(t, dt) {
+  if (mapSize === 2 || !H.hero) return;
+  const r = G.region; if (!G.seen[r]) { G.seen[r] = true; mapDirty = true; save.soon(); }
+  if (mapDirty) drawMapBase();
+  mapT -= dt; if (mapT <= 0) { mapT = 0.08; drawMap(t); }
+}
+
 // input: Space talks (beside the keeper), strikes, or picks when nothing is in reach; E eats; R starts over. While she
 // lies folded, while the keeper talks and after the end the arrow keys are held back from the harness.
 const MOVE = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyW', 'KeyA', 'KeyS', 'KeyD']);
@@ -1334,6 +1438,7 @@ addEventListener('keydown', (e) => {
   if (G.mode !== 'play') return;
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) space(); }
   else if (e.code === 'KeyE' && !e.repeat) eat();
+  else if (e.code === 'KeyM' && !e.repeat) setMapSize((mapSize + 1) % 3);
   else if (e.code === 'KeyR' && !e.repeat && G.won) { store.del(SAVE_KEY); location.href = location.pathname; }
 });
 function space() {
@@ -1445,6 +1550,7 @@ H.onStep((t, dt) => {
   { const front = G.mode !== 'play' && G.mode !== 'pause', out = !front;
     AU.music(front ? 'title' : G.won ? 'end' : (G.quest === 'chief' || G.quest === 'bear') && !G.dead ? 'battle' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won); }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.classList.remove('on'); }
+  mapStep(t, dt);
   if (!H.hero) return;
   const p = hero(), cam = H.camera.position, alive = G.mode === 'play' && !G.dead && !G.won && !G.talk;
   if (G.mode === 'play' && !G.won) { G.playT += dt; save.tick(dt); }
@@ -1543,7 +1649,7 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 const save = (() => {
   let soonT = -1, tickT = 0;
   const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+    toldFruit: !!G.toldFruit, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
@@ -1556,6 +1662,8 @@ function applySave(d) {
   const c = chief(); if (c && !c.dead && G.quest === 'chief') { c.dormant = false; H.fold(c.h, true, 0); c.hp = d.chiefHp > 0 ? Math.min(d.chiefHp, beastMax(c)) : beastMax(c); }
   const br = bear(); if (br && !br.dead && G.quest === 'bear') { br.dormant = false; H.fold(br.h, true, 0); br.hp = d.bearHp > 0 ? Math.min(d.bearHp, beastMax(br)) : beastMax(br); }
   G.boots = !!d.boots; applyBoots();
+  if (d.seen) Object.assign(G.seen, d.seen); else G.seen = { orchard: true, brook: !!d.boots || ['fox', 'foxBack', 'badger', 'bear', 'apple'].includes(G.quest), ridge: ['bear', 'apple'].includes(G.quest) };
+  mapDirty = true;
   if (d.pos && window.__papercraft.place(d.pos[0], d.pos[1]) == null) window.__papercraft.place(HERO_AT[0], HERO_AT[1]);
   ui();
 }
@@ -1677,7 +1785,7 @@ front.innerHTML = `
     <div class="row"><span>렌즈 흐림</span>${seg('blur', [['strong', '강하게'], ['mid', '보통'], ['soft', '약하게']])}</div>
     <div class="row"><span>난이도</span>${seg('diff', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']])}</div>
     <details class="help"><summary>조작법</summary><ul>
-      <li><b>방향키</b> 걷기</li><li><b>스페이스</b> 말 걸기 · 지팡이 휘두르기 · 열매 따기</li>
+      <li><b>방향키</b> 걷기</li><li><b>M</b> 지도 크게 · 작게 · 숨기기 (지도를 눌러도 커져요)</li><li><b>스페이스</b> 말 걸기 · 지팡이 휘두르기 · 열매 따기</li>
       <li><b>E</b> 산딸기 먹기 (마음 1칸)</li><li><b>Esc</b> 잠깐 쉬기 메뉴</li><li><b>드래그</b> 둘러보기</li></ul></details>
     <nav class="menu row-menu"><button type="button" class="opt" data-act="back">돌아가기</button></nav>
   </section>
