@@ -2631,6 +2631,7 @@ function wakeGiant() {
   H.fold(sleepH, false, 0.35); sound(0.9, false);
   note('<small>동굴 속에서 땅이 울린다…</small>거인이 깨어났다!', 4.4);
   rig.angry.visible = true; rig.kind.visible = false; rig.thorn.visible = true;
+  closeShot('boss', bossShot({ x: GIANT_HOME[0], z: GIANT_HOME[1] }, 7, 30, 4.4, rig.root), 3.0);
 }
 function giantFalls() {
   GS.mode = 'kneel'; GS.t = 0; clearGiantFx();
@@ -2912,6 +2913,7 @@ function witchAppear() {
   H.fold(witchH, true, 0.3); AU.jingle('wake'); setTimeout(() => sfxAt('witch_cackle', witchAt(), { vol: 1 }), 300);
   setTimeout(() => { const q = witchAt(); burst(q.x, 2, q.z, ['#5d6b4a', '#8fe06a', C.cream], 30, 1.6); AU.sfx('poof', { vol: 0.8 }); }, 350);
   note('<small>낄낄낄… 누가 내 늪에 발을 들였느냐!</small>안개 늪 마녀가 나타났다!', 4.4);
+  closeShot('boss', bossShot(witchAt(), 3.4, 15, 3.6, witchH.group), 2.4);
 }
 function clearWitchFx() {
   for (const b of WS.bottles) { H.scene.remove(b.m); b.sh.visible = false; } WS.bottles.length = 0;
@@ -3027,6 +3029,7 @@ function spiritAppear() {
   spiritRig.root.visible = true; spiritRig.root.scale.setScalar(0.001);
   sfxAt('spirit_wail', SPIRIT, { vol: 1 }); AU.jingle('wake'); shake(0.9, 0.3); burst(SPIRIT.x, 1, SPIRIT.z, ['#ffffff', '#cfeefa', '#8fd0e8'], 34, 1.8);
   note('<small>쩌어엉… 얼음이 갈라진다</small>얼음 정령이 깨어났다! 둘레를 도는 얼음 조각부터 깨요', 4.8);
+  closeShot('boss', bossShot(SPIRIT, 3.8, 15, 4.0, spiritRig.root), 2.6);
 }
 function clearSpiritFx() {
   for (const r of SS.rings) { r.m.visible = false; if (r.ice) H.scene.remove(r.ice); } SS.rings.length = 0;
@@ -3177,7 +3180,7 @@ function startTalk(who = nearestNpc()) {
   if (!who) return;
   const s = who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who; if (who === giantNpc) who.who = GNAME();
-  G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); sound(0.12, true); AU.blips(5, VOICE(who));
+  G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who));
 }
 const VOICE = (who) => (who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
 const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
@@ -3359,7 +3362,7 @@ document.addEventListener('keydown', (e) => {
   if (G.mode !== 'play') { if (MOVE.has(e.code)) { e.stopPropagation(); e.preventDefault(); menuKey(e); } return; }
   if (MOVE.has(e.code) || e.code === 'Space') { G.armed = true; hint?.classList.add('gone'); }
   if (choosing() && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) { const n = G.talk.choices.length; G.talk.sel = (G.talk.sel + (e.code === 'ArrowDown' ? 1 : n - 1)) % n; showTalk(); AU.sfx('click', { vol: 0.5 }); }
-  if (MOVE.has(e.code) && (G.dead || G.won || G.talk || G.busy)) { e.stopPropagation(); e.preventDefault(); }
+  if (MOVE.has(e.code) && (G.dead || G.won || G.talk || G.busy || G.cine)) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && !e.repeat) { menuEscape(); return; }
@@ -3372,7 +3375,7 @@ addEventListener('keydown', (e) => {
 function space() {
   if (G.talk) return nextTalk();
   if (G.won && !G.ended && G.wonT > 1.2) return roamOn();
-  if (G.dead || G.won || G.busy || G.t < 1.6) return;
+  if (G.dead || G.won || G.busy || G.cine || G.t < 1.6) return;
   if (nearNpc() && G.atk < 0 && !beasts.some((b) => !b.dead && !b.dormant && Math.hypot(b.h.group.position.x - hero().x, b.h.group.position.z - hero().z) < 4)) return startTalk();
   if (G.atk < 0 && mineAct()) return;
   if (G.atk < 0 && giantAct()) return;
@@ -3495,7 +3498,7 @@ H.onStep((t, dt) => {
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.classList.remove('on'); }
   mapStep(t, dt);
   if (!H.hero) return;
-  const p = hero(), cam = H.camera.position, alive = G.mode === 'play' && !G.dead && !G.won && !G.talk && !G.busy;
+  const p = hero(), cam = H.camera.position, alive = G.mode === 'play' && !G.dead && !G.won && !G.talk && !G.busy && !G.cine;
   if (G.mode === 'play' && !G.won) { G.playT += dt; save.tick(dt); }
   if (G.won) G.wonT = (G.wonT || 0) + dt;
   G.invuln = Math.max(0, G.invuln - dt);
@@ -3705,6 +3708,96 @@ function releaseCamera() {
   H.setCameraController(null); camCur = null; if (heroDollNode) heroDollNode.rotation.y = 0;
   const p = hero(); window.__papercraft.place(p.x, p.z);
 }
+
+// close shots: a talk seen low and near (the two of them face to face on the page), a boss's first moments from below.
+// The walking lens eases into the shot and back out of it; the walk's own camera keeps following underneath, so the
+// way back lands exactly where it would have been.
+const CS = { on: false, k: 0, want: 0, kind: null, who: null, t: 0, hold: 0, push: 0, anchor: new V3(), goal: { pos: new V3(), look: new V3() }, cur: { pos: new V3(), look: new V3() }, fresh: true };
+const _wp = new V3(), _wl = new V3(), _pp = new V3(), _pl = new V3(), _cb = new THREE.Box3(), _cr = new THREE.Raycaster();
+const DEG = Math.PI / 180;
+const npcBody = (o) => (o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
+function lensAt(out, look, yawD, pitD, dist) { const a = yawD * DEG, b = pitD * DEG; return out.set(look.x + Math.sin(a) * Math.cos(b) * dist, look.y + Math.sin(b) * dist, look.z + Math.cos(a) * Math.cos(b) * dist); }
+function shotCards(look, r, skip) {   // the standing cards near enough to the shot to get in its way
+  return H.hinges.filter((h) => !skip.includes(h.group) && h.group.visible && Math.hypot(h.group.position.x - look.x, h.group.position.z - look.z) < r).map((h) => h.group);
+}
+function shotBlocked(cam, pts, hs) {   // how many sight lines (subject points to the lens) a standing card cuts
+  let n = 0;
+  for (const q of pts) { _wl.subVectors(cam, q); const l = _wl.length(); _cr.set(q, _wl.divideScalar(l)); _cr.far = l - 5; if (_cr.intersectObjects(hs, true).some((x) => x.point.y > 0.3)) n++; }
+  return n;
+}
+const _fw = new V3(), _rt = new V3(), _up = new V3(), _dr = new V3();
+function shotClutter(cam, look, hs) {   // how much of the frame a card close to the lens would fill (15 rays across it)
+  _fw.subVectors(look, cam); const far = _fw.length() * 0.55; _fw.normalize(); _rt.crossVectors(_fw, _up.set(0, 1, 0)).normalize(); _up.crossVectors(_rt, _fw);
+  const ty = Math.tan(H.camera.fov * DEG / 2), tx = ty * H.camera.aspect; let n = 0;
+  for (const u of [-0.8, -0.4, 0, 0.4, 0.8]) for (const v of [-0.6, -0.05, 0.5]) {
+    _dr.copy(_fw).addScaledVector(_rt, u * tx).addScaledVector(_up, v * ty).normalize(); _cr.set(cam, _dr); _cr.near = 5; _cr.far = far;
+    if (_cr.intersectObjects(hs, true).some((x) => x.point.y > 0.3)) n++;
+  }
+  _cr.near = 0; return n;
+}
+function talkShot(who) {
+  const body = npcBody(who); if (!body) return null;
+  const p = hero(); _cb.setFromObject(body); const top = Math.max(H.heroHeight, _cb.max.y), q = { x: who.x, z: who.z };
+  _cb.getCenter(_pp); if (who.rig) { q.x = _pp.x; q.z = _pp.z; }
+  const big = top > 7, sep = Math.hypot(p.x - q.x, p.z - q.z);
+  const look = new V3((p.x + q.x) / 2, big ? top * 0.42 : top * 0.4, (p.z + q.z) / 2);
+  const dist = Math.max(big ? top * 2.6 : top * 3.3, (sep * 1.5 + 4) / 0.8, 13), pitch = big ? 4 : 9;
+  // from her side of the pair, a little round it: the yaw that keeps both in clear sight, side by side on the frame
+  const head = [new V3(p.x, p.y + H.heroHeight * 0.8, p.z), new V3(q.x, Math.min(top * 0.75, top - 0.5), q.z)];
+  const best = pickYaw(look, dist, pitch, head, [H.hero.group, body], [18, -18, 10, -10, 28, -28, 0, 38, -38, 48, -48, 56, -56], (a) => {
+    const mine = (p.x - look.x) * Math.sin(a) + (p.z - look.z) * Math.cos(a), side = Math.abs((p.x - q.x) * Math.cos(a) - (p.z - q.z) * Math.sin(a));
+    return -Math.sign(mine) * 2 + Math.max(0, 2.6 - side) * 6;   // she nearer the lens; the two not one behind the other
+  });
+  return { pos: best.cam, look, focus: look.clone() };
+}
+function pickYaw(look, dist, pitch, pts, skip, offs, extra) {
+  const hs = shotCards(look, dist + 6, skip); let best = null;
+  for (const off of offs) {
+    const yaw = H.view.yaw + off, cam = lensAt(new V3(), look, yaw, pitch, dist); cam.y = Math.max(1.2, cam.y);
+    const score = shotBlocked(cam, pts, hs) * 10 + shotClutter(cam, look, hs) * 1.5 + extra(yaw * DEG) + Math.abs(off) * 0.02;
+    if (!best || score < best.score) best = { score, cam, yaw };
+  }
+  return best;
+}
+function bossShot(at, y, dist, camY, body) {   // camY: the lens's height, a little over her hat (the drifts and stones stay below it)
+  const p = hero(), look = new V3(at.x, y, at.z), d = Math.hypot(p.x - at.x, p.z - at.z);
+  dist = Math.max(dist, d + 8);   // the lens behind her, never on top of her (nearer than 5 is cut away)
+  const pitch = Math.asin(THREE.MathUtils.clamp((camY - y) / dist, -0.5, 0.5)) / DEG;
+  const pts = [new V3(at.x, y, at.z), new V3(p.x, p.y + H.heroHeight * 0.8, p.z)];
+  const best = pickYaw(look, dist, pitch, pts, [H.hero.group, body].filter(Boolean), [0, 12, -12, 22, -22, 32, -32], (a) => {
+    const mine = (p.x - look.x) * Math.sin(a) + (p.z - look.z) * Math.cos(a), side = Math.abs((p.x - at.x) * Math.cos(a) - (p.z - at.z) * Math.sin(a));
+    return -Math.sign(mine) * 2 + Math.max(0, 2.2 - side) * 2;
+  });
+  return { pos: best.cam, look, focus: look.clone(), dist, yaw: best.yaw, pitch };
+}
+function closeShot(kind, shot, hold = 0) {
+  if (!shot || G.mode !== 'play') return;
+  CS.kind = kind; CS.goal.pos.copy(shot.pos); CS.goal.look.copy(shot.look); CS.shot = shot; CS.want = 1; CS.t = 0; CS.hold = hold; CS.anchor.copy(hero());
+  if (!CS.on) { CS.on = true; CS.k = 0; CS.fresh = true; H.setCameraController(csCtl); }
+  if (kind === 'boss') { G.cine = hold; dispatchEvent(new Event('blur')); }
+}
+function closeShotOff(now = false) {
+  CS.want = 0; if (CS.kind === 'boss') G.cine = 0;
+  if (now && CS.on) { CS.on = false; CS.k = 0; if (H.cameraController === csCtl) H.setCameraController(null); }
+}
+const csCtl = (time, dt, ctx) => {
+  const p = hero();
+  if (G.mode !== 'play' || G.dead || p.distanceTo(CS.anchor) > 6) { closeShotOff(true); return; }   // a trip, a fall, the menu: back at once
+  CS.t += dt;
+  if (CS.kind === 'talk' && !G.talk) CS.want = 0;
+  if (CS.kind === 'boss') { G.cine = Math.max(0, G.cine - dt); if (G.cine <= 0) CS.want = 0; else if (CS.shot.dist) { const s = CS.shot; lensAt(CS.goal.pos, CS.goal.look, s.yaw, s.pitch, s.dist * (1 - 0.1 * Math.min(1, CS.t / CS.hold))); CS.goal.pos.y = Math.max(1.2, CS.goal.pos.y); } }
+  const rate = CS.want ? 1 / 1.0 : 1 / 0.85;
+  CS.k = THREE.MathUtils.clamp(CS.k + (CS.want ? 1 : -1) * rate * dt, 0, 1);
+  if (CS.fresh) { CS.cur.pos.copy(CS.goal.pos); CS.cur.look.copy(CS.goal.look); CS.fresh = false; }
+  else { const a = 1 - Math.exp(-dt * 3.5); CS.cur.pos.lerp(CS.goal.pos, a); CS.cur.look.lerp(CS.goal.look, a); }
+  // the walk's lens, as the harness would place it now
+  const v = H.view, t = ctx.target; lensAt(_wp, t, v.yaw, v.pitch, v.dist);
+  const e = ease(CS.k); _pp.lerpVectors(_wp, CS.cur.pos, e); _pl.lerpVectors(t, CS.cur.look, e);
+  ctx.camera.position.copy(_pp); ctx.camera.lookAt(_pl);
+  const kd = v.dist / 66; _wl.set(p.x - 3 * kd, 1.8 + p.y, p.z - 4 * kd); ctx.setFocus(..._wl.lerp(CS.cur.look, e).toArray());
+  if (ctx.shadowAt.distanceTo(_pl) > 3) { ctx.shadowAt.copy(_pl); ctx.fitShadow(ctx.lights, ctx.shadowAt); }
+  if (CS.k <= 0 && !CS.want) { CS.on = false; if (H.cameraController === csCtl) H.setCameraController(null); }
+};
 
 // the panels: paper sheets laid over the page
 const front = document.createElement('div'); front.className = 'front';
