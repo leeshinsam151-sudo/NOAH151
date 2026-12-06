@@ -153,7 +153,7 @@ const GOB_CAMP = { x: 20, z: -104 }, GOB_HUT = [20, -110.8];
 const GOB_STUMPS = [[14.4, -102.6], [25.8, -102.2], [16.2, -107.4], [24, -107.8], [20, -99.4]];
 const GOB_BUSHES = [[-4, -91], [-22, -100], [8, -112], [-6, -127], [-22, -138], [10, -88]], GOB_CREW = [[12.6, -106.6], [27.4, -106.2], [20, -96.2]];
 const EYRIE = { x: 26, z: -145.4 }, EAGLE_AT = { x: 19, z: -133 }, EAGLE_LAND = [21.6, -139.6];
-const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+const inPoly = (poly, x, z) => P2.polyInside(poly)(x, z);
 const inEll = (x, z, cx, cz, rx, rz, m = 0) => ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 < 1;
 const onDock = (x, z) => x > DOCK.x0 - 3 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.half;
 const inLake = (x, z, m = 0) => !onDock(x, z) && (m ? inEll(x, z, LAKE.x, LAKE.z, LAKE.rx * 1.12, LAKE.rz * 1.12, m) : inPoly(lakeOutline, x, z));
@@ -182,7 +182,9 @@ const SAVED_LOOK = () => ({ ...LOOK0, ...(store.get(LOOK_KEY, {})?.look || {}) }
 
 // ---- 3. the printed ground ---------------------------------------------------------------------------------------------
 const PLUM_GROVE = [-15, -9], APRICOT_GROVE = [5, -21], PEAR_GROVE = [-24, -25], APPLE_GROVE = [8, -50];
-const inBrook = (x, z, m = 0) => STREAM.dist(x, z) < 2.1 + m && !(Math.abs(x - BRIDGE.x) < BRIDGE.half && Math.abs(z - BRIDGE.z) < 1.25);
+const BROOK_BOX = STREAM.pts.reduce((b, [x, z]) => [Math.min(b[0], x), Math.max(b[1], x), Math.min(b[2], z), Math.max(b[3], z)], [Infinity, -Infinity, Infinity, -Infinity]);
+const inBrook = (x, z, m = 0) => x > BROOK_BOX[0] - 3 - m && x < BROOK_BOX[1] + 3 + m && z > BROOK_BOX[2] - 3 - m && z < BROOK_BOX[3] + 3 + m   // far from it: no need to measure
+  && STREAM.dist(x, z) < 2.1 + m && !(Math.abs(x - BRIDGE.x) < BRIDGE.half && Math.abs(z - BRIDGE.z) < 1.25);
 H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water, vis }) => {
   washes([C.ground, C.wash, C.ground, C.washWarm, C.wash]);
   // clover patches: torn greener paper, and under each grove a darker, trodden ochre earth
@@ -1220,6 +1222,17 @@ function buildChunk(c) {
   finally { rnd = keep; if (c.ever) { delete walk.solid; delete walk.wall; } }
   c.built = { hinges: H.hinges.slice(n0), sources: sources.slice(s0) }; c.ever = true;
   if (opened) for (const h of c.built.hinges) h.set(1, 0.05 + Math.random() * 0.45);   // it pops up out of the page
+  for (const h of c.built.hinges) h.group.traverse((o) => { if (o.isMesh) for (const m of [].concat(o.material)) for (const t of [m.map, m.emissiveMap, m.alphaMap]) if (t && !t.userData.warm) warmQ.push(t); });
+}
+// a chunk rises before it comes into the frame; its prints are sent to the graphics card a few a frame meanwhile, so
+// the frame it first shows in never sends dozens at once (that send was the hitch while walking)
+const warmQ = [];
+function warmTextures(budget = 3) {
+  const t0 = performance.now();
+  while (warmQ.length && performance.now() - t0 < budget) {
+    const t = warmQ.pop(); if (t.userData.warm || !t.image) continue;
+    t.userData.warm = true; H.renderer.initTexture(t);
+  }
 }
 function dropChunk(c) {
   const gone = new Set(c.built.hinges);
@@ -2360,7 +2373,7 @@ const G = { hp: 5, maxHp: 5, bonusHp: 0, power: 1, boots: false, region: 'orchar
   dead: false, deadT: 0, won: false, armed: false, flights: [], flinch: 0, t: 0, playT: 0, quest: 'meet', talk: null,
   mode: 'title', started: false, name: '채집꾼' };
 // settings: sound, the camera's height and distance, the lens, difficulty (kept between visits when storage allows)
-const SET0 = { sound: true, music: true, volume: 0.8, height: 'mid', dist: 'mid', blur: 'mid', diff: 'normal' };
+const SET0 = { sound: true, music: true, volume: 0.8, height: 'mid', dist: 'mid', blur: 'mid', quality: 'auto', diff: 'normal' };
 const S = { ...SET0, ...(store.get(SET_KEY, {}) || {}) };
 const DIFF = { easy: { hp: 2, beastHp: 1, speed: 0.85, cool: 1.35, name: '쉬움' }, normal: { hp: 0, beastHp: 1, speed: 1, cool: 1, name: '보통' }, hard: { hp: -1, beastHp: 1.5, speed: 1.12, cool: 0.8, name: '어려움' } };
 const DF = () => DIFF[S.diff] || DIFF.normal;
@@ -3771,10 +3784,43 @@ mapEl.innerHTML = '<canvas></canvas><div class="mapkey">M 지도</div>';
 if (!Q.has('capture') || Q.has('ledger')) document.body.append(mapEl);
 const mapCv = mapEl.querySelector('canvas'), mapBase = document.createElement('canvas');
 let mapSize = 0, mapDirty = true, mapT = 0;   // mapSize: 0 small (round her), 1 large (the whole country), 2 hidden
+// the map's drawing is made once (mapArt); a newly seen region only redraws the hatching over the parts still unseen,
+// from a grid of which region each map cell lies in (asked once), in runs along each row
+let mapArt = null, mapCells = null; const mapTrees = new Set();
 function drawMapBase() {
   const k = MAP_K, W = Math.round((MAP.x1 - MAP.x0) * k), Hh = Math.round((MAP.z1 - MAP.z0) * k);
+  if (!mapArt) drawMapArt(W, Hh);
   mapBase.width = W; mapBase.height = Hh;
   const g = mapBase.getContext('2d'), MX = (x) => (x - MAP.x0) * k, MZ = (z) => (z - MAP.z0) * k;
+  { const a = mapArt.getContext('2d');   // fruit trees as they have risen (a round crown with one fruit of its kind), each drawn once
+    for (const src of sources) {
+      const id = src.x.toFixed(1) + ',' + src.z.toFixed(1);
+      if (src.kind === 'berry' || mapTrees.has(id)) continue; mapTrees.add(id);
+      const r = 1.3 * k; a.fillStyle = '#7e9a4e'; a.beginPath(); a.arc(MX(src.x), MZ(src.z), r, 0, 7); a.fill();
+      a.fillStyle = FRUIT[src.kind].body; a.beginPath(); a.arc(MX(src.x) + r * 0.35, MZ(src.z) - r * 0.2, r * 0.45, 0, 7); a.fill();
+    } }
+  g.drawImage(mapArt, 0, 0);
+  // what she has not seen yet: hatched paper
+  const nx = Math.ceil(MAP.x1 - MAP.x0), nz = Math.ceil(MAP.z1 - MAP.z0);
+  if (!mapCells) { mapCells = []; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) mapCells.push(REGION(MAP.x0 + i + 0.5, MAP.z0 + j + 0.5)); }
+  const runs = [];
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx;) {
+    if (G.seen[mapCells[j * nx + i]]) { i++; continue; }
+    let e = i; while (e < nx && !G.seen[mapCells[j * nx + e]]) e++;
+    runs.push([i, j, e - i]); i = e;
+  }
+  g.fillStyle = 'rgb(236,225,198)'; for (const [i, j, n] of runs) g.fillRect(MX(MAP.x0 + i) - 0.5, MZ(MAP.z0 + j) - 0.5, n * k + 1, k + 1);
+  g.save(); g.beginPath();
+  for (const [i, j, n] of runs) g.rect(MX(MAP.x0 + i), MZ(MAP.z0 + j), n * k, k);
+  g.clip(); g.strokeStyle = rgba('#8a6a40', 0.3); g.lineWidth = 1.5;
+  for (let d = -Hh; d < W; d += 9) { g.beginPath(); g.moveTo(d, Hh); g.lineTo(d + Hh, 0); g.stroke(); }
+  g.restore();
+  mapDirty = false;
+}
+function drawMapArt(W, Hh) {
+  const k = MAP_K;
+  mapArt = document.createElement('canvas'); mapArt.width = W; mapArt.height = Hh;
+  const g = mapArt.getContext('2d'), MX = (x) => (x - MAP.x0) * k, MZ = (z) => (z - MAP.z0) * k;
   const path = (pts) => { g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(MX(x), MZ(z)) : g.moveTo(MX(x), MZ(z)))); };
   // the regions' washes: watercolour pools of the ground's own tints
   const wash = (x, z, rx, rz, col) => { g.save(); g.translate(MX(x), MZ(z)); g.scale(1, rz / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx * k); gr.addColorStop(0, rgba(col, 0.55)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx * k, 0, 7); g.fill(); g.restore(); };
@@ -3805,27 +3851,10 @@ function drawMapBase() {
   // pines (little dark triangles), fruit trees (a round crown with one fruit of its kind)
   for (const [x, z] of shrooms) { const r = 1.1 * k; g.fillStyle = '#c0392b'; g.beginPath(); g.arc(MX(x), MZ(z), r, Math.PI, 0); g.fill(); g.fillStyle = '#efe6d0'; g.fillRect(MX(x) - r * 0.25, MZ(z), r * 0.5, r * 0.7); }
   for (const [x, z, snowy] of pines) { const r = 1.3 * k; g.fillStyle = snowy ? '#7d948a' : '#4f6e4a'; g.beginPath(); g.moveTo(MX(x), MZ(z) - r * 1.4); g.lineTo(MX(x) + r, MZ(z) + r * 0.6); g.lineTo(MX(x) - r, MZ(z) + r * 0.6); g.closePath(); g.fill(); }
-  for (const src of sources) {
-    if (src.kind === 'berry') continue;
-    const r = 1.3 * k; g.fillStyle = '#7e9a4e'; g.beginPath(); g.arc(MX(src.x), MZ(src.z), r, 0, 7); g.fill();
-    g.fillStyle = FRUIT[src.kind].body; g.beginPath(); g.arc(MX(src.x) + r * 0.35, MZ(src.z) - r * 0.2, r * 0.45, 0, 7); g.fill();
-  }
   // the huts (a gabled house), the cave (a dark arch)
   const house = (x, z, roof) => { const r = 2 * k, px = MX(x), pz = MZ(z); g.fillStyle = '#c49a66'; g.fillRect(px - r, pz - r * 0.4, r * 2, r * 1.2); g.fillStyle = roof; g.beginPath(); g.moveTo(px - r * 1.25, pz - r * 0.35); g.lineTo(px, pz - r * 1.4); g.lineTo(px + r * 1.25, pz - r * 0.35); g.closePath(); g.fill(); g.fillStyle = '#3b2717'; g.fillRect(px - r * 0.2, pz + r * 0.2, r * 0.4, r * 0.6); };
   house(HUT.x, HUT.z, '#c9902e'); house(MILL.x, MILL.z, '#b9863a'); house(FARM.x, FARM.z, '#c9902e'); house(HENHOUSE.x, HENHOUSE.z, '#b05a3a');
   { const px = MX(CAVE_AT[0]), pz = MZ(CAVE_AT[1]), r = 2.8 * k; g.fillStyle = '#9a9384'; g.beginPath(); g.ellipse(px, pz, r * 1.3, r, 0, Math.PI, 0); g.fill(); g.fillStyle = '#2a1d14'; g.beginPath(); g.ellipse(px, pz, r * 0.5, r * 0.55, 0, Math.PI, 0); g.fill(); }
-  // what she has not seen yet: hatched paper
-  const cell = 1;
-  for (let z = MAP.z0; z < MAP.z1; z += cell) for (let x = MAP.x0; x < MAP.x1; x += cell) {
-    if (G.seen[REGION(x + cell / 2, z + cell / 2)]) continue;
-    g.fillStyle = 'rgb(236,225,198)'; g.fillRect(MX(x) - 0.5, MZ(z) - 0.5, cell * k + 1, cell * k + 1);
-  }
-  g.save(); g.beginPath();
-  for (let z = MAP.z0; z < MAP.z1; z += cell) for (let x = MAP.x0; x < MAP.x1; x += cell) if (!G.seen[REGION(x + cell / 2, z + cell / 2)]) g.rect(MX(x), MZ(z), cell * k, cell * k);
-  g.clip(); g.strokeStyle = rgba('#8a6a40', 0.3); g.lineWidth = 1.5;
-  for (let d = -Hh; d < W; d += 9) { g.beginPath(); g.moveTo(d, Hh); g.lineTo(d + Hh, 0); g.stroke(); }
-  g.restore();
-  mapDirty = false;
 }
 const REGION_AT = { orchard: [6, -9], brook: [-52, -24], ridge: [2, -54], farm: [70, -30], lake: [84, -84], wood: [-12, -100], snow: [-106, -96], marsh: [-108, -36], giant: [74, -132] };
 function drawMap(t) {
@@ -4042,7 +4071,7 @@ function pointArrow() {
 }
 H.onStep((t, dt) => {
   G.t = t;
-  if (lazy) stream();
+  if (lazy) { stream(); warmTextures(); }
   { const front = G.mode !== 'play' && G.mode !== 'pause', out = !front;
     AU.music(front ? 'title' : G.won ? 'end' : ((G.quest === 'chief' || G.quest === 'bear') || (G.giant === 'fight' && GS.mode !== 'sleep' && Math.hypot(hero().x - GIANT_HOME[0], hero().z - GIANT_HOME[1]) < 40) || legendBattle()) && !G.dead ? 'battle' : inMine() ? 'cave' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won, inMine() ? 'cave' : 'field'); }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.classList.remove('on'); }
@@ -4191,6 +4220,7 @@ function applySettings(diffChanged = false) {
   const P = { low: 27, mid: 34, high: 44 }[S.height] ?? 34; H.view.tpitch = P; H.view.pitchMin = P - 7; H.view.pitchMax = P + 9;
   H.view.dist = { near: 34, mid: 40, far: 47 }[S.dist] ?? 40;
   const post = window.__papercraft?.post; if (post) { BLUR0 ??= post.o.maxBlur; post.o.maxBlur = BLUR0 * ({ strong: 1.35, mid: 1, soft: 0.4 }[S.blur] ?? 1); }
+  const pc = window.__papercraft; if (pc?.setQuality && pc.quality.mode !== S.quality) pc.setQuality(['auto', 'high', 'low'].includes(S.quality) ? S.quality : 'auto');
   fitHp();
   if (diffChanged) for (const b of beasts) if (!b.dead) b.hp = beastMax(b);
   ui(); store.set(SET_KEY, S);
@@ -4405,6 +4435,7 @@ front.innerHTML = `
     <div class="row"><span>카메라 높이</span>${seg('height', [['low', '낮게'], ['mid', '보통'], ['high', '높게']])}</div>
     <div class="row"><span>카메라 거리</span>${seg('dist', [['near', '가깝게'], ['mid', '보통'], ['far', '멀리']])}</div>
     <div class="row"><span>렌즈 흐림</span>${seg('blur', [['strong', '강하게'], ['mid', '보통'], ['soft', '약하게']])}</div>
+    <div class="row"><span>화질</span>${seg('quality', [['auto', '자동'], ['high', '선명하게'], ['low', '가볍게']])}</div>
     <div class="row"><span>난이도</span>${seg('diff', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']])}</div>
     <details class="help"><summary>조작법</summary><ul>
       <li><b>방향키</b> 걷기</li><li><b>M</b> 지도 크게 · 작게 · 숨기기 (지도를 눌러도 커져요)</li><li><b>스페이스</b> 말 걸기 · 지팡이 휘두르기 · 열매 따기</li>

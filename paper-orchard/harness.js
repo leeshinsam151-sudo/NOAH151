@@ -278,9 +278,18 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
     const G = bounds, gw = G.x1 - G.x0, gd = G.z1 - G.z0, W = Math.round(gw * ppu), H = Math.round(gd * ppu);
     const dens = gw * gd / AREA0;
     const X = (x) => (x - G.x0) * ppu, Z = (z) => (z - G.z0) * ppu;
-    const paintInto = (c, k, ox, oy, cw, ch) => {   // the window [ox, ox + cw] x [oy, oy + ch] of the sheet (ppu px), at k
+    // the window [ox, ox + cw] x [oy, oy + ch] of the sheet (ppu px), at k; part: [px, py, pw, ph] paints only that
+    // part of it (clipped, the same pixels a whole print gives there), so a tile can be printed a slice a frame
+    const paintInto = (c, k, ox, oy, cw, ch, part = null) => {
     const g = c.getContext('2d'), rnd = P2.rng(seed);
     g.setTransform(k, 0, 0, k, -ox * k, -oy * k);
+    if (part) {   // cut on whole pixel rows of the canvas (no soft edge to show as a seam); the outer edges are not cut at all
+      const top = part[1] <= oy + 1e-6, bot = part[1] + part[3] >= oy + ch - 1e-6;
+      const py0 = top ? -8 : Math.round((part[1] - oy) * k), py1 = bot ? c.height + 8 : Math.round((part[1] + part[3] - oy) * k);
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.beginPath(); g.rect(-8, py0, c.width + 16, py1 - py0); g.clip();
+      g.setTransform(k, 0, 0, k, -ox * k, -oy * k);
+      [ox, oy, cw, ch] = part; oy -= ppu; ch += 2 * ppu;   // the window it asks about is a unit taller: a mark whose bounds are drawn tight still lands on its edge rows
+    }
     const vx0 = ox, vy0 = oy, vx1 = ox + cw, vy1 = oy + ch;
     const visPx = (x0, y0, x1, y1) => x1 >= vx0 && x0 <= vx1 && y1 >= vy0 && y0 <= vy1;
     const vis = (x, z, r = 1) => visPx(X(x - r), Z(z - r), X(x + r), Z(z + r));   // a world circle meets this window
@@ -337,7 +346,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       marks = 'ripples', markColor = 'rgba(250,244,228,0.8)', flow = 0, foam = null, density = 1 } = {}) => {
       let cxw = 0, czw = 0; for (const [x, z] of pts) { cxw += x / pts.length; czw += z / pts.length; }
       const about = (k) => pts.map(([x, z]) => [cxw + (x - cxw) * k, czw + (z - czw) * k]);
-      const inside = (x, z, poly = pts) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+      const inside = (x, z, poly = pts) => P2.polyInside(poly)(x, z);
       const fill = (poly, col) => {
         if (edge === 'torn') { torn(poly, col); return; }
         g.fillStyle = col; g.beginPath(); poly.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); g.fill();
@@ -350,9 +359,10 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       for (const [x, z] of pts) { bx0 = Math.min(bx0, x); bx1 = Math.max(bx1, x); bz0 = Math.min(bz0, z); bz1 = Math.max(bz1, z); }
       const area = (bx1 - bx0) * (bz1 - bz0), N = Math.round(area * 0.35 * density);
       g.lineCap = 'round';
+      let pts9 = null;
       for (let k = 0; k < N && marks !== 'none'; k++) {
         const x = bx0 + rnd() * (bx1 - bx0), z = bz0 + rnd() * (bz1 - bz0);
-        if (!inside(x, z) || (rim && !inside(x, z, about(0.9)) && !rimPts)) continue;
+        if (!inside(x, z) || (rim && !inside(x, z, (pts9 ??= about(0.9))) && !rimPts)) continue;
         if (marks !== 'cracks' && !vis(x, z, 1.5)) { rnd(); rnd(); continue; }   // a ripple's angle and length, skipped
         g.strokeStyle = markColor; g.lineWidth = (marks === 'cracks' ? 0.05 : 0.11) * ppu; g.beginPath();
         if (marks === 'cracks') { let px = x, pz = z; g.moveTo(X(px), Z(pz)); for (let s = 0; s < 4; s++) { px += (rnd() - 0.5) * 1.6; pz += (rnd() - 0.5) * 1.6; g.lineTo(X(px), Z(pz)); } }
@@ -373,6 +383,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
     draw({ g, W, H, ppu, X, Z, rnd, washes, torn, band, ribbon, bandOf, line, drifts, water, vis });
     g.globalCompositeOperation = 'multiply'; g.fillStyle = g.createPattern(paper.sheet, 'repeat'); g.fillRect(ox, oy, cw, ch); // the paper shows through
     g.globalCompositeOperation = 'source-over';
+    if (part) g.restore();
     };
     const sheetMesh = (c, w, d, cx, cz, back) => {
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -398,11 +409,18 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
     if (tiled) {
       const kt = Math.min(PRINT, 2.2), tpx = Math.round(tile * ppu), tiles = new Map();
       const nx = Math.ceil(gw / tile), nz = Math.ceil(gd / tile);
-      const make = (i, j) => {
-        const c = document.createElement('canvas'); c.width = c.height = Math.round(tpx * kt);
-        paintInto(c, kt, i * tpx, j * tpx, tpx, tpx);
-        const m = sheetMesh(c, tile, tile, G.x0 + (i + 0.5) * tile, G.z0 + (j + 0.5) * tile, false);
-        scene.add(m); tiles.set(i * 1000 + j, { m, i, j });
+      // a tile is printed in SLICES bands, one a frame, and laid down when the last is done: no one frame pays for a
+      // whole tile (all: at once, for the first frame or a jump)
+      const SLICES = 4; let job = null;
+      const make = (i, j, all = false) => {
+        if (!job || job.i !== i || job.j !== j) { const c = document.createElement('canvas'); c.width = c.height = Math.round(tpx * kt); job = { i, j, c, s: 0 }; }
+        do {
+          const s = job.s++, y0 = Math.floor(s * tpx / SLICES), y1 = Math.floor((s + 1) * tpx / SLICES);
+          paintInto(job.c, kt, i * tpx, j * tpx, tpx, tpx, [i * tpx, j * tpx + y0, tpx, y1 - y0]);
+        } while (all && job.s < SLICES);
+        if (job.s < SLICES) return;
+        const m = sheetMesh(job.c, tile, tile, G.x0 + (i + 0.5) * tile, G.z0 + (j + 0.5) * tile, false);
+        scene.add(m); tiles.set(i * 1000 + j, { m, i, j }); job = null;
       };
       const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [-1, 0.5], [1, 0.5]];
       const wanted = () => {   // the tiles under the frame now (its corners on the page, the far edge held near), a margin round
@@ -416,10 +434,11 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
         return out.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cz) - Math.hypot(b[0] - cx, b[1] - cz));
       };
       groundTiles = window.__groundTiles = {
-        tiles, tile,
+        tiles, tile, paintInto, tpx, kt,
         update(all = false) {   // print the nearest missing tile (all: every one in view now), let go of the farthest past keep
           const want = wanted(), need = new Set(want.map(([i, j]) => i * 1000 + j));
-          for (const [i, j] of want) if (!tiles.has(i * 1000 + j)) { make(i, j); if (!all) break; }
+          if (job && !need.has(job.i * 1000 + job.j)) job = null;   // walked away before it was done
+          for (const [i, j] of want) if (!tiles.has(i * 1000 + j)) { make(job && !all ? job.i : i, job && !all ? job.j : j, all); if (!all) break; }
           if (tiles.size > keep) {
             const cx = (target.x - G.x0) / tile - 0.5, cz = (target.z - G.z0) / tile - 0.5;
             const far = [...tiles.entries()].filter(([k]) => !need.has(k)).sort((a, b) => Math.hypot(b[1].i - cx, b[1].j - cz) - Math.hypot(a[1].i - cx, a[1].j - cz));
@@ -914,10 +933,25 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       el.innerHTML = box(SAFE[id] || SAFE.all, 'border:2px solid rgba(255,70,60,0.9)')
         + [0.148, 0.125, 0.219].map((c) => box([c, 0, c, 0], 'border-top:1px dashed rgba(255,255,255,0.85);border-bottom:1px dashed rgba(255,255,255,0.85)')).join('');
     }
+    // render scale: 'high' draws at the screen's own pixel ratio, 'low' at about two thirds of it; 'auto' starts high and
+    // steps down while frames run long (a slow graphics card on a sharp screen), back up when they have room again
+    // (a step back up that runs slow again soon is tried again only after twice as long)
+    const quality = { mode: 'auto', scale: 1, ema: 16, slowT: 0, fastT: 0, coolT: 0, need: 6, sinceUp: 1e9 };
+    const scaleFloor = (pr) => Math.max(0.6, Math.min(1, 0.8 / pr));
+    function setQuality(mode) { quality.mode = mode; quality.scale = mode === 'low' ? scaleFloor(frameBox().pr) : 1; quality.slowT = quality.fastT = 0; resize(); }
+    function tuneQuality(ms) {
+      if (quality.mode !== 'auto' || !(ms > 0) || ms > 250) return;   // a hidden tab or a stall is not the frame rate
+      const q = quality, s = ms / 1000; q.ema += (ms - q.ema) * 0.05; q.coolT = Math.max(0, q.coolT - s); q.sinceUp += s;
+      q.slowT = q.ema > 24 ? q.slowT + s : 0; q.fastT = q.ema < 18.5 ? q.fastT + s : 0;   // 18.5: a 60 Hz screen at full rate
+      const floor = scaleFloor(frameBox().pr);
+      if (q.slowT > 1.5 && q.scale > floor + 1e-3 && !q.coolT) { q.need = q.sinceUp < 10 ? Math.min(120, q.need * 2) : q.need; q.scale = Math.max(floor, q.scale - 0.15); q.slowT = 0; q.coolT = 2; resize(); }
+      else if (q.fastT > q.need && q.scale < 1 && !q.coolT) { q.scale = Math.min(1, q.scale + 0.1); q.fastT = 0; q.coolT = 4; q.sinceUp = 0; resize(); }
+    }
     // the frame: drawing size and letterbox, the lens for its shape (the short side keeps it), the overview swung toward
     // the subject, the follow offset, and the lens's blur band
     function resize() {
       const b = frameBox(), el = renderer.domElement;
+      b.pr *= quality.scale;
       renderer.setPixelRatio(b.pr);
       renderer.setSize(b.w, b.h, false);
       Object.assign(el.style, { position: 'absolute', width: b.cw + 'px', height: b.ch + 'px', left: (innerWidth - b.cw) / 2 + 'px', top: (innerHeight - b.ch) / 2 + 'px' });
@@ -946,7 +980,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       camera.updateMatrixWorld();
     }
     let last = performance.now(), auto = true;
-    renderer.setAnimationLoop((now) => { if (!auto) return; step(Math.min(0.05, Math.max(0, (now - last) / 1000))); last = now; render(); }); // dt clamped to [0, 50 ms]
+    renderer.setAnimationLoop((now) => { if (!auto) return; tuneQuality(now - last); step(Math.min(0.05, Math.max(0, (now - last) / 1000))); last = now; render(); }); // dt clamped to [0, 50 ms]
     function restart() { // a full reset: hinges flat, the hero back at his start, the camera on its first view
       time = 0; flapEvents.length = 0; for (const h of hinges) h.reset(0);
       for (const c of H.cues) c.done = false;
@@ -1023,7 +1057,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
     // capture hook: restart() folds everything flat and replays from t = 0, so step(0.8) is a true mid-rise frame;
     // step(sec) advances a fixed clock (stops the real-time loop) and renders
     window.__papercraft = { step(sec, fps = 60) { auto = false; const n = Math.max(1, Math.round(sec * fps)); for (let i = 0; i < n; i++) step(sec / n); render(); return time; }, restart,
-      resume() { last = performance.now(); auto = true; }, toggle: () => setOpen(!up), setOpen, post, scene, camera, pieces: hinges.length, walk, view, target, heroPos,
+      resume() { last = performance.now(); auto = true; }, toggle: () => setOpen(!up), setOpen, post, scene, camera, pieces: hinges.length, walk, view, target, heroPos, setQuality, quality,
       get time() { return time; },
       get flapEvents() { return flapEvents; },
       /** Offline audio render for capture.py --audio: synthesises recorded paper flaps + optional H.setMusicRenderer() score into base64 16-bit WAVs. */

@@ -1027,16 +1027,61 @@ export function pathLine(ctrl, { step = 0.5 } = {}) {
     }
   }
   P.push(ctrl[ctrl.length - 1].slice());
-  const dist = (x, z) => {
-    let d = Infinity;
-    for (let i = 0; i < P.length - 1; i++) {
-      const [ax, az] = P[i], vx = P[i + 1][0] - ax, vz = P[i + 1][1] - az, L2 = vx * vx + vz * vz || 1e-9;
-      const t = Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / L2));
-      d = Math.min(d, Math.hypot(x - ax - vx * t, z - az - vz * t));
+  // dist is asked thousands of times a frame (walk fields, beasts, ground prints): the segments are kept in runs of 8
+  // with their bounds, a run whose bounds are farther than the best so far is skipped, and the nearest run goes first
+  const NS = P.length - 1, SX = new Float64Array(NS), SZ = new Float64Array(NS), VX = new Float64Array(NS), VZ = new Float64Array(NS), IL = new Float64Array(NS);
+  for (let i = 0; i < NS; i++) { SX[i] = P[i][0]; SZ[i] = P[i][1]; VX[i] = P[i + 1][0] - SX[i]; VZ[i] = P[i + 1][1] - SZ[i]; IL[i] = 1 / (VX[i] * VX[i] + VZ[i] * VZ[i] || 1e-9); }
+  const RUN = 8, NR = Math.ceil(NS / RUN), BX0 = new Float64Array(NR), BX1 = new Float64Array(NR), BZ0 = new Float64Array(NR), BZ1 = new Float64Array(NR);
+  for (let r = 0; r < NR; r++) {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = r * RUN; i <= Math.min(NS, (r + 1) * RUN); i++) { const [px, pz] = P[i]; if (px < x0) x0 = px; if (px > x1) x1 = px; if (pz < z0) z0 = pz; if (pz > z1) z1 = pz; }
+    BX0[r] = x0; BX1[r] = x1; BZ0[r] = z0; BZ1[r] = z1;
+  }
+  const box2 = (r, x, z) => { const dx = x < BX0[r] ? BX0[r] - x : x > BX1[r] ? x - BX1[r] : 0, dz = z < BZ0[r] ? BZ0[r] - z : z > BZ1[r] ? z - BZ1[r] : 0; return dx * dx + dz * dz; };
+  const run2 = (r, x, z, d2) => {
+    for (let i = r * RUN, e = Math.min(NS, (r + 1) * RUN); i < e; i++) {
+      const ax = SX[i], az = SZ[i], vx = VX[i], vz = VZ[i];
+      let t = ((x - ax) * vx + (z - az) * vz) * IL[i]; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const ex = x - ax - vx * t, ez = z - az - vz * t, q = ex * ex + ez * ez;
+      if (q < d2) d2 = q;
     }
-    return d;
+    return d2;
+  };
+  const dist = (x, z) => {
+    if (NS <= 0) return P.length ? Math.hypot(x - P[0][0], z - P[0][1]) : Infinity;
+    let best = 0, bb = Infinity;
+    for (let r = 0; r < NR; r++) { const q = box2(r, x, z); if (q < bb) { bb = q; best = r; } }
+    let d2 = run2(best, x, z, Infinity);
+    for (let r = 0; r < NR; r++) if (r !== best && box2(r, x, z) < d2) d2 = run2(r, x, z, d2);
+    return Math.sqrt(d2);
   };
   return { pts: P, dist };
+}
+
+/**
+ * A fast point-in-polygon test for a fixed outline [[x, z], ...] (even-odd, the same answer as the plain loop): its
+ * edges are filed in rows along z, so a test reads only the few edges that cross its row. polyInside(poly) is cached
+ * per outline array, so asking for the same outline again costs nothing.
+ */
+const _polyTests = new WeakMap();
+export function polyInside(poly) {
+  let f = _polyTests.get(poly); if (f) return f;
+  const n = poly.length;
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const [x, z] of poly) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+  const rows = Math.max(1, Math.min(512, n >> 1)), rh = (z1 - z0) / rows || 1, buckets = Array.from({ length: rows }, () => []);
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const za = Math.min(poly[i][1], poly[j][1]), zb = Math.max(poly[i][1], poly[j][1]);
+    for (let r = Math.max(0, Math.floor((za - z0) / rh)); r <= Math.min(rows - 1, Math.floor((zb - z0) / rh)); r++) buckets[r].push(i, j);
+  }
+  f = (x, z) => {
+    if (x < x0 || x > x1 || z < z0 || z > z1) return false;
+    const b = buckets[Math.min(rows - 1, Math.floor((z - z0) / rh))];
+    let c = false;
+    for (let k = 0; k < b.length; k += 2) { const pi = poly[b[k]], pj = poly[b[k + 1]], xi = pi[0], zi = pi[1], xj = pj[0], zj = pj[1]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; }
+    return c;
+  };
+  _polyTests.set(poly, f); return f;
 }
 
 /** Primitive helpers for fromDrawing (units, y up). */
