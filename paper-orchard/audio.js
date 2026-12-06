@@ -5,7 +5,8 @@
 // One AudioContext, shared with the harness's paper sounds: it exists after the first key or click (browsers ask so).
 
 const SFX_NAMES = ['swing', 'hit', 'boar_alert', 'boar_hurt', 'wolf_alert', 'wolf_hurt', 'chief_roar', 'lunge', 'defeat',
-  'fox_alert', 'fox_hurt', 'badger_alert', 'badger_hurt', 'bear_roar', 'bear_hurt', 'pick', 'catch', 'eat', 'hurt', 'page', 'click', 'ambience'];
+  'fox_alert', 'fox_hurt', 'badger_alert', 'badger_hurt', 'bear_roar', 'bear_hurt', 'pick', 'catch', 'eat', 'hurt', 'page', 'click', 'ambience',
+  'carrot_pull', 'hen_cluck', 'munch'];
 
 // ---- notation: "C5:1.5 A4:.5 r:1 | ..." (note or rest : beats; bars only for reading) ---------------------------------
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };

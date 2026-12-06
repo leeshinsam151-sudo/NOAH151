@@ -43,7 +43,11 @@
   .sheet small { display: block; margin-top: 10px; opacity: .7; letter-spacing: .14em; }
   /* the ledger's bag (four cut-paper fruit with counts) and the errand with its cut-paper arrow */
   .ledger { min-width: 214px; max-width: 250px; }
-  .bag { display: flex; gap: 9px; }
+  .bag { display: flex; flex-wrap: wrap; gap: 3px 9px; }
+  .quest .side { display: flex; flex-direction: column; margin-top: 7px; padding-top: 6px; border-top: 1px dashed rgba(74,46,26,.3); }
+  .quest .side .stag { font-size: 10.5px; letter-spacing: .14em; color: #4f7d36; font-weight: 600; }
+  .quest .side .stitle { font-size: 13.5px; letter-spacing: .05em; margin: 1px 0 1px; color: rgba(60,34,18,.95); }
+  .quest .side .sprog { font-weight: 500; font-size: 11.5px; letter-spacing: .03em; opacity: .75; }
   .bag .item { display: flex; align-items: center; gap: 2px; font-size: 14px; letter-spacing: .02em; }
   .bag .item.want { text-decoration: underline 1.5px rgba(191,82,54,.75); text-underline-offset: 4px; }
   .quest .qhead { display: flex; align-items: center; gap: 6px; font-variant: small-caps; letter-spacing: .2em; opacity: .85; }
@@ -75,8 +79,8 @@
              transition: width .45s cubic-bezier(.25,1.2,.4,1), right .45s, bottom .45s, transform .45s, opacity .4s; }
   .minimap canvas { display: block; width: 100%; aspect-ratio: 5 / 4; cursor: inherit; }
   .minimap .mapkey { font: 600 10px/1 'Gowun Batang', Georgia, serif; letter-spacing: .12em; color: rgba(74,46,26,.6); text-align: right; margin-top: 4px; }
-  .minimap[data-size=large] { width: min(640px, 82vw, 92vh); right: 50%; bottom: 50%; transform: translate(50%, 50%) rotate(-.6deg); cursor: zoom-out; }
-  .minimap[data-size=large] canvas { aspect-ratio: 102 / 83; }
+  .minimap[data-size=large] { width: min(880px, 86vw, 136vh); right: 50%; bottom: 50%; transform: translate(50%, 50%) rotate(-.6deg); cursor: zoom-out; }
+  .minimap[data-size=large] canvas { aspect-ratio: 266 / 165; }
   .minimap[data-size=hidden] { opacity: 0; pointer-events: none; }
   body:not([data-mode=play]) .minimap { opacity: 0; pointer-events: none; }
   @media (max-aspect-ratio: 11/10) { .minimap { width: 160px; } }

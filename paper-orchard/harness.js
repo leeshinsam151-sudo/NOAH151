@@ -269,18 +269,27 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
    * (the same along any polyline, e.g. P2.pathLine(ctrl).pts: across the view too), drifts(fn, { n, inside }) (marks gathered
    * in drifts: fn(px, py) at clustered sheet positions) }. Then the paper is multiplied in and the sheet laid down.
    */
-  function printGround(draw, { ppu = 22, seed = 20 } = {}) {
-    const G = bounds, gw = G.x1 - G.x0, gd = G.z1 - G.z0, W = Math.round(gw * ppu), H = Math.round(gd * ppu), rnd = P2.rng(seed);
-    // the sheet prints finer with the frame (PRINT), inside browser canvas limits; draw works in ppu pixels regardless
-    const k = Math.min(PRINT, 16000 / Math.max(W, H), Math.sqrt(1.2e8 / (W * H))), dens = gw * gd / AREA0;
-    const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
-    const g = c.getContext('2d');
-    g.setTransform(k, 0, 0, k, 0, 0);
+  // A big world prints its ground in tiles: one coarse sheet of the whole page laid once (what the lens blurs anyway),
+  // and sharp tiles of TILE units printed as the camera comes near (one a frame, nearest first; far ones are let go).
+  // Every print replays the same draw from the same seed, offset to its own window, so the tiles meet without a seam;
+  // the tools skip what falls outside the window (drifts hand fn a mark's own rng, so skipping never shifts the rest).
+  let groundTiles = null;
+  function printGround(draw, { ppu = 22, seed = 20, tile = 40, keep = 16 } = {}) {
+    const G = bounds, gw = G.x1 - G.x0, gd = G.z1 - G.z0, W = Math.round(gw * ppu), H = Math.round(gd * ppu);
+    const dens = gw * gd / AREA0;
     const X = (x) => (x - G.x0) * ppu, Z = (z) => (z - G.z0) * ppu;
-    g.fillStyle = ground; g.fillRect(0, 0, W, H);
+    const paintInto = (c, k, ox, oy, cw, ch) => {   // the window [ox, ox + cw] x [oy, oy + ch] of the sheet (ppu px), at k
+    const g = c.getContext('2d'), rnd = P2.rng(seed);
+    g.setTransform(k, 0, 0, k, -ox * k, -oy * k);
+    const vx0 = ox, vy0 = oy, vx1 = ox + cw, vy1 = oy + ch;
+    const visPx = (x0, y0, x1, y1) => x1 >= vx0 && x0 <= vx1 && y1 >= vy0 && y0 <= vy1;
+    const vis = (x, z, r = 1) => visPx(X(x - r), Z(z - r), X(x + r), Z(z + r));   // a world circle meets this window
+    const visPts = (pts, m = 0) => { let a = Infinity, b = Infinity, c2 = -Infinity, d = -Infinity; for (const [x, z] of pts) { if (x < a) a = x; if (z < b) b = z; if (x > c2) c2 = x; if (z > d) d = z; } return vis((a + c2) / 2, (b + d) / 2, 0) || visPx(X(a - m), Z(b - m), X(c2 + m), Z(d + m)); };
+    g.fillStyle = ground; g.fillRect(ox, oy, cw, ch);
     const washes = (cols, { scales = [[60, 180, 460, 0.3], [200, 50, 150, 0.2], [700, 10, 34, 0.12]] } = {}) => {
       for (const [n0, r0, r1, a] of scales) for (let i = 0, n = Math.round(n0 * dens); i < n; i++) {
         const x = rnd() * W, y = rnd() * H, r = r0 + rnd() * (r1 - r0), col = cols[Math.floor(rnd() * cols.length)];
+        if (!visPx(x - r, y - r, x + r, y + r)) continue;
         const gr = g.createRadialGradient(x, y, 0, x, y, r);
         gr.addColorStop(0, P2.rgba(col, a * 0.6)); gr.addColorStop(0.78, P2.rgba(col, a)); gr.addColorStop(0.9, P2.rgba(P2.shade(col, -0.15), a * 1.2)); gr.addColorStop(1, P2.rgba(col, 0));
         g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r);
@@ -292,6 +301,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
         const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length], L = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(L / 0.18));
         for (let k = 0; k < n; k++) { const t = k / n, j = (rnd() - 0.5) * 0.12 + Math.sin((x0 + z0 + t * L) * 1.7) * 0.05; out.push([x0 + (x1 - x0) * t + j, z0 + (z1 - z0) * t + j]); }
       }
+      if (!visPts(out, 0.5)) return;
       g.beginPath(); out.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath();
       g.fillStyle = fill; g.fill(); g.strokeStyle = fringe; g.lineWidth = 0.15 * ppu; g.stroke();   // the torn paper's white fibrous edge, ~2-4 px on screen
     };
@@ -343,6 +353,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       for (let k = 0; k < N && marks !== 'none'; k++) {
         const x = bx0 + rnd() * (bx1 - bx0), z = bz0 + rnd() * (bz1 - bz0);
         if (!inside(x, z) || (rim && !inside(x, z, about(0.9)) && !rimPts)) continue;
+        if (marks !== 'cracks' && !vis(x, z, 1.5)) { rnd(); rnd(); continue; }   // a ripple's angle and length, skipped
         g.strokeStyle = markColor; g.lineWidth = (marks === 'cracks' ? 0.05 : 0.11) * ppu; g.beginPath();
         if (marks === 'cracks') { let px = x, pz = z; g.moveTo(X(px), Z(pz)); for (let s = 0; s < 4; s++) { px += (rnd() - 0.5) * 1.6; pz += (rnd() - 0.5) * 1.6; g.lineTo(X(px), Z(pz)); } }
         else { const a = flow + (rnd() - 0.5) * 0.5, l = 0.5 + rnd() * 1.1; g.moveTo(X(x - Math.cos(a) * l / 2), Z(z - Math.sin(a) * l / 2)); g.lineTo(X(x + Math.cos(a) * l / 2), Z(z + Math.sin(a) * l / 2)); }
@@ -354,22 +365,70 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       }
       return (x, z) => inside(x, z);
     };
-    const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w * ppu; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); };
+    const line = (pts, w, col) => { if (!visPts(pts, w)) return; g.strokeStyle = col; g.lineWidth = w * ppu; g.lineCap = 'round'; g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); };
     const drifts = (fn, { n = 9000, inside = 0.5, outside = 0.005, threshold = 0.68 } = {}) => {   // sparse and clustered: an even sprinkle reads as a stamp
       const mask = P2.tileNoise(256, 9, rnd), at = (x, y) => mask[(Math.floor(y / H * 256) & 255) * 256 + (Math.floor(x / W * 256) & 255)];
-      for (let k = 0, N = Math.round(n * dens); k < N; k++) { const x = rnd() * W, y = rnd() * H; if (rnd() > (at(x, y) > threshold ? inside : outside)) continue; fn(x, y); }
+      for (let k = 0, N = Math.round(n * dens); k < N; k++) { const x = rnd() * W, y = rnd() * H; if (rnd() > (at(x, y) > threshold ? inside : outside)) continue; if (visPx(x - 12, y - 12, x + 12, y + 12)) fn(x, y, P2.rng(k * 7919 + 17)); }
     };
-    draw({ g, W, H, ppu, X, Z, rnd, washes, torn, band, ribbon, bandOf, line, drifts, water });
-    g.globalCompositeOperation = 'multiply'; g.fillStyle = g.createPattern(paper.sheet, 'repeat'); g.fillRect(0, 0, W, H); // the paper shows through
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    const mat = paperMaterial({ map: tex, normalMap: paper.normalMap.clone(), normalScale: 0.9 });
-    mat.normalMap.repeat.set((G.x1 - G.x0) / 5, (G.z1 - G.z0) / 5); mat.normalMap.needsUpdate = true;
-    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(G.x1 - G.x0, G.z1 - G.z0), mat);
-    sheet.rotation.x = -Math.PI / 2; sheet.position.set((G.x0 + G.x1) / 2, 0, (G.z0 + G.z1) / 2); sheet.receiveShadow = true;
+    draw({ g, W, H, ppu, X, Z, rnd, washes, torn, band, ribbon, bandOf, line, drifts, water, vis });
+    g.globalCompositeOperation = 'multiply'; g.fillStyle = g.createPattern(paper.sheet, 'repeat'); g.fillRect(ox, oy, cw, ch); // the paper shows through
+    g.globalCompositeOperation = 'source-over';
+    };
+    const sheetMesh = (c, w, d, cx, cz, back) => {
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const mat = paperMaterial({ map: tex, normalMap: paper.normalMap.clone(), normalScale: 0.9 });
+      mat.normalMap.repeat.set(w / 5, d / 5); mat.normalMap.needsUpdate = true;
+      if (back) { mat.polygonOffset = true; mat.polygonOffsetFactor = 2; mat.polygonOffsetUnits = 2; }   // the sharp tiles lie on top of it
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat);
+      m.rotation.x = -Math.PI / 2; m.position.set(cx, 0, cz); m.receiveShadow = true;
+      m.renderOrder = back ? -1 : -2;   // the tiles first: the coarse sheet under them fails the depth test, never shaded twice
+      return m;
+    };
+    // the coarse sheet: the whole page at up to ~14 Mpx; a small world prints at full quality here and needs no tiles
+    const kFull = Math.min(PRINT, 16000 / Math.max(W, H), Math.sqrt(1.2e8 / (W * H)));
+    const tiled = W * H * kFull * kFull > 3.2e7;
+    const kb = tiled ? Math.min(kFull, Math.sqrt(1.4e7 / (W * H))) : kFull;
+    const cb = document.createElement('canvas'); cb.width = Math.round(W * kb); cb.height = Math.round(H * kb);
+    paintInto(cb, kb, 0, 0, W, H);
+    const sheet = sheetMesh(cb, gw, gd, (G.x0 + G.x1) / 2, (G.z0 + G.z1) / 2, tiled);
     const farMap = paper.map.clone(); farMap.repeat.set(160, 160); farMap.needsUpdate = true; // plain card beyond the print
-    const beyond = new THREE.Mesh(new THREE.PlaneGeometry(800, 800), paperMaterial({ color: ground, map: farMap }));
-    beyond.rotation.x = -Math.PI / 2; beyond.position.y = -0.02; beyond.receiveShadow = true;
+    const beyond = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), paperMaterial({ color: ground, map: farMap }));
+    beyond.rotation.x = -Math.PI / 2; beyond.position.set((G.x0 + G.x1) / 2, -0.02, (G.z0 + G.z1) / 2); beyond.receiveShadow = true;
     scene.add(sheet, beyond);
+    if (tiled) {
+      const kt = Math.min(PRINT, 2.2), tpx = Math.round(tile * ppu), tiles = new Map();
+      const nx = Math.ceil(gw / tile), nz = Math.ceil(gd / tile);
+      const make = (i, j) => {
+        const c = document.createElement('canvas'); c.width = c.height = Math.round(tpx * kt);
+        paintInto(c, kt, i * tpx, j * tpx, tpx, tpx);
+        const m = sheetMesh(c, tile, tile, G.x0 + (i + 0.5) * tile, G.z0 + (j + 0.5) * tile, false);
+        scene.add(m); tiles.set(i * 1000 + j, { m, i, j });
+      };
+      const corners = [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [-1, 0.5], [1, 0.5]];
+      const wanted = () => {   // the tiles under the frame now (its corners on the page, the far edge held near), a margin round
+        camera.updateMatrixWorld();
+        let x0 = target.x - 12, x1 = target.x + 12, z0 = target.z - 12, z1 = target.z + 12;
+        for (const [sx, sy] of corners) { const p = hitOn(camera, sx * 1.05, sy * 1.05); if (!p) continue; const dx = p.x - target.x, dz = p.z - target.z, l = Math.hypot(dx, dz), k = l > 70 ? 70 / l : 1; x0 = Math.min(x0, target.x + dx * k); x1 = Math.max(x1, target.x + dx * k); z0 = Math.min(z0, target.z + dz * k); z1 = Math.max(z1, target.z + dz * k); }
+        const out = [], m = 6;
+        for (let i = Math.max(0, Math.floor((x0 - m - G.x0) / tile)); i <= Math.min(nx - 1, Math.floor((x1 + m - G.x0) / tile)); i++)
+          for (let j = Math.max(0, Math.floor((z0 - m - G.z0) / tile)); j <= Math.min(nz - 1, Math.floor((z1 + m - G.z0) / tile)); j++) out.push([i, j]);
+        const cx = (target.x - G.x0) / tile - 0.5, cz = (target.z - G.z0) / tile - 0.5;
+        return out.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cz) - Math.hypot(b[0] - cx, b[1] - cz));
+      };
+      groundTiles = window.__groundTiles = {
+        tiles, tile,
+        update(all = false) {   // print the nearest missing tile (all: every one in view now), let go of the farthest past keep
+          const want = wanted(), need = new Set(want.map(([i, j]) => i * 1000 + j));
+          for (const [i, j] of want) if (!tiles.has(i * 1000 + j)) { make(i, j); if (!all) break; }
+          if (tiles.size > keep) {
+            const cx = (target.x - G.x0) / tile - 0.5, cz = (target.z - G.z0) / tile - 0.5;
+            const far = [...tiles.entries()].filter(([k]) => !need.has(k)).sort((a, b) => Math.hypot(b[1].i - cx, b[1].j - cz) - Math.hypot(a[1].i - cx, a[1].j - cz));
+            for (const [k, t] of far.slice(0, tiles.size - keep)) { scene.remove(t.m); t.m.geometry.dispose(); t.m.material.map.dispose(); t.m.material.normalMap.dispose(); t.m.material.dispose(); tiles.delete(k); }
+          }
+        },
+      };
+      groundTiles.update(true);
+    }
     return sheet;
   }
 
@@ -816,6 +875,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       if (focusBlend < 1) focusBlend = Math.min(1, focusBlend + dt / 0.6);
       for (const c of H.cues) if (!c.done && time >= c.t) { c.done = true; c.fn(time); }
       for (const fn of H.stepHooks) fn(time, dt);
+      groundTiles?.update();
       if (H.cameraController && !looking) {
         post.focus.copy(target);
         H.cameraController(time, dt, camCtx);
@@ -987,7 +1047,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       /** steer(x, z): walk him that way (a direction on the page, any length; null stops) through the same
        *  acceleration, turning and blockers as the keys: capture.py's route= clips steer him along waypoints. */
       steer: (x, z) => { steering = x == null || (!x && !z) ? null : [x / Math.hypot(x, z), z / Math.hypot(x, z)]; },
-      place: (x, z) => { if (!hero) return null; const s = walk.surface(x, z); if (!s) return null; heroPos.set(x, s.y, z); sync(); moved = true; follow(true); focusBlend = 1; assistOff(); updateAssist(0, true); return s.y; },
+      place: (x, z) => { if (!hero) return null; const s = walk.surface(x, z); if (!s) return null; heroPos.set(x, s.y, z); sync(); moved = true; follow(true); placeCamera(view.yaw, view.pitch); camera.updateMatrixWorld(); focusBlend = 1; assistOff(); updateAssist(0, true); return s.y; },
       walkPath, walkMap, look, spots, buildMs, frame, clips, hasHero: !!hero, ready: true, // ready: the build is synchronous; frame: the output frame and its lens; clips(): the hero's cards that cut into each other
       /** Can the lens see him? rays (of 3: thigh, chest, hat) a large piece blocks from the plain view and from the
        *  sight assist's current one, and the assist's offsets (deg). Walk a route with place() and read it. */

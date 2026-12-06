@@ -263,14 +263,23 @@ export class FixedClock {
  * pos is any { x, y, z } (a THREE.Vector3 works). A three.js group's walk may name a `frame` (a child object) whose
  * axes heightAt uses: a platform's level deck frame, so a leaning face never tilts the walk surface.
  */
+const NONE = [];
 export class WalkField {
-  constructor({ step = 0.75, radius = 0 } = {}) { this.items = []; this.blocks = []; this.solids = []; this.step = step; this.radius = radius; this._side = 0; this._free = 0; }
+  constructor({ step = 0.75, radius = 0 } = {}) { this.items = []; this.blocks = []; this.solids = []; this.step = step; this.radius = radius; this._side = 0; this._free = 0; this._grid = new Map(); }
   add(surface) { this.items.push(surface); return surface; }
   block(fn) { this.blocks.push(fn); }
-  solid(x, z, r, { base = -Infinity, top = Infinity } = {}) { this.solids.push({ x, z, r, base, top }); }
+  // solids are also filed in a grid of 8-unit cells (a big world has thousands; a step looks at its own cell only)
+  _file(q) {
+    const C = 8, [x0, z0, x1, z1] = q.seg ? [Math.min(q.seg[0], q.seg[2]), Math.min(q.seg[1], q.seg[3]), Math.max(q.seg[0], q.seg[2]), Math.max(q.seg[1], q.seg[3])] : [q.x, q.z, q.x, q.z];
+    for (let i = Math.floor((x0 - q.r) / C); i <= Math.floor((x1 + q.r) / C); i++) for (let j = Math.floor((z0 - q.r) / C); j <= Math.floor((z1 + q.r) / C); j++) {
+      const k = i * 65536 + j; let cell = this._grid.get(k); if (!cell) this._grid.set(k, cell = []); cell.push(q);
+    }
+  }
+  _near(x, z) { return this._grid.get(Math.floor(x / 8) * 65536 + Math.floor(z / 8)) || NONE; }
+  solid(x, z, r, { base = -Infinity, top = Infinity } = {}) { const q = { x, z, r, base, top }; this.solids.push(q); this._file(q); }
   /** A wall along a segment (a parapet, a fence, a house front, a rail): blocks within r of it when the surface there is
    *  between base - step and top (a wall on a deck: base = the deck's height). Circles for round things, walls for long. */
-  wall(x0, z0, x1, z1, { r = 0.3, base = -Infinity, top = Infinity, name = 'wall' } = {}) { this.solids.push({ seg: [x0, z0, x1, z1], r, base, top, name }); }
+  wall(x0, z0, x1, z1, { r = 0.3, base = -Infinity, top = Infinity, name = 'wall' } = {}) { const q = { seg: [x0, z0, x1, z1], r, base, top, name }; this.solids.push(q); this._file(q); }
   _dist(q, x, z) {
     if (!q.seg) return Math.hypot(x - q.x, z - q.z);
     const [x0, z0, x1, z1] = q.seg, dx = x1 - x0, dz = z1 - z0, t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1)));
@@ -302,7 +311,7 @@ export class WalkField {
   }
   surface(x, z) {
     const s = this._top(x, z); if (!s) return null;
-    for (const q of this.solids) if (this._dist(q, x, z) < q.r && s.y >= q.base - this.step && s.y <= q.top) return null;
+    for (const q of this._near(x, z)) if (this._dist(q, x, z) < q.r && s.y >= q.base - this.step && s.y <= q.top) return null;
     return s;
   }
   _feet(x, z, y) {                      // every foot around the centre on a surface within one step of it

@@ -134,6 +134,7 @@ export function printScale() { return PRINT_SCALE; }
  *  contact    darkening toward the fold line { amount 0.1-0.14, height in units }: the card visibly touches the page
  *  back       'kraft' (55 % front colour + 45 % kraft), 'mirror' (same print mirrored, like a real die-cut) or a paint fn
  */
+const GEO_CACHE = new WeakMap();
 export function makeCard(pts, { paint = null, paper, thickness = 0.08, edgeWidth = 0.06, edgeColor = 'auto', ink = '#3a291c', keyline = false, contact = { amount: 0.12, height: 0.4 }, pxPerUnit = 64, backRes = 0.5, seed = 1, back = 'kraft', tone = 0.04, geomPts = null, materials = null, folds = ['bottom'], rimLight = [-0.55, 0.83], glowColor = '#ffc45a', glow = 2.2, effects = 1, holes = null } = {}) {
   // effects: 0 = print the layers flat (pieces the lens blurs: far rows, big foreground cards); builds much faster
   // rimLight: direction toward the key in the print (x right, y up): the side of the cut edge that gets the pale
@@ -145,10 +146,17 @@ export function makeCard(pts, { paint = null, paper, thickness = 0.08, edgeWidth
   // materials: reuse the printed materials of another card cut from the same print (no second print)
   // holes: outlines cut through the card, inside its outline (a door to walk through, windows, gaps between rungs or
   // spokes): cut in the geometry, their walls get the side colour, the print rims them like the outline
-  const shapeTHREE = new THREE.Shape((geomPts || pts).map(([x, y]) => new THREE.Vector2(x, y)));
+  // a stamped card (prebuilt materials, no holes) shares one geometry per outline: a forest of one print is one mesh's
+  // worth of vertices, not a hundred (geo.userData.shared: never dispose it with one card)
+  const outline = geomPts || pts, cacheKey = materials && !(holes && holes.length) ? `${thickness}|${materials.length > 2 ? 3 : 2}` : null;
+  let byOutline = cacheKey ? GEO_CACHE.get(outline) : null;
+  const cached = byOutline?.get(cacheKey);
+  if (cached) { const m = new THREE.Mesh(cached, materials); m.castShadow = m.receiveShadow = true; m.userData.card = { thickness, outline }; return m; }
+  const shapeTHREE = new THREE.Shape(outline.map(([x, y]) => new THREE.Vector2(x, y)));
   if (holes && holes.length) shapeTHREE.holes = holes.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
   const geo = new THREE.ExtrudeGeometry(shapeTHREE, { depth: thickness, bevelEnabled: false, curveSegments: 1 });
   geo.translate(0, 0, -thickness / 2);
+  if (cacheKey) { if (!byOutline) GEO_CACHE.set(outline, byOutline = new Map()); byOutline.set(cacheKey, geo); geo.userData.shared = true; }
   const splitLids = () => { // ExtrudeGeometry: back lid first, then front lid; sides last
     const lids = geo.groups.find((g) => g.materialIndex === 0), sides = geo.groups.find((g) => g.materialIndex === 1);
     geo.clearGroups();
@@ -375,21 +383,27 @@ export function clipBelow(pts, ymax) {
  * cross (a second print of the same art doubled the cost of every tree, lamp and post).
  */
 let SLOT = 0;
+// the same outline cut the same way is the same array (so its geometry is shared, see makeCard)
+const HALVES = new WeakMap(), BELOW = new WeakMap(), DARK = new WeakMap();
+const halfOf = (pts, side) => { let m = HALVES.get(pts); if (!m) HALVES.set(pts, m = new Map()); if (!m.has(side)) m.set(side, clipHalf(pts, side)); return m.get(side); };
+const belowOf = (pts, y) => { let m = BELOW.get(pts); if (!m) BELOW.set(pts, m = new Map()); if (!m.has(y)) m.set(y, clipBelow(pts, y)); return m.get(y); };
 export function crossCard(pts, opts = {}) {
   opts = { back: 'mirror', halves: 'both', main: 'full', angle: 90, ...opts };   // a slotted card is printed on both faces: a kraft back reads as a brown blade
   const group = new THREE.Group();
-  const aGeom = opts.main === 'right' ? clipHalf(pts, 1) : opts.main === 'left' ? clipHalf(pts, -1) : null;
+  const aGeom = opts.main === 'right' ? halfOf(pts, 1) : opts.main === 'left' ? halfOf(pts, -1) : null;
   const a = makeCard(pts, aGeom ? { ...opts, geomPts: aGeom } : opts);
   const sec = opts.second || {}, own = !!(sec.pts || sec.paint);   // own: the second plane has its own side view / print
   const bOpts = { ...opts, materials: null, seed: (opts.seed ?? 1) + 101, ...sec };   // A's stamped print (materials) is A's art only
   const bs = bOpts.scale ?? 1, bPts = own ? (bOpts.pts || pts).map(([x, y]) => [x * bs, y * bs]) : pts;   // scale < 1: the half hides inside A's silhouette
   const t = opts.thickness ?? 0.08;
   const sides = opts.halves === 'front' ? [1] : opts.halves === 'back' ? [-1] : [1, -1];
-  let shared = own ? null : a.material.map((mat) => { const c = cloneMaterial(mat); c.color.multiplyScalar(0.92); return c; });
+  // the second plane of a stamped cross: one darker copy of the stamp's materials for every cross cut from it
+  let shared = own ? null : (opts.materials && DARK.get(opts.materials)) || a.material.map((mat) => { const c = cloneMaterial(mat); c.color.multiplyScalar(0.92); return c; });
+  if (!own && opts.materials && !DARK.has(opts.materials)) { DARK.set(opts.materials, shared); for (const m of shared) m.userData.shared = true; }
   const setGlow = (v) => { if (shared && shared[0].emissiveMap) shared[0].emissiveIntensity = v; };
   const halves = sides.map((side) => {
-    let geom = clipHalf(bPts, side);
-    if (bOpts.ymax != null) geom = clipBelow(geom, own ? bOpts.ymax : bOpts.ymax / bs);
+    let geom = halfOf(bPts, side);
+    if (bOpts.ymax != null) geom = belowOf(geom, own ? bOpts.ymax : bOpts.ymax / bs);
     const m = makeCard(bPts, { ...bOpts, geomPts: geom, materials: shared });  // a second half reuses the first half's print
     if (!shared) { shared = m.material; for (const mat of shared) mat.color.multiplyScalar(0.92); }
     if (!own) m.scale.set(bs, bs, 1);                       // A's print at A's scale, the cut card scaled (UVs stay in A's units)

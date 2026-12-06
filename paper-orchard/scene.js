@@ -55,20 +55,42 @@ const C = {
 // ---- 2. the world's frame: the hero starts by her hut on the track, lower right ------------------------------------
 // Three regions: the orchard round the hut (the start), the reed brook to the west across a plank bridge (the fisher's
 // place, foxes), the pine ridge to the north up the old track (the stone apples, badgers, the bear's cave).
-const TRACK = P2.pathLine([[20, 22], [13, 8], [9, 1], [3, -5], [-5, -7], [-11, -13], [-9, -21], [-16, -28], [-14, -38], [-9, -47], [-6, -56], [-9, -64], [-14, -80]]);
-const WEST_TRACK = P2.pathLine([[-11, -13], [-19, -11], [-27, -8], [-33, -6.2], [-37.6, -5.8], [-42, -5.6], [-48, -7], [-54, -12], [-58, -20], [-60, -30]]);
-const STREAM = P2.pathLine([[-30, -84], [-33, -64], [-38, -50], [-36, -36], [-39, -21], [-37.6, -5.8], [-40, 8], [-44, 26]]);
-const TRACKS = [TRACK, WEST_TRACK];
+// The far country (the second book): east of the hut the carrot farm and north of it the mirror lake; past the ridge the
+// mushroom wood; west of the brook the misty marsh and north of that the snow plateau.
+const TRACK = P2.pathLine([[20, 22], [13, 8], [9, 1], [3, -5], [-5, -7], [-11, -13], [-9, -21], [-16, -28], [-14, -38], [-9, -47], [-6, -56], [-9, -64], [-12, -78], [-8, -92], [-14, -106], [-10, -120], [-16, -136], [-20, -162]]);
+const WEST_TRACK = P2.pathLine([[-11, -13], [-19, -11], [-27, -8], [-33, -6.2], [-37.6, -5.8], [-42, -5.6], [-48, -7], [-54, -12], [-58, -20], [-63, -28], [-72, -32], [-86, -28], [-100, -22], [-114, -20], [-128, -26], [-142, -34], [-160, -36]]);
+const EAST_TRACK = P2.pathLine([[13, 8], [22, 6], [32, 1], [44, -3], [56, -6], [66, -10], [78, -12], [92, -10], [104, -6], [124, -2]]);
+const LAKE_TRACK = P2.pathLine([[66, -10], [70, -24], [66, -40], [57, -54], [51, -70], [48, -88], [45, -104], [33, -116], [17, -119], [3, -114], [-12, -110]]);
+const SNOW_TRACK = P2.pathLine([[-100, -22], [-104, -40], [-100, -58], [-106, -76], [-116, -92], [-112, -110], [-121, -128], [-132, -162]]);
+const STREAM = P2.pathLine([[-56, -170], [-48, -140], [-40, -122], [-32, -104], [-30, -84], [-33, -64], [-38, -50], [-36, -36], [-39, -21], [-37.6, -5.8], [-40, 8], [-44, 26]]);
+const TRACKS = [TRACK, WEST_TRACK, EAST_TRACK, LAKE_TRACK, SNOW_TRACK];
 const BRIDGE = { x: -37.6, z: -5.8, half: 3.6 };   // the plank bridge: the one dry way across the brook
 const HERO_AT = [10.4, 1.2];
 const HUT = { x: 18.5, z: -3.5, yaw: -0.32 };
 const MILL = { x: -54.5, z: -0.5, yaw: 0.28 };      // the fisher's hut on the far bank
-const WALK = { x0: -64, x1: 28, z0: -68, z1: 9 };
-const REGION = (x, z) => (x < -38.5 + (z > -6 ? -1.5 : 0) ? 'brook' : z < -38 ? 'ridge' : 'orchard');
-const REGION_NAME = { orchard: '할머니의 과수원', brook: '서쪽 갈대 개울', ridge: '북쪽 솔바람 능선' };
+const WALK = { x0: -150, x1: 110, z0: -150, z1: 9 };
+const REGION = (x, z) => {
+  if (x > 30) return z < -48 ? 'lake' : 'farm';
+  if (z < -70) return x < -64 ? 'snow' : 'wood';
+  if (x < -66) return z < -62 ? 'snow' : 'marsh';
+  return x < -38.5 + (z > -6 ? -1.5 : 0) ? 'brook' : z < -38 ? 'ridge' : 'orchard';
+};
+const REGION_NAME = { orchard: '할머니의 과수원', brook: '서쪽 갈대 개울', ridge: '북쪽 솔바람 능선', farm: '동쪽 햇살 당근밭', lake: '거울 호수', wood: '버섯 숲', snow: '눈꽃 고원', marsh: '안개 늪' };
+// the far country's places
+const FARM = { x: 76, z: -1.5, yaw: -0.12 }, FARMER_AT = [70.5, 3], HENYARD = { x: 55, z: 1.5, w: 11, d: 7 }, HENHOUSE = { x: 55, z: -3.4, yaw: 0.05 };
+const CARROTS = { x0: 83, x1: 101, z0: -27, z1: -15 }, WHEAT = { x0: 38, x1: 58, z0: -38, z1: -24 };
+const LAKE = { x: 84, z: -98, rx: 23, rz: 16 }, DOCK = { x0: 59.5, x1: 70, z: -96, half: 1.3 };
+const lakeOutline = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * 6.283; const w = 1 + 0.09 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5 + 2); return [LAKE.x + Math.cos(a) * LAKE.rx * w, LAKE.z + Math.sin(a) * LAKE.rz * w]; });
+const PONDS = [[-90, -8, 7, 5], [-122, -45, 8, 5], [-137, -6, 6, 4], [-80, -49, 5, 3.6], [-116, 2, 4.5, 3]];
+const ICE = { x: -100, z: -120, rx: 10, rz: 6.5 };
+const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
+const inEll = (x, z, cx, cz, rx, rz, m = 0) => ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 < 1;
+const onDock = (x, z) => x > DOCK.x0 - 3 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.half;
+const inLake = (x, z, m = 0) => !onDock(x, z) && (m ? inEll(x, z, LAKE.x, LAKE.z, LAKE.rx * 1.12, LAKE.rz * 1.12, m) : inPoly(lakeOutline, x, z));
+const inPond = (x, z, m = 0) => PONDS.some(([cx, cz, rx, rz]) => inEll(x, z, cx, cz, rx, rz, m)) || inEll(x, z, ICE.x, ICE.z, ICE.rx, ICE.rz, m);
 const H = createHarness({
   ground: C.ground, stock: '#f7f1e0', play: true, autoOpen: false,
-  bounds: { x0: -112, x1: 66, z0: -104, z1: 32 },
+  bounds: { x0: -198, x1: 150, z0: -188, z1: 32 },
   view: { pitch: 34, dist: 40, target: [9.6, 1.5, -3.4], follow: [-1, -7], pitchMin: 24, pitchMax: 44 },
   walkArea: WALK, subject: HERO_AT,
   light: { leak: C.leak }, lens: { haze: C.haze },
@@ -87,25 +109,47 @@ const SAVED_LOOK = () => ({ ...LOOK0, ...(store.get(LOOK_KEY, {})?.look || {}) }
 // ---- 3. the printed ground ---------------------------------------------------------------------------------------------
 const PLUM_GROVE = [-15, -9], APRICOT_GROVE = [5, -21], PEAR_GROVE = [-24, -25], APPLE_GROVE = [8, -50];
 const inBrook = (x, z, m = 0) => STREAM.dist(x, z) < 2.1 + m && !(Math.abs(x - BRIDGE.x) < BRIDGE.half && Math.abs(z - BRIDGE.z) < 1.25);
-H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water }) => {
+H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water, vis }) => {
   washes([C.ground, C.wash, C.ground, C.washWarm, C.wash]);
   // clover patches: torn greener paper, and under each grove a darker, trodden ochre earth
   const blob = (cx, cz, rx, rz, n = 22) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, w = 1 + 0.18 * Math.sin(a * 3 + cx) + 0.1 * Math.sin(a * 5 + cz); return [cx + Math.cos(a) * rx * w, cz + Math.sin(a) * rz * w]; });
-  for (let k = 0; k < 40; k++) {
-    const cx = -100 + rnd() * 160, cz = -96 + rnd() * 120;
-    torn(blob(cx, cz, 4 + rnd() * 6, 3 + rnd() * 4), rgba(C.clover, 0.55));
+  for (let k = 0; k < 170; k++) {
+    const cx = -190 + rnd() * 330, cz = -180 + rnd() * 204, rx = 4 + rnd() * 6, rz = 3 + rnd() * 4;
+    if (REGION(cx, cz) !== 'snow') torn(blob(cx, cz, rx, rz), rgba(C.clover, 0.55));
   }
   // the pine ridge: a needle-strewn russet floor under the pines; the brook meadow: a wetter green, reed-tinted
   torn(blob(-6, -58, 30, 16, 40), rgba(C.needle, 0.42), 'rgba(250,242,222,0.4)');
   torn(blob(-12, -50, 18, 8, 30), rgba(shade(C.needle, -0.08), 0.3), 'rgba(250,242,222,0.3)');
   torn(blob(-52, -10, 13, 22, 36), rgba('#9fb27a', 0.45), 'rgba(250,242,222,0.4)');
   for (const [cx, cz] of [PLUM_GROVE, APRICOT_GROVE, PEAR_GROVE, APPLE_GROVE]) torn(blob(cx, cz, 9, 6.5, 28), rgba('#c9b27a', 0.5), 'rgba(250,242,222,0.55)');
+  // the far country's floors: the farm's sunny meadow, the wood's moss and leaf litter, the marsh's dull sedge, the snow
+  torn(blob(72, -18, 46, 30, 48), rgba('#c8c57e', 0.4), 'rgba(250,242,222,0.35)');
+  torn(blob(76, -96, 42, 34, 48), rgba('#a7b682', 0.42), 'rgba(250,242,222,0.35)');
+  for (const [cx, cz, rx, rz, col, a] of [[-16, -112, 50, 40, '#6f8250', 0.5], [-30, -100, 26, 18, '#5f7044', 0.4], [10, -128, 24, 16, '#7a6a4a', 0.35], [-6, -86, 30, 12, '#8a8a5a', 0.3]]) torn(blob(cx, cz, rx, rz, 44), rgba(col, a), 'rgba(250,242,222,0.3)');
+  for (let k = 0; k < 26; k++) {                                 // fairy rings: pale dots in a circle on the wood's floor
+    const cx = -60 + rnd() * 88, cz = -150 + rnd() * 76, r = (1.2 + rnd() * 1.4);
+    if (REGION(cx, cz) !== 'wood' || !vis(cx, cz, r + 1)) continue;
+    g.fillStyle = rgba('#e9dfc0', 0.55); for (let q = 0; q < 12; q++) { const a = q / 12 * 6.283; g.beginPath(); g.arc(X(cx + Math.cos(a) * r), Z(cz + Math.sin(a) * r * 0.8), 0.14 * ppu, 0, 7); g.fill(); }
+  }
+  torn(blob(-108, -24, 46, 40, 48), rgba('#8f9a62', 0.5), 'rgba(250,242,222,0.3)');
+  torn(blob(-118, -30, 26, 20, 36), rgba('#7d8656', 0.35), 'rgba(250,242,222,0.25)');
+  { const sn = [[-108, -110, 50, 46], [-140, -84, 22, 20], [-82, -100, 22, 34], [-120, -146, 40, 22], [-76, -140, 18, 16], [-130, -70, 18, 10]];
+    for (const [cx, cz, rx, rz] of sn) torn(blob(cx, cz, rx, rz, 52), rgba('#eef0ee', 0.92), 'rgba(255,255,255,0.9)');
+    for (const [cx, cz, rx, rz] of sn) torn(blob(cx + 3, cz + 2, rx * 0.7, rz * 0.6, 40), rgba('#dfe6ea', 0.6), 'rgba(255,255,255,0.7)'); }
+  // the farm: a carrot field of ridged brown furrows, a wheat field, the beaten yards
+  torn(blob((CARROTS.x0 + CARROTS.x1) / 2, (CARROTS.z0 + CARROTS.z1) / 2, (CARROTS.x1 - CARROTS.x0) / 2 + 3, (CARROTS.z1 - CARROTS.z0) / 2 + 2.6, 30), rgba('#9a6e48', 0.9), 'rgba(250,236,210,0.6)');
+  for (let z = CARROTS.z0; z <= CARROTS.z1; z += 3) { g.fillStyle = rgba('#7a5232', 0.85); g.fillRect(X(CARROTS.x0 - 1), Z(z - 0.55), (CARROTS.x1 - CARROTS.x0 + 2) * ppu, 1.1 * ppu); g.fillStyle = rgba('#b88a5e', 0.6); g.fillRect(X(CARROTS.x0 - 1), Z(z - 0.6), (CARROTS.x1 - CARROTS.x0 + 2) * ppu, 0.18 * ppu); }
+  torn(blob((WHEAT.x0 + WHEAT.x1) / 2, (WHEAT.z0 + WHEAT.z1) / 2, (WHEAT.x1 - WHEAT.x0) / 2 + 2, (WHEAT.z1 - WHEAT.z0) / 2 + 2, 30), rgba('#e0c06a', 0.85), 'rgba(250,242,222,0.6)');
+  if (vis((WHEAT.x0 + WHEAT.x1) / 2, (WHEAT.z0 + WHEAT.z1) / 2, 16)) for (let k = 0; k < 900; k++) { const x = WHEAT.x0 + rnd() * (WHEAT.x1 - WHEAT.x0), z = WHEAT.z0 + rnd() * (WHEAT.z1 - WHEAT.z0); g.strokeStyle = rgba(rnd() < 0.5 ? '#b8923e' : '#f0d88a', 0.8); g.lineWidth = 0.08 * ppu; g.beginPath(); g.moveTo(X(x), Z(z)); g.lineTo(X(x + (rnd() - 0.5) * 0.3), Z(z - 0.6)); g.stroke(); }
+  torn(blob(HENYARD.x, HENYARD.z, HENYARD.w / 2 + 0.8, HENYARD.d / 2 + 0.8, 26), rgba('#d6bf8a', 0.9));
+  torn(blob(FARM.x - 1, FARM.z + 4, 7, 3.6), rgba(C.track, 0.85));
   // the tracks: a darker worn fringe, the pale trodden strip, a worn centre, grit and pebbles
   for (const T of TRACKS) {
     line(T.pts, 3.5, rgba(shade(C.clover, -0.2), 0.22));
     torn(bandOf(T.pts, T === TRACK ? 1.4 : 1.15), C.track);
     line(T.pts, 0.9, rgba('#f7ecd2', 0.5));
-    for (let k = 0; k < (T === TRACK ? 3400 : 1600); k++) {
+    let len = 0; for (let i = 1; i < T.pts.length; i++) len += Math.hypot(T.pts[i][0] - T.pts[i - 1][0], T.pts[i][1] - T.pts[i - 1][1]);
+    for (let k = 0, n = Math.round(len * 26); k < n; k++) {
       const p = T.pts[Math.floor(rnd() * T.pts.length)], x = p[0] + (rnd() - 0.5) * 2.5, z = p[1] + (rnd() - 0.5) * 2.5, r = (0.05 + rnd() * 0.07) * ppu;
       if (inBrook(x, z, 0.6)) continue;
       g.fillStyle = rnd() < 0.6 ? rgba(C.trackDark, 0.6) : rgba('#fbf3df', 0.7);
@@ -130,13 +174,33 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water })
     g.fillStyle = i % 2 ? '#b88d5c' : '#a67c4c'; g.fillRect(X(x - 0.22), Z(BRIDGE.z - 1.35), 0.44 * ppu, 2.7 * ppu);
     g.fillStyle = rgba('#3b2717', 0.4); g.fillRect(X(x + 0.2), Z(BRIDGE.z - 1.35), 0.05 * ppu, 2.7 * ppu);
   }
+  // the mirror lake: a pale torn shore, the water, a darker middle, a foam line in the wind; the jetty's planks
+  torn(blob(LAKE.x, LAKE.z, LAKE.rx * 1.25, LAKE.rz * 1.3, 40), rgba('#8fa66a', 0.35), 'rgba(250,242,222,0.3)');
+  water(lakeOutline, { colors: ['#8fb0b8', '#5f8794'], rim: '#e6dfc8', flow: 0.3, foam: 'rgba(250,246,232,0.7)', density: 0.6 });
+  for (let i = 0; i < 18; i++) {
+    const x = DOCK.x0 + 0.3 + i * (DOCK.x1 - DOCK.x0 - 0.6) / 17;
+    g.fillStyle = i % 2 ? '#b88d5c' : '#a67c4c'; g.fillRect(X(x - 0.28), Z(DOCK.z - DOCK.half - 0.1), 0.56 * ppu, (DOCK.half * 2 + 0.2) * ppu);
+    g.fillStyle = rgba('#3b2717', 0.4); g.fillRect(X(x + 0.26), Z(DOCK.z - DOCK.half - 0.1), 0.05 * ppu, (DOCK.half * 2 + 0.2) * ppu);
+  }
+  // the marsh's ponds, with lily pads; the snow's frozen pond, with cracks
+  for (const [cx, cz, rx, rz] of PONDS) {
+    const pts = blob(cx, cz, rx, rz, 26);
+    torn(blob(cx, cz, rx + 2.2, rz + 1.8, 26), rgba('#6f7a48', 0.35), 'rgba(250,242,222,0.25)');
+    water(pts, { colors: ['#8a9e94', '#5d7470'], rim: '#d9d6bc', density: 1 });
+    for (let k = 0; k < 10; k++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()) * 0.75, x = cx + Math.cos(a) * rx * d, z = cz + Math.sin(a) * rz * d, r = (0.3 + rnd() * 0.25) * ppu, s0 = rnd() * 6;
+      if (!vis(x, z, 1)) continue;
+      g.fillStyle = rgba('#6f8f4a', 0.9); g.beginPath(); g.moveTo(X(x), Z(z)); g.arc(X(x), Z(z), r, s0, s0 + 5.6); g.closePath(); g.fill(); }
+  }
+  water(blob(ICE.x, ICE.z, ICE.rx, ICE.rz, 30), { colors: ['#c9dde4', '#a9c6d2'], rim: '#ffffff', marks: 'cracks', markColor: 'rgba(255,255,255,0.85)', density: 0.8 });
   // a beaten earth yard before the hut, another before the fisher's
   torn(blob(HUT.x - 4, HUT.z + 3.5, 5.5, 3.2), rgba(C.track, 0.85));
   torn(blob(MILL.x + 3.5, MILL.z + 3.2, 4.8, 3), rgba(C.track, 0.8));
   // meadow marks gathered in drifts: dry grass ticks, clover trefoils, chamomile
-  drifts((x, y) => {
-    const k = rnd();
-    if (k < 0.62) { g.strokeStyle = rgba(rnd() < 0.5 ? '#8a9258' : '#a59a5a', 0.7); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y - 5 - rnd() * 5); g.stroke(); }
+  drifts((x, y, r) => {
+    const wx = x / ppu + H.bounds.x0, wz = y / ppu + H.bounds.z0;
+    if (REGION(wx, wz) === 'snow' || inLake(wx, wz) || inPond(wx, wz, 0.5)) return;
+    const k = r();
+    if (k < 0.62) { g.strokeStyle = rgba(r() < 0.5 ? '#8a9258' : '#a59a5a', 0.7); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y - 5 - r() * 5); g.stroke(); }
     else if (k < 0.85) { g.fillStyle = rgba('#7f9454', 0.7); for (let q = 0; q < 3; q++) { const t = q / 3 * 6.283; g.beginPath(); g.arc(x + Math.cos(t) * 2, y + Math.sin(t) * 2, 1.9, 0, 7); g.fill(); } }
     else { g.fillStyle = '#f4ead2'; for (let q = 0; q < 5; q++) { const t = q / 5 * 6.283; g.beginPath(); g.arc(x + Math.cos(t) * 2.2, y + Math.sin(t) * 2.2, 1.5, 0, 7); g.fill(); } g.fillStyle = '#d9a83a'; g.beginPath(); g.arc(x, y, 1.3, 0, 7); g.fill(); }
   });
@@ -364,14 +428,195 @@ const paintPine = (P) => {
   P.innerShade(shade(C.pineDeep, -0.5), { alpha: 0.32, blurPx: 10 });
 };
 
+// ---- the far country's pieces: the farm, the lake, the mushroom wood, the snow plateau, the marsh -----------------
+// a print in another palette: the same paint with some of this world's colours swapped while it prints
+const swapC = (map, fn) => { const save = {}; for (const k in map) { save[k] = C[k]; C[k] = map[k]; } try { return fn(); } finally { Object.assign(C, save); } };
+const swapPaint = (map, paint) => (P) => swapC(map, () => paint(P));
+const SNOW = '#f4f1ea', SNOW_SHADE = '#cfd6dc';
+// snow on the shoulders of a pine: a white cap on every tier's top edge
+const paintSnowPine = (P) => {
+  swapPaint({ pine: '#5d7468', pineDeep: '#3c4f4a' }, paintPine)(P);
+  const { box, r } = P;
+  P.layer((g) => {
+    for (let k = 0; k < 4; k++) {
+      const y0 = box.y0 + box.h * (0.17 + k * 0.2), tw = box.w * (0.94 - k * 0.2) / 2, ty = box.y0 + box.h * Math.min(0.99, 0.42 + k * 0.17), cx = (box.x0 + box.x1) / 2;
+      g.beginPath(); g.moveTo(cx, ty + 0.05);
+      g.lineTo(cx + tw * 0.62, ty - (ty - y0) * 0.6); g.lineTo(cx + tw * 0.5, ty - (ty - y0) * 0.52); g.lineTo(cx + tw * 0.2, ty - (ty - y0) * 0.36 - r() * 0.1);
+      g.lineTo(cx - tw * 0.15, ty - (ty - y0) * 0.4); g.lineTo(cx - tw * 0.5, ty - (ty - y0) * 0.55); g.lineTo(cx - tw * 0.62, ty - (ty - y0) * 0.6); g.closePath(); g.fill();
+    }
+  }, SNOW, { lip: 0.6 });
+  P.innerShade('#4a5866', { alpha: 0.18, blurPx: 8 });
+};
+const paintSnowRock = (P) => {
+  swapPaint({ stone: '#9ea3a6', moss: SNOW }, paintRock)(P);
+  const { box } = P;
+  P.layer((g) => { g.beginPath(); g.moveTo(box.x0, box.y1 - box.h * 0.2); for (let i = 0; i <= 8; i++) g.lineTo(box.x0 + box.w * i / 8, box.y1 - box.h * (0.12 + 0.1 * Math.sin(i * 1.9))); g.lineTo(box.x1, box.y1 + 1); g.lineTo(box.x0, box.y1 + 1); g.closePath(); g.fill(); }, SNOW, { lip: 0.7 });
+};
+// a giant toadstool of the mushroom wood: a thick pale stem, a domed cap with spots and gills under the rim
+const shroomPiece = (cap, spots, w, h) => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#efe6d0'); D.poly(g, [[-w * 0.12, 0], [w * 0.12, 0], [w * 0.09, h * 0.62], [-w * 0.09, h * 0.62]]); D.ell(g, 0, h * 0.06, w * 0.17, h * 0.06);
+  g.fillStyle = ink('#d8c9a6'); D.ell(g, 0, h * 0.6, w * 0.42, h * 0.07);
+  g.fillStyle = ink(cap); D.poly(g, [...Array.from({ length: 17 }, (_, i) => { const a = Math.PI * i / 16; return [-Math.cos(a) * w * 0.5, h * 0.6 + Math.sin(a) * h * 0.4]; })]);
+  g.fillStyle = ink(shade(cap, -0.2), 'print'); D.rect(g, -w * 0.47, h * 0.6, w * 0.94, h * 0.04, h * 0.02);
+  if (spots) { g.fillStyle = ink(spots, 'print'); for (const [sx, sy, sr] of [[-0.26, 0.78, 0.07], [0.05, 0.9, 0.09], [0.28, 0.74, 0.06], [-0.08, 0.7, 0.05], [0.18, 0.88, 0.04], [-0.32, 0.66, 0.04]]) D.ell(g, sx * w, sy * h, sr * w, sr * w * 0.8); }
+  g.fillStyle = ink('#c9b48a', 'print'); for (let i = 0; i < 9; i++) D.rect(g, -w * 0.36 + i * w * 0.09, h * 0.565, w * 0.012, h * 0.05, 0.01);
+}, { w: w + 0.3, h: h + 0.2, name: 'shroom' });
+// a dead marsh tree: a grey trunk and bare forks
+const snagPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#7d7468'); D.poly(g, [[-0.5, 0], [0.5, 0], [0.24, 2.6], [0.62, 4.2], [0.5, 4.3], [0.12, 3.2], [-0.05, 5.4], [-0.2, 5.4], [-0.16, 3.4], [-0.8, 4.6], [-0.92, 4.5], [-0.3, 2.8], [-0.26, 1.2], [-0.9, 2.4], [-1.0, 2.3], [-0.34, 0.9]]);
+  g.fillStyle = ink('#9a9184', 'print'); for (let i = 0; i < 5; i++) D.rect(g, -0.12 + (i % 2) * 0.1, 0.3 + i * 0.5, 0.04, 0.4, 0.02);
+  g.fillStyle = ink('#7f8f4a'); D.ell(g, -0.1, 0.25, 0.7, 0.22);
+}, { w: 2.4, h: 5.8, name: 'snag' });
+Object.assign(K, {
+  // the farm: haystacks, a scarecrow, sheaves of wheat, sacks
+  haystack: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#c99a46'); D.poly(g, [[-1.7, 0], [1.7, 0], [1.5, 1.2], [0.9, 2.1], [0, 2.45], [-0.9, 2.1], [-1.5, 1.2]]);
+    g.fillStyle = ink('#e0b65c'); D.poly(g, [[-1.3, 0.3], [1.2, 0.3], [1.1, 1.2], [0.6, 1.9], [-0.3, 2.1], [-1.0, 1.7], [-1.25, 1.0]]);
+    g.fillStyle = ink('#a8742e', 'print'); for (let i = 0; i < 18; i++) { const x = -1.3 + (i % 9) * 0.32, y = 0.3 + Math.floor(i / 9) * 0.8; D.rect(g, x, y, 0.03, 0.5, 0.01); }
+    g.fillStyle = ink('#8a5a2a'); D.rect(g, -1.6, 0.7, 3.2, 0.1, 0.04);
+  }, { w: 3.8, h: 2.7, name: 'haystack' }),
+  scarecrow: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#8a5f36'); D.rect(g, -0.08, 0, 0.16, 3.0, 0.04); D.rect(g, -1.3, 2.1, 2.6, 0.14, 0.05);
+    g.fillStyle = ink('#5a7a9a'); D.poly(g, [[-0.6, 1.2], [0.6, 1.2], [0.75, 2.3], [-0.75, 2.3]]); D.poly(g, [[-1.25, 2.0], [-0.5, 2.0], [-0.5, 2.35], [-1.25, 2.3]]); D.poly(g, [[1.25, 2.0], [0.5, 2.0], [0.5, 2.35], [1.25, 2.3]]);
+    g.fillStyle = ink('#e0b65c'); for (const x of [-1.2, 1.2]) D.poly(g, [[x, 2.0], [x + Math.sign(x) * 0.36, 1.8], [x + Math.sign(x) * 0.36, 2.45]]); D.poly(g, [[-0.4, 1.2], [0.4, 1.2], [0, 0.9]]);
+    g.fillStyle = ink('#efe1b8'); D.ell(g, 0, 2.65, 0.34, 0.34);
+    g.fillStyle = ink('#c9962a'); D.ell(g, 0, 2.92, 0.7, 0.12); D.ell(g, 0, 3.08, 0.36, 0.2);
+    g.fillStyle = ink('#bf5236', 'print'); D.rect(g, -0.36, 2.9, 0.72, 0.06, 0.02); D.rect(g, -0.3, 1.6, 0.25, 0.25, 0.03);
+    g.fillStyle = ink('#2a1608', 'print'); D.ell(g, -0.12, 2.7, 0.04, 0.04); D.ell(g, 0.12, 2.7, 0.04, 0.04); D.rect(g, -0.12, 2.52, 0.24, 0.03, 0.01);
+  }, { w: 3.6, h: 3.5, name: 'scarecrow' }),
+  wheat: () => { const st = Array.from({ length: 9 }, (_, i) => [-1.2 + i * 0.3 + (rnd() - 0.5) * 0.08, 1.5 + rnd() * 0.5, (rnd() - 0.5) * 0.3]); return P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#b89a48'); D.rect(g, -1.3, 0, 2.6, 0.25, 0.1);
+    for (let i = 0; i < st.length; i++) { const [x, h, l] = st[i]; g.fillStyle = ink('#c8a650'); D.poly(g, [[x - 0.05, 0], [x + 0.05, 0], [x + l + 0.03, h], [x + l - 0.03, h]]); g.fillStyle = ink(i % 3 ? '#e3c068' : '#d4ad52'); D.ell(g, x + l, h + 0.25, 0.1, 0.3); }
+  }, { w: 3.2, h: 2.9, name: 'wheat' }); },
+  sacks: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#c9b48a'); D.rect(g, -1.1, 0, 1.1, 1.3, 0.35); g.fillStyle = ink('#bba57a'); D.rect(g, 0.0, 0, 1.0, 1.1, 0.32);
+    g.fillStyle = ink('#8a6a3a'); D.rect(g, -0.75, 1.2, 0.4, 0.14, 0.06); D.rect(g, 0.3, 1.0, 0.4, 0.14, 0.06);
+    g.fillStyle = ink('#e3c068', 'print'); D.ell(g, -0.55, 1.36, 0.16, 0.06);
+  }, { w: 2.4, h: 1.6, name: 'sacks' }),
+  // the lake: a jetty's posts and a moored boat are printed / cards; ducks float
+  willowLake: () => [crownTree(rnd, { w: between(6.4, 7.2), h: between(7.2, 8), lobes: 9, depth: 0.16 }), paintCrown({ leaf: '#7f9a5e', tones: ['#a9bb72', '#5c7444', '#cfc47a'], leaves: 30 })],
+  // the marsh: cattails in water, a lily, a hummock
+  hummock: () => [mound(between(3, 4), between(1.2, 1.6), 6, 0.3), (P) => { const { box, r } = P; P.gradient('#8a9a5a', '#5e6e3a', 0.6); P.felt(0.8); P.layer((g) => { for (let i = 0; i < 12; i++) P2.fillLeaf(g, box.x0 + box.w * (0.1 + r() * 0.8), box.y0 + box.h * (0.3 + r() * 0.5), box.h * 0.5, Math.PI / 2 + (r() - 0.5) * 1.2, 0.25); }, '#a9b06a', { lip: 0.5 }); P.innerShade('#2e3818', { alpha: 0.3, blurPx: 6 }); }],
+  // the snow: a drift, an icicled rock comes from paintSnowRock
+  drift: () => [mound(between(3.6, 5), between(1.2, 1.8), 4, 0.15), (P) => { const { box } = P; P.gradient('#ffffff', SNOW_SHADE, 0.5); P.felt(0.5); P.layer((g) => { g.beginPath(); g.ellipse(box.x0 + box.w * 0.6, box.y0 + box.h * 0.5, box.w * 0.25, box.h * 0.2, 0, 0, 7); g.fill(); }, '#e2e8ec', { lip: 0.5 }); P.innerShade('#8a98a8', { alpha: 0.25, blurPx: 8 }); }],
+});
+const SHROOMS = [['#c0392b', '#f6efe0'], ['#b8864a', '#efe0bc'], ['#8e5a8e', '#f0e2f0'], ['#d07a2e', null]];
+
+// ---- the farm's folk: a farmer, rabbits, hens, eggs, a carrot ---------------------------------------------------------
+// the carrot farmer: a round fellow in blue dungarees, a straw hat, a carrot in hand, facing right
+const farmerPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#3a2a1a'); D.ell(g, -0.3, 0.12, 0.28, 0.12); D.ell(g, 0.34, 0.12, 0.28, 0.12);
+  g.fillStyle = ink('#3e5f8a'); D.rect(g, -0.5, 0.14, 0.42, 1.1, 0.1); D.rect(g, 0.08, 0.14, 0.42, 1.1, 0.1);
+  g.fillStyle = ink('#c85a3a'); D.ell(g, 0.0, 1.75, 0.78, 0.72);
+  g.fillStyle = ink('#3e5f8a'); D.poly(g, [[-0.62, 1.0], [0.62, 1.0], [0.5, 2.05], [-0.5, 2.05]]);
+  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.1, 2.68, 0.36, 0.36);
+  g.fillStyle = ink('#8a5a3a'); D.ell(g, -0.08, 2.5, 0.22, 0.14);
+  g.fillStyle = ink('#e0b65c'); D.ell(g, 0.06, 2.98, 0.92, 0.14); D.poly(g, [[-0.36, 3.0], [0.46, 3.0], [0.34, 3.4], [-0.26, 3.4]]);
+  g.fillStyle = ink('#c85a3a'); D.poly(g, [[0.5, 1.9], [0.72, 1.98], [0.95, 1.3], [0.72, 1.24]]);
+  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.88, 1.2, 0.13, 0.12);
+  g.fillStyle = ink('#e3762a'); D.poly(g, [[0.82, 1.3], [0.98, 1.3], [1.22, 0.62], [1.16, 0.58]]);
+  g.fillStyle = ink('#6a9a3e'); D.poly(g, [[0.84, 1.3], [0.7, 1.62], [0.9, 1.4], [0.94, 1.7], [1.0, 1.36]]);
+  g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, -0.34, 1.82, 0.06, 0.06); D.ell(g, 0.34, 1.82, 0.06, 0.06);
+  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.3, 2.72, 0.04, 0.045); D.rect(g, 0.18, 2.52, 0.22, 0.04, 0.02);
+  g.fillStyle = ink('#d98a78', 'print'); D.ell(g, 0.36, 2.6, 0.08, 0.06);
+  g.fillStyle = ink('#bf5236', 'print'); D.rect(g, -0.42, 2.96, 0.9, 0.06, 0.02);
+}, { w: 2.8, h: 3.6, name: 'farmer' });
+// a brown hare-ish rabbit sitting up, facing right: long ears, a cotton tail
+const rabbitPiece = (fur = '#a07a56', dark = '#6e4e34') => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(dark); D.ell(g, -0.3, 0.16, 0.42, 0.16); D.ell(g, 0.32, 0.1, 0.2, 0.1);
+  g.fillStyle = ink(fur); D.ell(g, -0.12, 0.55, 0.62, 0.5);
+  g.fillStyle = ink('#f3ece0'); D.ell(g, -0.74, 0.62, 0.17, 0.17);
+  g.fillStyle = ink(fur); D.ell(g, 0.42, 0.98, 0.32, 0.28);
+  g.fillStyle = ink(fur); D.poly(g, [[0.22, 1.12], [0.1, 1.95], [0.24, 2.0], [0.4, 1.2]]); D.poly(g, [[0.4, 1.16], [0.48, 1.98], [0.62, 1.96], [0.56, 1.14]]);
+  g.fillStyle = ink('#e8b4a8', 'print'); D.poly(g, [[0.25, 1.2], [0.17, 1.84], [0.24, 1.86], [0.34, 1.22]]); D.poly(g, [[0.45, 1.2], [0.51, 1.84], [0.57, 1.82], [0.52, 1.2]]);
+  g.fillStyle = ink('#f3ece0'); D.ell(g, 0.12, 0.42, 0.26, 0.3);
+  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.5, 1.04, 0.05, 0.055); D.ell(g, 0.73, 0.94, 0.04, 0.03);
+  g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, 0.51, 1.06, 0.016, 0.016);
+}, { w: 1.8, h: 2.2, name: 'rabbit' });
+// a hen facing right: a plump white body, a red comb and wattle, a fan of tail feathers, yellow legs
+const henPiece = (body = '#f4efe4', wing = '#ddd2bd') => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#d9a032'); D.rect(g, -0.14, 0, 0.07, 0.45, 0.02); D.rect(g, 0.14, 0, 0.07, 0.45, 0.02); D.rect(g, -0.22, 0, 0.22, 0.05, 0.02); D.rect(g, 0.06, 0, 0.22, 0.05, 0.02);
+  g.fillStyle = ink(shade(body, -0.06)); D.poly(g, [[-0.5, 0.75], [-0.95, 1.35], [-0.7, 1.4], [-0.4, 1.05]]);
+  g.fillStyle = ink(body); D.ell(g, -0.05, 0.78, 0.6, 0.42); D.ell(g, 0.42, 1.12, 0.24, 0.3);
+  g.fillStyle = ink(wing); D.ell(g, -0.14, 0.82, 0.36, 0.22);
+  g.fillStyle = ink('#c8362a'); D.ell(g, 0.36, 1.44, 0.07, 0.08); D.ell(g, 0.47, 1.45, 0.07, 0.08); D.ell(g, 0.56, 1.39, 0.06, 0.07); D.ell(g, 0.6, 0.98, 0.06, 0.08);
+  g.fillStyle = ink('#e3a32e'); D.poly(g, [[0.6, 1.14], [0.8, 1.08], [0.6, 1.02]]);
+  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.48, 1.18, 0.04, 0.04);
+  g.fillStyle = ink(shade(wing, -0.18), 'print'); for (let i = 0; i < 3; i++) D.rect(g, -0.34 + i * 0.14, 0.72, 0.03, 0.18, 0.01);
+}, { w: 2.0, h: 1.7, name: 'hen' });
+const eggPiece = () => P2.drawnPiece((g, ink) => { g.fillStyle = ink('#f6ead2'); D.ell(g, 0, 0.3, 0.22, 0.3); g.fillStyle = ink('#fffaf0', 'print'); D.ell(g, -0.07, 0.4, 0.05, 0.08); g.fillStyle = ink('#d9c29a', 'print'); D.ell(g, 0.06, 0.18, 0.03, 0.03); }, { w: 0.6, h: 0.7, name: 'egg' });
+// a carrot still in the ground: feathery tops and an orange shoulder; and the pulled carrot that flies to her bag
+const sproutPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#e3762a'); D.ell(g, 0, 0.06, 0.24, 0.14);
+  g.fillStyle = ink('#5e8a3a'); for (const [a, l] of [[-0.5, 0.9], [-0.2, 1.1], [0.15, 1.05], [0.45, 0.85]]) D.poly(g, [[-0.04, 0.1], [0.04, 0.1], [Math.sin(a) * l + 0.04, Math.cos(a) * l], [Math.sin(a) * l - 0.04, Math.cos(a) * l]]);
+  g.fillStyle = ink('#7aa64a'); for (const [a, l] of [[-0.5, 0.9], [-0.2, 1.1], [0.15, 1.05], [0.45, 0.85]]) { const x = Math.sin(a) * l, y = Math.cos(a) * l; D.ell(g, x, y - 0.1, 0.16, 0.13); D.ell(g, x * 0.7, y * 0.7 - 0.05, 0.13, 0.1); }
+}, { w: 1.5, h: 1.45, name: 'sprout' });
+const carrotPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#6a9a3e'); D.poly(g, [[-0.08, 0.95], [0.08, 0.95], [0.26, 1.35], [0.02, 1.08], [-0.24, 1.32]]);
+  g.fillStyle = ink('#e3762a'); D.poly(g, [[-0.2, 1.0], [0.2, 1.0], [0.04, 0.0], [-0.02, 0.0]]); D.ell(g, 0, 0.98, 0.2, 0.08);
+  g.fillStyle = ink('#b9531a', 'print'); for (let i = 0; i < 4; i++) D.rect(g, -0.1 + (i % 2) * 0.06, 0.25 + i * 0.18, 0.1, 0.025, 0.01);
+}, { w: 0.7, h: 1.45, name: 'carrot' });
+const grainPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#c9b48a'); D.rect(g, -0.4, 0, 0.8, 0.8, 0.22); g.fillStyle = ink('#8a6a3a'); D.rect(g, -0.22, 0.72, 0.44, 0.12, 0.05);
+  g.fillStyle = ink('#e3c068', 'print'); D.ell(g, 0, 0.86, 0.18, 0.06);
+}, { w: 1.0, h: 1.0, name: 'grain' });
+
 // ---- stamps: one print, many cards (a grove of thirty trees from a dozen prints) -------------------------------------
 const stamps = new Map();
 function stamp(key, n, make, opts = {}) {
-  if (!stamps.has(key)) { const save = rnd; rnd = P2.rng(key.length * 977 + n * 31 + key.charCodeAt(0)); const list = []; for (let i = 0; i < n; i++) { const [pts, paint] = make(i); list.push({ pts, mat: H.printed(pts, paint, opts) }); } stamps.set(key, list); rnd = save; }
+  if (!stamps.has(key)) { const save = rnd; rnd = P2.rng(key.length * 977 + n * 31 + key.charCodeAt(0)); const list = []; for (let i = 0; i < n; i++) { const [pts, paint] = make(i); const mat = H.printed(pts, paint, opts); for (const m of mat) m.userData.shared = true; list.push({ pts, mat }); } stamps.set(key, list); rnd = save; }
   const list = stamps.get(key); return list[Math.floor(rnd() * list.length)];
 }
 const popup = (pts, paint, o) => H.popup(pts, paint, o);
 const card = (key, n, make, x, z, o = {}) => { const s = stamp(key, n, make); return popup(s.pts, null, { materials: s.mat, x, z, ...o }); };
+
+// ---- streaming: a big page is never all standing. Scenery registers where it stands and how to make it (later); the
+// pieces of a 16-unit chunk are cut and rise when the camera comes near, and fold away (their own prints freed) when it
+// has gone far. Each piece is made from its own seed, so a chunk that rises again is the same. Its solids are filed once.
+const CH = 16, chunks = new Map();
+const VIEW = { x0: -50, x1: 50, z0: -54, z1: 30 }, DROP = 22;      // the box round the camera's target that stands
+let lazy = false, opened = false;
+function later(x, z, fn) {
+  if (!lazy) return fn();
+  const i = Math.floor(x / CH), j = Math.floor(z / CH), k = i * 4096 + j;
+  let c = chunks.get(k); if (!c) chunks.set(k, c = { i, j, x0: i * CH, z0: j * CH, items: [], built: null, ever: false });
+  c.items.push({ seed: (rnd() * 4294967296) >>> 0, fn });
+}
+const noop = () => {};
+function buildChunk(c) {
+  const n0 = H.hinges.length, s0 = sources.length, keep = rnd;
+  if (c.ever) { walk.solid = noop; walk.wall = noop; }               // its solids are on the walk field already
+  try { for (const it of c.items) { rnd = P2.rng(it.seed); it.fn(); } }
+  finally { rnd = keep; if (c.ever) { delete walk.solid; delete walk.wall; } }
+  c.built = { hinges: H.hinges.slice(n0), sources: sources.slice(s0) }; c.ever = true;
+  if (opened) for (const h of c.built.hinges) h.set(1, 0.05 + Math.random() * 0.45);   // it pops up out of the page
+}
+function dropChunk(c) {
+  const gone = new Set(c.built.hinges);
+  for (const h of c.built.hinges) {
+    h.group.parent?.remove(h.group);
+    h.group.traverse((o) => {
+      if (!o.isMesh) return;
+      if (!o.geometry.userData.shared) o.geometry.dispose();
+      for (const m of [].concat(o.material)) if (!m.userData.shared) { m.map?.dispose(); m.emissiveMap?.dispose(); m.dispose(); }
+    });
+  }
+  let w = 0; for (const h of H.hinges) if (!gone.has(h)) H.hinges[w++] = h; H.hinges.length = w;
+  if (c.built.sources.length) { const sg = new Set(c.built.sources); let k = 0; for (const q of sources) if (!sg.has(q)) sources[k++] = q; sources.length = k; }
+  c.built = null;
+}
+const chunkGap = (c, t, m = 0) => Math.max(0, t.x + VIEW.x0 - m - (c.x0 + CH), c.x0 - (t.x + VIEW.x1 + m), t.z + VIEW.z0 - m - (c.z0 + CH), c.z0 - (t.z + VIEW.z1 + m));
+// all: everything in view now (the first frame, a jump); otherwise ~5 ms a frame, nearest first, and one far chunk let go
+function stream(all = false) {
+  if (!chunks.size) return;
+  const t = H.target, t0 = performance.now(), cam = H.camera.position;
+  if (Math.hypot(cam.x - t.x, cam.z - t.z) > H.view.dist * 1.6) return;   // the camera has not caught up with a jump yet: cards face it
+  const need = [];
+  for (const c of chunks.values()) { if (!c.built && chunkGap(c, t) === 0) need.push(c); }
+  need.sort((a, b) => Math.hypot(a.x0 + 8 - t.x, a.z0 + 8 - t.z) - Math.hypot(b.x0 + 8 - t.x, b.z0 + 8 - t.z));
+  for (const c of need) { buildChunk(c); if (!all && performance.now() - t0 > 5) break; }
+  for (const c of chunks.values()) if (c.built && chunkGap(c, t, DROP) > 0) { dropChunk(c); if (!all) break; }
+}
 
 // ---- 5. fruit: small printed cards that hang on the crown plane and pluck off ------------------------------------------
 const FRUIT = {
@@ -398,7 +643,7 @@ const fruitPiece = (kind) => {
 };
 const fruitMesh = {};
 const fruitCard = (kind) => {
-  if (!fruitMesh[kind]) { const [pts, paint] = fruitPiece(kind); fruitMesh[kind] = makeCard(pts, { paint, paper: H.paper, thickness: 0.05, edgeWidth: 0.035, pxPerUnit: 72, folds: [], back: 'mirror', seed: 900 + kind.length }); }
+  if (!fruitMesh[kind]) { const [pts, paint] = fruitPiece(kind); fruitMesh[kind] = makeCard(pts, { paint, paper: H.paper, thickness: 0.05, edgeWidth: 0.035, pxPerUnit: 72, folds: [], back: 'mirror', seed: 900 + kind.length }); fruitMesh[kind].geometry.userData.shared = true; for (const q of fruitMesh[kind].material) q.userData.shared = true; }
   const m = fruitMesh[kind].clone(); m.name = kind; return m;
 };
 const sources = [];                                  // every tree or bush the hero can pick from
@@ -420,25 +665,29 @@ const CROWN = {
   pear: { leaf: '#7a9852', tones: ['#a7bb6c', '#56723a', '#c7c27a'] },
   apple: { leaf: '#6f8e4a', tones: ['#a3b866', '#4f6a36', '#c9b25a'], flowers: 3 },
   wild: { leaf: '#6f8c4c', tones: ['#9fb062', '#4f6a36', C.leafGold], flowers: 6 },
+  dark: { leaf: '#4f6a42', tones: ['#7d9052', '#36492c', '#9a8a4a'] },
 };
-function fruitTree(kind, x, z, { scale = 1, fruit = true } = {}) {
+function fruitTree(kind, x, z, o = {}) { if (o.fruit === false) later(x, z, () => fruitTreeNow(kind, x, z, o)); else return fruitTreeNow(kind, x, z, o); }
+function fruitTreeNow(kind, x, z, { scale = 1, fruit = true } = {}) {
   const s = stamp('tree-' + kind, 4, () => { const h = between(7.4, 8.6), w = h * between(0.78, 0.88); return [crownTree(rnd, { w, h, lobes: 7 + Math.floor(rnd() * 3) }), paintCrown({ ...CROWN[kind], leaves: 27 })]; }, { cross: true });
   const h = popup(s.pts, null, { materials: s.mat, x, z, cross: true, sway: 0.7, scale, solid: 0.75, sight: true });
   if (fruit && FRUIT[kind]) sources.push({ kind, x, z, reach: 3.4 * scale, fruits: hangFruit(h.pivot.children[0], s.pts, kind, 4 + Math.floor(rnd() * 3)) });
   return h;
 }
 const pines = [];                                     // for the map: where the ridge's pines stand
-function pine(x, z, scale = 1) {
-  pines.push([x, z]);
+function pine(x, z, scale = 1) { pines.push([x, z]); later(x, z, () => pineNow(x, z, scale)); }
+function pineNow(x, z, scale) {
   const s = stamp('pine', 3, () => { const h = between(9, 11.5); return [pineTree(rnd, { w: h * 0.55, h }), paintPine]; }, { cross: true });
   return popup(s.pts, null, { materials: s.mat, x, z, cross: true, sway: 0.35, scale, solid: 0.6, sight: true });
 }
-function poplar(x, z, scale = 1) {
+function poplar(x, z, scale = 1) { later(x, z, () => poplarNow(x, z, scale)); }
+function poplarNow(x, z, scale) {
   const s = stamp('poplar', 3, () => { const h = between(9.5, 11.5); return [poplarTree(rnd, { w: h * 0.36, h }), paintPoplar]; }, { cross: true });
   return popup(s.pts, null, { materials: s.mat, x, z, cross: true, sway: 0.5, scale, solid: 0.55, sight: true });
 }
 // two stacked cards on one hinge: the darker body behind, the lighter inner card ~0.4 nearer
-function bush(x, z, { scale = 1, berries = false, yaw = null } = {}) {
+function bush(x, z, o = {}) { later(x, z, () => bushNow(x, z, o)); }
+function bushNow(x, z, { scale = 1, berries = false, yaw = null } = {}) {
   const col = berries ? '#5f7d44' : pick(['#6e8c4a', '#7d9452', '#5f7d44']);
   const body = stamp('bush-body-' + col, 3, () => { const w = between(5.2, 6.6); return [mound(w, w * 0.46, 6, 0.2), paintBushBody(shade(col, -0.08))]; });
   const inner = stamp(berries ? 'bush-berry' : 'bush-inner-' + col, 3, () => { const w = between(3.8, 4.6); return [mound(w, w * 0.4, 5, 0.14), paintBushInner(mix(col, '#e8dcae', 0.42), berries ? { dots: '#3b2717', dot: 0, flowers: 0 } : { flowers: 5 })]; });
@@ -455,7 +704,7 @@ function bush(x, z, { scale = 1, berries = false, yaw = null } = {}) {
   }
   return h;
 }
-const rock = (x, z, scale = 1) => card('rock', 4, ROCK, x, z, { cross: 'half', scale, solid: 1.2 });
+const rock = (x, z, scale = 1) => later(x, z, () => card('rock', 4, ROCK, x, z, { cross: 'half', scale, solid: 1.2 }));
 // a hillock: 4 sails, the back one tallest and darkest, each nearer one lower and lighter; never walked on
 const sail = (w, h, lean) => { const p = [[w / 2, 0]]; for (let i = 1; i < 28; i++) { const t = i / 28, x = w / 2 - t * w, k = Math.min(1, Math.abs(x / (w / 2) - lean)); p.push([x, h * (1 - Math.pow(k, 1.8)) * (0.95 + 0.05 * Math.sin(t * 11))]); } p.push([-w / 2, 0]); return p; };
 const paintSail = (col) => (P) => {
@@ -465,7 +714,8 @@ const paintSail = (col) => (P) => {
   P.layer((g) => { for (let i = 0; i < 6; i++) { g.beginPath(); g.ellipse(box.x0 + box.w * (0.15 + r() * 0.7), box.y0 + box.h * (0.12 + r() * 0.3), box.w * 0.05, box.h * 0.06, 0, 0, 7); g.fill(); } }, C.cream, { lip: 0.5 });
   P.layer((g) => { g.fillRect(box.x0, box.y0, box.w, box.h * 0.1); }, shade(col, -0.2), { lip: 0.4 });
 };
-function hillock(x, z, { w = 9, h = 5, col = '#8fa26a' } = {}) {
+function hillock(x, z, o = {}) { later(x, z, () => hillockNow(x, z, o)); }
+function hillockNow(x, z, { w = 9, h = 5, col = '#8fa26a' } = {}) {
   const layers = [0, 1, 2, 3].map((k) => ({ pts: P2.roughen(sail(w * (1 - k * 0.1), h * (1 - k * 0.2), 0.15 + (k % 2 ? 0.1 : -0.05)), rnd), paint: paintSail(shade(col, -0.16 + k * 0.11)), d: k * 0.7, dx: (k - 1.5) * w * 0.08 }));
   H.stack(x, z, layers, { solid: 0 });
   walk.solid(x, z, w * 0.42);
@@ -898,12 +1148,16 @@ const BEAST = {
   badger: { piece: badgerPiece, hp: 6, speed: 3.7, aggro: 10, reach: 2.4, windup: 0.5, cool: 1.25, scale: 1.25, colors: [C.badger, C.badgerDark, '#efe8d8'] },
   // the bear: sleeps in its cave until the badgers are beaten; slow to rise, heavy when it lands
   bear: { piece: bearPiece, hp: 20, dmg: 2, speed: 4.3, aggro: 20, reach: 3.9, windup: 0.7, cool: 1.1, scale: 2.05, kb: 2.5, keep: 2.8, colors: [C.bear, C.bearDark, '#c9a57a'] },
+  // the far country: white wolves on the snow plateau, the wood's big tuskers, the marsh's silver foxes
+  snowwolf: { piece: () => wolfPiece({ body: '#e8ebee', dark: '#aab4bf', belly: '#ffffff', eye: '#4f86c6', name: 'snowwolf' }), hp: 5, speed: 5.6, aggro: 15, reach: 2.9, windup: 0.3, cool: 1.1, scale: 1.25, colors: ['#e8ebee', '#aab4bf', '#ffffff'] },
+  tusker: { piece: boarPiece, swap: { boar: '#5a4652', boarDark: '#33262e' }, hp: 7, speed: 4.6, aggro: 13, reach: 2.8, windup: 0.45, cool: 1.3, scale: 1.4, colors: ['#5a4652', '#33262e', C.cream] },
+  silverfox: { piece: foxPiece, swap: { fox: '#a3a6ad', foxDark: '#5e6169' }, hp: 3, speed: 6.6, aggro: 15, reach: 2.5, windup: 0.24, cool: 1.0, scale: 1.08, steals: true, colors: ['#a3a6ad', '#5e6169', C.cream] },
 };
 const beastMat = {};
 const beasts = [];
 function beast(kind, x, z) {
   const B = BEAST[kind];
-  if (!beastMat[kind]) { const [pts, paint] = B.piece(); beastMat[kind] = { pts, mat: H.printed(pts, paint) }; }
+  if (!beastMat[kind]) swapC(B.swap || {}, () => { const [pts, paint] = B.piece(); beastMat[kind] = { pts, mat: H.printed(pts, paint) }; for (const m of beastMat[kind].mat) m.userData.shared = true; });
   const { pts, mat } = beastMat[kind];
   const h = popup(pts, null, { materials: mat, x, z, scale: B.scale, yaw: 0 });
   h.group.children[0].children[0].name = kind;
@@ -956,12 +1210,12 @@ const NPC_AT = [13.8, 1.6], CHIEF_AT = [-12, -32.5];
 const FISHER_AT = [-47.5, -2.4], BEAR_AT = [-21, -58.5], CAVE_AT = [-22, -63.5];
 // the two keepers of errands: who stands where, their name on the talk card, where she wakes after a fall near them
 const npcs = [];
-let npc = null, fisher = null;
+let npc = null, fisher = null, farmer = null;
 function placeNpc(id, piece, x, z, scale) {
   const [pts, paint] = piece();
   const h = popup(pts, null, { materials: H.printed(pts, paint), x, z, scale, yaw: 0, solid: 0.6 });
   h.group.children[0].children[0].name = id;
-  const o = { id, h, x, z, face: -1, flipS: -1, bob: 0, y0: h.group.position.y, who: id === 'granny' ? '과수원 할머니' : '개울가 어부 할아버지' };
+  const o = { id, h, x, z, face: -1, flipS: -1, bob: 0, y0: h.group.position.y, who: id === 'granny' ? '과수원 할머니' : id === 'fisher' ? '개울가 어부 할아버지' : '당근밭 농부 아저씨' };
   npcs.push(o); return o;
 }
 function placeGranny(x, z) { npc = placeNpc('granny', grannyPiece, x, z, 1.15); }
@@ -970,17 +1224,125 @@ function placeGranny(x, z) { npc = placeNpc('granny', grannyPiece, x, z, 1.15); 
 const flowerSpots = [], skeps = [];
 let heroDollNode = null;
 const keepOut = [], mark = (x, z, r) => keepOut.push([x, z, r]);
-const free = (x, z, m = 0) => TRACKS.every((T) => T.dist(x, z) > 2.4 + m) && STREAM.dist(x, z) > 3.2 + m && keepOut.every(([hx, hz, r]) => Math.hypot(x - hx, z - hz) > r + m);
+const free = (x, z, m = 0) => TRACKS.every((T) => T.dist(x, z) > 2.4 + m) && STREAM.dist(x, z) > 3.2 + m && keepOut.every(([hx, hz, r]) => Math.hypot(x - hx, z - hz) > r + m)
+  && !(x > 50 && z < -70 && inLake(x, z, 1.5 + m)) && !(x < -66 && inPond(x, z, 1.2 + m));
 function placeHero(x, z) {
   heroDollNode = heroDoll(SAVED_LOOK());
   H.setHero(popup(null, null, { node: heroDollNode, height: 3.1, x, z, sway: 0.15, scale: 1.25 }), { stride: (w, g) => heroDollNode.userData.stride(w, g) });
 }
-if (flags.TEST) {
-  placeHero(2, -4);
-  fruitTree('apricot', -3, -8); bush(6.5, -6, { berries: true }); rock(-1, -2.5);
-  beast('boar', 7.5, -1.5); beast('wolf', -4.5, -1.5);
-  card('flowers', 3, K.flowers, 2.5, -9.5);
-} else buildWorld();
+
+// ---- 11b. the far country: the farm and its folk, the lake, the mushroom wood, the snow plateau, the marsh -------------
+const sprouts = [], critters = [], ducks = [], shrooms = [], OLD_WALK = { x0: -64, x1: 28, z0: -68, z1: 9 };
+function shroom(x, z, scale = 1) {
+  shrooms.push([x, z]);
+  later(x, z, () => { const s = stamp('shroom', 4, (i) => { const [cap, spots] = SHROOMS[i % SHROOMS.length]; const h = between(4.6, 6.4); return shroomPiece(cap, spots, h * between(0.9, 1.1), h); }, { cross: true });
+    popup(s.pts, null, { materials: s.mat, x, z, cross: true, scale, solid: 0.5 * Math.max(0.6, scale), sway: 0.08, sight: scale > 0.8 }); });
+}
+function snowPine(x, z, scale = 1) {
+  pines.push([x, z, 1]);
+  later(x, z, () => { const s = stamp('snowpine', 3, () => { const h = between(8, 10.5); return [pineTree(rnd, { w: h * 0.55, h }), paintSnowPine]; }, { cross: true });
+    popup(s.pts, null, { materials: s.mat, x, z, cross: true, sway: 0.2, scale, solid: 0.6, sight: true }); });
+}
+function willow(x, z, scale = 1) { later(x, z, () => { const s = stamp('willow', 3, K.willowLake, { cross: true }); popup(s.pts, null, { materials: s.mat, x, z, cross: true, sway: 0.8, scale, solid: 0.7, sight: true }); }); }
+function snag(x, z, scale = 1) { later(x, z, () => card('snag', 2, snagPiece, x, z, { cross: true, scale, solid: 0.45 })); }
+const snowRock = (x, z, scale = 1) => later(x, z, () => card('snowrock', 3, () => [ROCK()[0], paintSnowRock], x, z, { cross: 'half', scale, solid: 1.2 }));
+const prop = (k, n, x, z, o = {}) => later(x, z, () => card(k, n, K[k], x, z, o));
+// a ring of things round a centre, each where it is free (water, tracks, clearings kept)
+const scatter = (cx, cz, rx, rz, n, fn, m = 1) => { for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) { const a = rnd() * 6.283, d = Math.sqrt(rnd()), x = cx + Math.cos(a) * rx * d, z = cz + Math.sin(a) * rz * d; if (!free(x, z, m)) continue; fn(x, z); i++; } };
+const box = (o) => boxFold({ paper: H.paper, paints: { front: paintHutFront, gable: paintHutGable, roof: paintThatch }, ...o });
+function buildFarCountry() {
+  // water: no wading in the lake or the ponds (the jetty is planked, the frozen pond is too thin)
+  walk.block((x, z) => (x > 55 && z < -76 && inLake(x, z)) || (x < -70 && z > -130 && inPond(x, z, -0.3)));
+  // ---- the farm: the farmer's house, the hen house in its fenced yard, the carrot field, hay, a scarecrow
+  H.glowing(popup(null, null, { node: box({ w: 5.4, d: 4.2, wallH: 3.3, roofH: 2.6, seed: 91, print: H.cardOpts(FARM.x, FARM.z) }), height: 6, x: FARM.x, z: FARM.z, yaw: FARM.yaw, solid: 3.2 }).group);
+  mark(FARM.x, FARM.z, 4.4); mark(FARMER_AT[0], FARMER_AT[1], 4); mark(FARMER_AT[0], FARMER_AT[1] + 3.2, 3.6);
+  popup(null, null, { node: box({ w: 3.8, d: 2.8, wallH: 2.3, roofH: 1.8, seed: 93, print: H.cardOpts(HENHOUSE.x, HENHOUSE.z) }), height: 4, x: HENHOUSE.x, z: HENHOUSE.z, yaw: HENHOUSE.yaw, solid: 2.2 });
+  { const { x, z, w, d } = HENYARD, fence = (fx, fz, yaw, s = 1) => { card('fence', 2, K.fence, fx, fz, { yaw, scale: s }); const L = 2.6 * s; walk.wall(fx - Math.cos(yaw) * L, fz + Math.sin(yaw) * L, fx + Math.cos(yaw) * L, fz - Math.sin(yaw) * L, { r: 0.35, name: 'fence' }); };
+    fence(x - w / 4 - 0.55, z + d / 2, 0, 0.9); fence(x + w / 4 + 0.55, z + d / 2, 0, 0.9);        // the front, a gate gap in the middle
+    fence(x - w / 2, z, Math.PI / 2, d / 5.2); fence(x + w / 2, z, Math.PI / 2, d / 5.2);
+    fence(x - w / 4 - 0.6, z - d / 2, 0, 1.0); fence(x + w / 4 + 0.6, z - d / 2, 0, 1.0);
+    mark(x, z, Math.max(w, d) / 2 + 1.5); }
+  for (let z = CARROTS.z0; z <= CARROTS.z1 + 0.1; z += 3) for (let x = CARROTS.x0 + 1; x <= CARROTS.x1 - 0.5; x += 2.6) {
+    const sx = x + (rnd() - 0.5) * 0.5, sz = z + (rnd() - 0.5) * 0.3;
+    const s = stamp('sprout', 2, sproutPiece);
+    const h = popup(s.pts, null, { materials: s.mat, x: sx, z: sz, sway: 0.5, scale: between(1.5, 1.75) });
+    sprouts.push({ h, x: sx, z: sz, pulled: false, regrowAt: 0 });
+  }
+  mark((CARROTS.x0 + CARROTS.x1) / 2, (CARROTS.z0 + CARROTS.z1) / 2, 11);
+  card('scarecrow', 1, K.scarecrow, CARROTS.x1 + 3, (CARROTS.z0 + CARROTS.z1) / 2, { yaw: -0.2, solid: 0.4, sway: 0.15 });
+  for (const [k, x, z, yaw] of [['haystack', 79, -32, 0.2], ['haystack', 105, -31, -0.3], ['haystack', 62, -21, 0.1], ['sacks', FARM.x + 4.6, FARM.z + 3, -0.2], ['basket', FARM.x - 5, FARM.z + 3.4, 0.1], ['logs', FARM.x + 6, FARM.z - 1.5, 0.3], ['sign', 31, 3.5, -0.2], ['crate', HENYARD.x + 7.4, HENYARD.z + 2.6, 0.2]]) {
+    card(k, k === 'haystack' ? 2 : 1, K[k], x, z, { yaw: Math.atan2(H.camera.position.x - x, H.camera.position.z - z) * 0.3 + yaw, solid: k === 'haystack' ? 1.4 : 0.5 }); mark(x, z, k === 'haystack' ? 3 : 1.6);
+  }
+  for (let x = WHEAT.x0 + 1.5; x < WHEAT.x1; x += 3.2) for (let z = WHEAT.z0 + 1.5; z < WHEAT.z1; z += 3.4) { const px = x + (rnd() - 0.5), pz = z + (rnd() - 0.5); prop('wheat', 3, px, pz, { scale: between(0.9, 1.15), sway: 0.9, edge: 0.03 }); }
+  mark((WHEAT.x0 + WHEAT.x1) / 2, (WHEAT.z0 + WHEAT.z1) / 2, 10);
+  for (const [x, z, yaw] of [[CARROTS.x0 + 5, CARROTS.z0 - 2.6, 0.05], [CARROTS.x0 + 10.4, CARROTS.z0 - 2.9, -0.05], [CARROTS.x1 - 2.5, CARROTS.z0 - 2.7, 0.03]]) prop('fence', 2, x, z, { yaw });
+  // ---- the lake: reeds round the shore, willows behind them, a boat at the end of the jetty, ducks on the water
+  for (let i = 0; i < 46; i++) {
+    const a = i / 46 * 6.283 + rnd() * 0.08, k = 1.08 + rnd() * 0.06, x = LAKE.x + Math.cos(a) * LAKE.rx * k, z = LAKE.z + Math.sin(a) * LAKE.rz * k;
+    if (Math.hypot(x - DOCK.x0, z - DOCK.z) < 5 || x > WALK.x1 + 6 || !free(x, z, -1.2)) continue;
+    prop('reeds', 3, x, z, { sway: 0.8, scale: between(0.85, 1.15), edge: 0.03 });
+  }
+  for (let i = 0; i < 12; i++) { const a = rnd() * 6.283, k = 1.4 + rnd() * 0.3, x = LAKE.x + Math.cos(a) * LAKE.rx * k, z = LAKE.z + Math.sin(a) * LAKE.rz * k; if (z > LAKE.z && Math.abs(x - LAKE.x) < 16) continue; if (free(x, z, 1)) { willow(x, z, between(0.9, 1.1)); mark(x, z, 3); } }
+  card('punt', 1, K.punt, DOCK.x1 + 1.6, DOCK.z + 1.8, { yaw: 0.25 });
+  mark((DOCK.x0 + DOCK.x1) / 2, DOCK.z, 5);
+  for (let i = 0; i < 6; i++) { const [pts, paint] = duckPiece(); const s = ducks.length ? ducks[0].s : { pts, mat: H.printed(pts, paint) }; for (const m of s.mat) m.userData.shared = true;
+    const a = i / 6 * 6.283, d = 0.35 + 0.35 * (i % 3) / 2, h = popup(s.pts, null, { materials: s.mat, x: LAKE.x + Math.cos(a) * LAKE.rx * d, z: LAKE.z + Math.sin(a) * LAKE.rz * d, yaw: 0, scale: 0.9 });
+    ducks.push({ h, s, a, d, sp: (0.05 + rnd() * 0.05) * (i % 2 ? 1 : -1), bob: rnd() * 6, face: 1, flipS: 1, y0: h.group.position.y }); }
+  // ---- the mushroom wood: giant toadstools in clusters, dark trees, pines, fallen logs
+  rnd = P2.rng(611);
+  for (const [cx, cz, n] of [[-4, -82, 3], [18, -90, 4], [-24, -92, 3], [-2, -126, 4], [22, -110, 3], [-26, -140, 3], [8, -146, 3], [-50, -96, 3], [-52, -126, 3], [26, -138, 2]]) scatter(cx, cz, 6, 5, n, (x, z) => { shroom(x, z, between(0.75, 1.15)); mark(x, z, 2.6); });
+  for (const [cx, cz, n] of [[-36, -78, 2], [24, -78, 2], [-30, -112, 2], [12, -100, 2], [-6, -140, 2], [-56, -110, 2]]) scatter(cx, cz, 6, 5, n, (x, z) => { (rnd() < 0.5 ? (a, b, c) => fruitTree('dark', a, b, { fruit: false, scale: c }) : pine)(x, z, between(0.9, 1.1)); mark(x, z, 3.2); });
+  // ---- the snow plateau: snowy pines, snow-capped boulders, drifts, a snowman by the frozen pond
+  rnd = P2.rng(613);
+  for (const [cx, cz, n] of [[-80, -76, 3], [-120, -72, 3], [-138, -96, 4], [-86, -110, 3], [-122, -132, 4], [-78, -144, 3], [-108, -150, 3], [-140, -140, 2], [-72, -126, 2]]) scatter(cx, cz, 7, 5, n, (x, z) => { snowPine(x, z, between(0.85, 1.12)); mark(x, z, 3); });
+  for (const [x, z] of [[-92, -96], [-128, -86], [-110, -136], [-78, -100], [-136, -120]]) if (free(x, z, 1)) { for (let k = 0; k < 3; k++) snowRock(x + (k - 1) * 1.9, z + (k % 2) * 0.8, between(0.8, 1.15)); mark(x, z, 3.6); }
+  card('snowman', 1, K.snowman, ICE.x + ICE.rx + 3, ICE.z + 3, { yaw: -0.15, solid: 0.6 }); mark(ICE.x + ICE.rx + 3, ICE.z + 3, 2);
+  // ---- the marsh: reeds round every pond, dead snags, hummocks
+  rnd = P2.rng(617);
+  for (const [cx, cz, rx, rz] of PONDS) for (let i = 0, n = Math.round((rx + rz) * 2.2); i < n; i++) {
+    const a = i / n * 6.283 + rnd() * 0.2, k = 1.12 + rnd() * 0.12, x = cx + Math.cos(a) * rx * k, z = cz + Math.sin(a) * rz * k;
+    if (rnd() < 0.35 || !free(x, z, -1.4)) continue; prop('reeds', 3, x, z, { sway: 0.8, scale: between(0.8, 1.05), edge: 0.03 });
+  }
+  for (const [cx, cz, n] of [[-96, 4, 2], [-126, -12, 3], [-142, -48, 2], [-100, -46, 2], [-76, -18, 2], [-140, 4, 2], [-114, -56, 2]]) scatter(cx, cz, 6, 4, n, (x, z) => { snag(x, z, between(0.9, 1.15)); mark(x, z, 2.4); });
+  // ---- the far country's beasts: after every older one, so an older save keeps its order
+  for (const [[x, z], kinds] of [...WOOD_DENS, ...SNOW_DENS, ...MARSH_DENS]) kinds.forEach((k, i) => beast(k, x + i * 2.6 - (kinds.length - 1) * 1.3, z + i * 0.8));
+  // ---- the farm's folk: the farmer, rabbits round the carrot field, hens in their yard
+  farmer = placeNpc('farmer', farmerPiece, FARMER_AT[0], FARMER_AT[1], 1.1);
+  for (const [x, z] of [[80, -33], [96, -34], [106, -25], [107, -12], [86, -8], [100, -6], [72, -24]]) critter('rabbit', x, z);
+  for (let i = 0; i < 5; i++) critter('hen', HENYARD.x - 3.5 + i * 1.8, HENYARD.z - 1 + (i % 2) * 1.6);
+}
+const WOOD_DENS = [[[2, -96], ['tusker', 'tusker']], [[-24, -124], ['tusker']], [[14, -136], ['tusker', 'tusker']]];
+const SNOW_DENS = [[[-88, -86], ['snowwolf', 'snowwolf']], [[-130, -104], ['snowwolf']], [[-98, -138], ['snowwolf', 'snowwolf']]];
+const MARSH_DENS = [[[-108, -8], ['silverfox', 'silverfox']], [[-132, -30], ['silverfox']], [[-86, -40], ['silverfox']]];
+// the farm's friendly folk: rabbits that hop and come close to a carrot, hens that peck and lay when fed
+const CRITTER = { rabbit: { piece: () => rabbitPiece(), scale: 1.0, speed: 3.2 }, hen: { piece: () => henPiece(), scale: 0.95, speed: 1.6 } };
+const critterMat = {};
+function critter(kind, x, z) {
+  const B = CRITTER[kind];
+  if (!critterMat[kind]) { const [pts, paint] = B.piece(); critterMat[kind] = { pts, mat: H.printed(pts, paint) }; for (const m of critterMat[kind].mat) m.userData.shared = true; }
+  const { pts, mat } = critterMat[kind];
+  const h = popup(pts, null, { materials: mat, x, z, scale: B.scale, yaw: 0 });
+  h.group.children[0].children[0].name = kind;
+  critters.push({ kind, B, h, home: [x, z], fed: false, follow: 0, eat: 0, face: 1, flipS: 1, hop: 0, tilt: 0, wander: null, pause: rnd() * 2, y0: h.group.position.y, peck: rnd() * 3 });
+}
+// a mallard on the lake: a green head, a brown breast, a grey body
+const duckPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#9a9a92'); D.poly(g, [[-0.9, 0.1], [0.5, 0.1], [0.7, 0.35], [0.2, 0.6], [-0.6, 0.6], [-1.0, 0.45]]);
+  g.fillStyle = ink('#7a4a32'); D.ell(g, 0.42, 0.42, 0.26, 0.22);
+  g.fillStyle = ink('#2f6a4a'); D.ell(g, 0.56, 0.78, 0.2, 0.2);
+  g.fillStyle = ink('#e3b23a'); D.poly(g, [[0.7, 0.8], [0.98, 0.74], [0.72, 0.7]]);
+  g.fillStyle = ink('#f3ece0', 'print'); D.rect(g, 0.38, 0.6, 0.3, 0.05, 0.02);
+  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.6, 0.82, 0.03, 0.03);
+  g.fillStyle = ink('#4a6aa0', 'print'); D.rect(g, -0.4, 0.38, 0.4, 0.08, 0.03);
+}, { w: 2.2, h: 1.2, name: 'duck' });
+K.snowman = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#f6f6f2'); D.ell(g, 0, 0.6, 0.7, 0.6); D.ell(g, 0, 1.55, 0.5, 0.45); D.ell(g, 0, 2.3, 0.36, 0.34);
+  g.fillStyle = ink('#3b2a22'); D.rect(g, -0.3, 2.55, 0.6, 0.12, 0.04); D.rect(g, -0.2, 2.62, 0.4, 0.42, 0.04);
+  g.fillStyle = ink('#c84a3a'); D.rect(g, -0.42, 1.88, 0.84, 0.16, 0.06); D.rect(g, 0.18, 1.5, 0.16, 0.42, 0.05);
+  g.fillStyle = ink('#6b4329'); D.poly(g, [[0.4, 1.6], [1.2, 2.0], [1.16, 2.06], [0.38, 1.7]]); D.poly(g, [[-0.4, 1.6], [-1.2, 2.0], [-1.16, 2.06], [-0.38, 1.7]]);
+  g.fillStyle = ink('#e3762a', 'print'); D.poly(g, [[0.04, 2.28], [0.4, 2.22], [0.04, 2.2]]);
+  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, -0.12, 2.38, 0.04, 0.04); D.ell(g, 0.12, 2.38, 0.04, 0.04); for (const y of [1.3, 1.5, 0.8]) D.ell(g, 0, y, 0.05, 0.05);
+}, { w: 2.6, h: 3.2, name: 'snowman' });
 
 // ---- 11. the world: the hut and its yard, groves, dens, then the fill ---------------------------------------------
 function buildWorld() {
@@ -1020,7 +1382,7 @@ function buildWorld() {
     const [x0, z0] = STREAM.pts[i], [x1, z1] = STREAM.pts[i + 1], n = Math.hypot(x1 - x0, z1 - z0) || 1, side = rnd() < 0.5 ? -1 : 1;
     const x = x0 - (z1 - z0) / n * 3.0 * side, z = z0 + (x1 - x0) / n * 3.0 * side;
     if (Math.hypot(x - BRIDGE.x, z - BRIDGE.z) < 6.5 || x < WALK.x0 - 20 || z < WALK.z0 - 24 || z > WALK.z1 + 16 || keepOut.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r)) continue;
-    card('reeds', 3, K.reeds, x, z, { sway: 0.8, scale: between(0.85, 1.1), edge: 0.03 });
+    later(x, z, () => card('reeds', 3, K.reeds, x, z, { sway: 0.8, scale: between(0.85, 1.1), edge: 0.03 }));
   }
   // the fisher's hut on the far bank: a smaller box fold, his punt pulled up on the bank, a rack of drying fish
   { const mill = boxFold({ w: 4.6, d: 3.6, wallH: 3.0, roofH: 2.3, paper: H.paper, seed: 83, paints: { front: paintHutFront, gable: paintHutGable, roof: paintThatch }, print: H.cardOpts(MILL.x, MILL.z) });
@@ -1063,6 +1425,7 @@ function buildWorld() {
   beast('bear', BEAR_AT[0], BEAR_AT[1]); beasts[beasts.length - 1].dormant = true;
   placeGranny(NPC_AT[0], NPC_AT[1]);
   fisher = placeNpc('fisher', fisherPiece, FISHER_AT[0], FISHER_AT[1], 1.1);
+  buildFarCountry();
 
   // the fill: a slow noise decides wild trees (high), groups (middle) and clearings (low), only where the walking
   // camera can show it. Every cell draws from its own seed, so the same pieces stand at the same places.
@@ -1071,46 +1434,86 @@ function buildWorld() {
   const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
   const lush = (x, z) => 0.5 + 0.26 * Math.sin(x * 0.11 + ph[0]) * Math.sin(z * 0.13 + ph[1]) + 0.18 * Math.sin(x * 0.19 + z * 0.14 + ph[2]);
   const placed = [], trees = [];
-  const DRESS = ['bush', 'bush', 'rock', 'tuft', 'tuft', 'flowers', 'flowers', 'mushrooms', 'stump', 'logs', 'berry'];
-  const kindsFor = (n) => { const out = []; for (let guard = 0; out.length < n && guard < 60; guard++) { const k = DRESS[Math.floor(rnd() * DRESS.length)]; if (!out.includes(k)) out.push(k); } return out; };
-  const ORDER = ['bush', 'berry', 'rock', 'logs', 'stump', 'flowers', 'tuft', 'mushrooms'];
+  // what grows where: each region its own dressing (groups of 3-5 different pieces) and its own tall trees
+  const DRESS = {
+    orchard: ['bush', 'bush', 'rock', 'tuft', 'tuft', 'flowers', 'flowers', 'mushrooms', 'stump', 'logs', 'berry'],
+    farm: ['tuft', 'tuft', 'flowers', 'flowers', 'haystack', 'wheat', 'bush', 'berry', 'logs'],
+    lake: ['bush', 'tuft', 'reeds', 'flowers', 'rock', 'berry', 'tuft'],
+    wood: ['mushrooms', 'mushrooms', 'stump', 'logs', 'bush', 'tuft', 'shroomS', 'shroomS'],
+    snow: ['snowrock', 'drift', 'drift', 'snowrock', 'stump'],
+    marsh: ['reeds', 'reeds', 'hummock', 'mushrooms', 'tuft', 'stump'],
+  };
+  DRESS.brook = DRESS.ridge = DRESS.orchard;
+  const SMALL = { orchard: ['tuft', 'flowers', 'tuft', 'mushrooms'], farm: ['tuft', 'flowers', 'wheat', 'flowers'], lake: ['tuft', 'reeds', 'flowers', 'tuft'], wood: ['mushrooms', 'tuft', 'mushrooms', 'stump'], snow: ['drift', null, null, 'drift'], marsh: ['reeds', 'hummock', 'tuft', 'tuft'] };
+  SMALL.brook = SMALL.ridge = SMALL.orchard;
+  const kindsFor = (n, R) => { const D0 = DRESS[R], out = []; for (let guard = 0; out.length < n && guard < 60; guard++) { const k = D0[Math.floor(rnd() * D0.length)]; if (!out.includes(k)) out.push(k); } return out; };
+  const ORDER = ['bush', 'berry', 'haystack', 'shroomS', 'rock', 'snowrock', 'drift', 'hummock', 'logs', 'stump', 'reeds', 'wheat', 'flowers', 'tuft', 'mushrooms'];
+  const piece = (k, px, pz, size) => {
+    if (k === 'bush' || k === 'berry') bush(px, pz, { berries: k === 'berry', scale: size * between(0.8, 1.0) });
+    else if (k === 'rock') rock(px, pz, size * between(0.75, 1));
+    else if (k === 'snowrock') snowRock(px, pz, size * between(0.75, 1));
+    else if (k === 'shroomS') shroom(px, pz, size * between(0.45, 0.65));
+    else {
+      const sway = ['tuft', 'flowers', 'reeds', 'wheat'].includes(k) ? 0.6 : 0, solid = ['logs', 'stump'].includes(k) ? 0.5 : k === 'haystack' ? 1.3 : k === 'hummock' || k === 'drift' ? 0.9 : 0;
+      later(px, pz, () => card(k, ['tuft', 'flowers', 'reeds', 'wheat', 'drift'].includes(k) ? 3 : 2, K[k], px, pz, { scale: size * between(0.85, 1.1), sway, solid, ...(k === 'reeds' || k === 'wheat' ? { edge: 0.03 } : {}) }));
+      if (k === 'flowers') flowerSpots.push([px, pz]);
+    }
+  };
   const group = (x, z, kinds, size = 1) => {
     kinds = kinds.slice().sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
     kinds.forEach((k, i) => {
       const a = i * 2.4 + rnd() * 0.8, r = i === 0 ? 0 : 1.4 + i * 0.5, px = x + Math.cos(a) * r * size, pz = z + Math.sin(a) * r * size * 0.7 + i * 0.35;
-      if (!free(px, pz, 0.2)) return;
-      if (k === 'bush' || k === 'berry') bush(px, pz, { berries: k === 'berry', scale: size * between(0.8, 1.0) });
-      else if (k === 'rock') rock(px, pz, size * between(0.75, 1));
-      else { card(k, k === 'tuft' || k === 'flowers' ? 4 : 2, K[k], px, pz, { scale: size * between(0.85, 1.1), sway: k === 'tuft' || k === 'flowers' ? 0.6 : 0, solid: k === 'logs' || k === 'stump' ? 0.5 : 0 }); if (k === 'flowers') flowerSpots.push([px, pz]); }
+      if (free(px, pz, 0.2)) piece(k, px, pz, size);
     });
   };
-  const fill = (see, cell, res) => {
-    for (let gz = -100; gz <= 24; gz += cell) for (let gx = -106; gx <= 60; gx += cell) {
+  // the tall trees of each region: the old orchard keeps its own rule (only behind and beside the old walk); the far
+  // country grows them in its open ground too, apart, never by a track
+  const tallTree = (R, x, z) => {
+    const s = between(0.9, 1.12);
+    if (R === 'snow') snowPine(x, z, s);
+    else if (R === 'wood') { const k = rnd(); if (k < 0.4) shroom(x, z, s); else if (k < 0.7) pine(x, z, s); else fruitTree('dark', x, z, { fruit: false, scale: s }); }
+    else if (R === 'lake') { if (rnd() < 0.6) willow(x, z, s); else poplar(x, z, s); }
+    else if (R === 'marsh') { const k = rnd(); if (k < 0.5) snag(x, z, s); else if (k < 0.75) poplar(x, z, s); else fruitTree('wild', x, z, { fruit: false, scale: s }); }
+    else if (R === 'farm') { if (rnd() < 0.5) poplar(x, z, s); else fruitTree('wild', x, z, { fruit: false, scale: s }); }
+    else if (z < -40) pine(x, z, s); else if (rnd() < 0.45) poplar(x, z, s); else fruitTree('wild', x, z, { fruit: false, scale: s });
+  };
+  const SEE = { x0: WALK.x0 - 44, x1: WALK.x1 + 40, z0: WALK.z0 - 36, z1: WALK.z1 + 22 };
+  const near = new Map(), cellOf = (x, z) => Math.floor(x / 8) * 4096 + Math.floor(z / 8);
+  const crowded = (x, z, d) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const [px, pz] of near.get(cellOf(x + i * 8, z + j * 8)) || []) if (Math.hypot(x - px, z - pz) < d) return true; return false; };
+  const put = (x, z) => { const k = cellOf(x, z); if (!near.has(k)) near.set(k, []); near.get(k).push([x, z]); placed.push([x, z]); };
+  const fill = (cell) => {
+    for (let gz = SEE.z0; gz <= SEE.z1; gz += cell) for (let gx = SEE.x0; gx <= SEE.x1; gx += cell) {
       rnd = P2.rng(cellSeed(gx, gz, 19));
-      const x = gx + (rnd() - 0.5) * cell * 0.8, z = gz + (rnd() - 0.5) * cell * 0.8, l = lush(x, z);
-      if (!see(x, z) || l < 0.3 || placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < cell * 0.95)) continue;
-      placed.push([x, z]);
-      // the low chase camera looks between the trunks: tall wild trees stand only behind and beside the walk, never
-      // between the lens and the paths (the fruit groves are the play and stay)
-      const behind = z < WALK.z0 - 2 || x < WALK.x0 - 5 || x > WALK.x1 + 5;
-      if (l > 0.56 && behind && free(x, z, 1.4) && trees.every(([tx, tz]) => Math.hypot(x - tx, z - tz) > 5)) {
-        trees.push([x, z]);
-        if (z < -40 && x > WALK.x0 - 4) pine(x, z, between(0.9, 1.15)); else if (rnd() < 0.45) poplar(x, z, between(0.9, 1.1)); else fruitTree('wild', x, z, { fruit: false, scale: between(0.9, 1.1) });
-      } else if (free(x, z, 0.8)) group(x, z, kindsFor(3 + Math.floor(rnd() * 3)), 1.05);
+      const x = gx + (rnd() - 0.5) * cell * 0.8, z = gz + (rnd() - 0.5) * cell * 0.8, l = lush(x, z), R = REGION(x, z);
+      if (l < 0.3 || crowded(x, z, cell * 0.95)) continue;
+      put(x, z);
+      const outside = x < WALK.x0 - 3 || x > WALK.x1 + 3 || z < WALK.z0 - 2;
+      const inOld = x > OLD_WALK.x0 - 5 && x < OLD_WALK.x1 + 5 && z > OLD_WALK.z0 - 2;
+      const tall = z < WALK.z1 - 3 && (outside || (inOld ? false : R !== 'orchard' && R !== 'brook' && R !== 'ridge' && l > 0.58 && rnd() < 0.6));
+      if (l > 0.56 && tall && free(x, z, 1.4) && trees.every(([tx, tz]) => Math.hypot(x - tx, z - tz) > (outside ? 5 : 7))) { trees.push([x, z]); tallTree(R, x, z); }
+      else if (free(x, z, 0.8)) group(x, z, kindsFor(3 + Math.floor(rnd() * 3), R), 1.05);
     }
   };
-  fill((x, z) => H.inFrame(x, z, 0.12, 3) || H.inReach(x, z, 0.02, 3), 4.2);
-  // small fillers between the groups: tufts and flowers, never in the clearings
-  for (let gz = -96; gz <= 18; gz += 3.4) for (let gx = -100; gx <= 52; gx += 3.4) {
+  fill(4.2);
+  // small fillers between the groups: tufts and flowers (the snow: drifts), never in the clearings
+  for (let gz = SEE.z0 + 4; gz <= WALK.z1 + 9; gz += 3.4) for (let gx = SEE.x0 + 6; gx <= SEE.x1 - 8; gx += 3.4) {
     rnd = P2.rng(cellSeed(gx, gz, 69));
-    const x = gx + (rnd() - 0.5) * 2.4, z = gz + (rnd() - 0.5) * 2.4;
-    if (!H.inReach(x, z, 0.02, 1) || lush(x, z) < 0.33 || !free(x, z, 0.3) || placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < 2.4)) continue;
-    placed.push([x, z]);
-    const k = ['tuft', 'flowers', 'tuft', 'mushrooms'][Math.floor(rnd() * 4)];
-    card(k, k === 'mushrooms' ? 2 : 4, K[k], x, z, { scale: 0.6 + rnd() * 0.25, sway: k === 'mushrooms' ? 0 : 0.6 });
+    const x = gx + (rnd() - 0.5) * 2.4, z = gz + (rnd() - 0.5) * 2.4, R = REGION(x, z);
+    if (lush(x, z) < 0.33 || !free(x, z, 0.3) || crowded(x, z, 2.4)) continue;
+    const k = SMALL[R][Math.floor(rnd() * 4)]; if (!k) continue;
+    put(x, z);
+    later(x, z, () => card(k, k === 'mushrooms' || k === 'hummock' ? 2 : 3, K[k], x, z, { scale: 0.6 + rnd() * 0.25, sway: k === 'mushrooms' || k === 'drift' || k === 'hummock' ? 0 : 0.6, ...(k === 'reeds' || k === 'wheat' ? { edge: 0.03 } : {}) }));
     if (k === 'flowers') flowerSpots.push([x, z]);
   }
 }
+
+// the build: everything above is declared; the test card, or the world
+if (flags.TEST) {
+  placeHero(2, -4);
+  fruitTree('apricot', -3, -8); bush(6.5, -6, { berries: true }); rock(-1, -2.5);
+  beast('boar', 7.5, -1.5); beast('wolf', -4.5, -1.5);
+  card('flowers', 3, K.flowers, 2.5, -9.5);
+} else { lazy = true; buildWorld(); stream(true); }
 
 // ---- 12. a living world: butterflies at the wildflowers, bees at the skeps, a flock, leaves, cloud shadows ----------
 const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: H.heroHeight, seed: 23, wind: [0.9, 0.42] });
@@ -1130,8 +1533,9 @@ H.onRestart(() => life.reset(H.target));
 // A chain of errands gives the wandering a point: meet the keeper, pick fruit for her jam, drive off the boars, beat the
 // wolf pack, then its chief wakes at the north-west end of the track. Each errand pays: a heart more, a harder staff.
 const NEED = { plum: 3, apricot: 3, pear: 2 }, NEED_APPLE = 4;
-const NAME = { plum: '자두', apricot: '살구', pear: '배', apple: '돌사과', berry: '산딸기' };
-const G = { hp: 5, maxHp: 5, bonusHp: 0, power: 1, boots: false, region: 'orchard', regionT: 0, bag: { plum: 0, apricot: 0, pear: 0, apple: 0, berry: 0 }, picked: 0, taken: 0, invuln: 0, atk: -1, atkHit: false,
+const NAME = { plum: '자두', apricot: '살구', pear: '배', apple: '돌사과', berry: '산딸기', carrot: '당근', grain: '모이', egg: '달걀' };
+const FARM_ITEMS = ['carrot', 'grain', 'egg'], ITEM_COLOR = { carrot: '#e3762a', grain: '#e3c068', egg: '#f6ead2' };
+const G = { hp: 5, maxHp: 5, bonusHp: 0, power: 1, boots: false, region: 'orchard', regionT: 0, bag: { plum: 0, apricot: 0, pear: 0, apple: 0, berry: 0, carrot: 0, grain: 0, egg: 0 }, farm: 'meet', picked: 0, taken: 0, invuln: 0, atk: -1, atkHit: false,
   dead: false, deadT: 0, won: false, armed: false, flights: [], flinch: 0, t: 0, playT: 0, quest: 'meet', talk: null,
   mode: 'title', started: false, name: '채집꾼' };
 // settings: sound, the camera's height and distance, the lens, difficulty (kept between visits when storage allows)
@@ -1153,7 +1557,8 @@ const sound = (size, up) => H.recordFlap({ size, up });
 const AU = createAudio(H);
 addEventListener('keydown', () => AU.boot()); addEventListener('pointerdown', () => AU.boot());
 const BEAST_VOICE = { boar: ['boar_alert', 'boar_hurt', 1], wolf: ['wolf_alert', 'wolf_hurt', 1], chief: ['wolf_alert', 'wolf_hurt', 0.72],
-  fox: ['fox_alert', 'fox_hurt', 1], badger: ['badger_alert', 'badger_hurt', 1], bear: ['bear_roar', 'bear_hurt', 1] };
+  fox: ['fox_alert', 'fox_hurt', 1], badger: ['badger_alert', 'badger_hurt', 1], bear: ['bear_roar', 'bear_hurt', 1],
+  snowwolf: ['wolf_alert', 'wolf_hurt', 0.86], tusker: ['boar_alert', 'boar_hurt', 0.8], silverfox: ['fox_alert', 'fox_hurt', 1.1] };
 function sfxAt(name, q, { vol = 1, rate = 1 } = {}) {
   const p = hero(), d = Math.hypot(q.x - p.x, q.z - p.z);
   AU.sfx(name, { vol: vol * Math.max(0.12, 1 - d / 28), rate, pan: Math.max(-0.7, Math.min(0.7, (q.x - p.x) / 14)) });
@@ -1197,6 +1602,9 @@ document.documentElement.style.setProperty('--torn2', tornClip(28, 2.2, 12));
 document.documentElement.style.setProperty('--torn3', tornClip(30, 3, 13));
 const heartSVG = `<svg viewBox="0 0 22 20"><path d="M11 18.6C5.2 14.3 1.6 10.9 1.6 6.7 1.6 3.8 3.8 1.6 6.5 1.6c1.9 0 3.5 1 4.5 2.6 1-1.6 2.6-2.6 4.5-2.6 2.7 0 4.9 2.2 4.9 5.1 0 4.2-3.6 7.6-9.4 11.9z" fill="#b8433a" stroke="#4a2414" stroke-width="1.1"/><path d="M6.6 4.2c-1.6 0-2.8 1.2-2.8 2.9 0 .6.1 1.1.4 1.6" fill="none" stroke="#f3cfa8" stroke-width="1.3" stroke-linecap="round" opacity=".85"/><path d="M12.6 9.6c.9 2.1-.1 4.4-1.6 6" fill="none" stroke="#7a221c" stroke-width="1" opacity=".5"/></svg>`;
 const fruitIcon = (kind) => {
+  if (kind === 'carrot') return `<svg viewBox="0 0 22 22" width="22" height="22"><path d="M10.4 6.2 8 2.6M11.6 6 12.4 1.8M12.4 6.4 15.6 3.2" stroke="#58743a" stroke-width="1.6" stroke-linecap="round"/><path d="M7.6 7.4c1.8-1.6 5-1.6 6.8 0 .6.6-3 12.6-3.4 12.8-.4-.2-4-12.2-3.4-12.8z" fill="#e3762a" stroke="#4a2414" stroke-width="1.1"/><path d="M9.4 10.6h2M10 13.6h1.6" stroke="#b9531a" stroke-width=".9" stroke-linecap="round"/></svg>`;
+  if (kind === 'grain') return `<svg viewBox="0 0 22 22" width="22" height="22"><path d="M5.6 9.4c0-1.6 1.4-2.4 5.4-2.4s5.4.8 5.4 2.4l-.8 9.6c-.2 1-2 1.4-4.6 1.4s-4.4-.4-4.6-1.4z" fill="#c9b48a" stroke="#4a2414" stroke-width="1.1"/><ellipse cx="11" cy="8" rx="4.6" ry="1.6" fill="#e3c068" stroke="#4a2414" stroke-width=".9"/><path d="M8.2 6.2 7 3.4M11 6 11 2.6M13.8 6.2 15 3.4" stroke="#b8923e" stroke-width="1.3" stroke-linecap="round"/></svg>`;
+  if (kind === 'egg') return `<svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 3.2c3.4 0 6 5.4 6 9.4 0 3.6-2.6 6-6 6s-6-2.4-6-6c0-4 2.6-9.4 6-9.4z" fill="#f6ead2" stroke="#4a2414" stroke-width="1.1"/><path d="M8.2 8.6c.6-1.6 1.4-2.6 2.4-3" fill="none" stroke="#fffaf0" stroke-width="1.5" stroke-linecap="round"/></svg>`;
   const f = FRUIT[kind], body = kind === 'berry'
     ? [[8, 14], [14, 14], [11, 9.6], [7.4, 9.4], [14.6, 9.4]].map(([x, y]) => `<circle cx="${x}" cy="${y + 1.4}" r="3.6" fill="${f.body}" stroke="#4a2414" stroke-width=".9"/>`).join('')
     : kind === 'pear' ? `<path d="M11 6.4c2.2 0 3.2 2 3.2 3.8 0 1.4 3.6 2.8 3.6 6.4 0 3.2-3 4.6-6.8 4.6s-6.8-1.4-6.8-4.6c0-3.6 3.6-5 3.6-6.4 0-1.8 1-3.8 3.2-3.8z" fill="${f.body}" stroke="#4a2414" stroke-width="1.1"/>`
@@ -1207,7 +1615,8 @@ const arrowSVG = `<svg id="arrow" viewBox="0 0 24 24" width="26" height="26"><pa
 const ledger = document.createElement('div'); ledger.className = 'ledger';
 ledger.innerHTML = `<div class="title">들판 일지<span class="region" id="region"></span></div><div class="hearts" id="hearts"></div><div class="rule"></div>
   <div class="bag">${Object.keys(NAME).map((k) => `<span class="item" title="${NAME[k]}">${fruitIcon(k)}<b id="n-${k}">0</b></span>`).join('')}</div><div class="rule"></div>
-  <div class="quest"><div class="qhead">${arrowSVG}<span>할 일</span><span class="qstaff" id="qstaff"></span></div><div class="qtitle" id="qtitle"></div><div class="qprog" id="qprog"></div></div>`;
+  <div class="quest"><div class="qhead">${arrowSVG}<span>할 일</span><span class="qstaff" id="qstaff"></span></div><div class="qtitle" id="qtitle"></div><div class="qprog" id="qprog"></div>
+  <div class="side" id="side"><span class="stag">농장</span><span class="stitle" id="stitle"></span><span class="sprog" id="sprog"></span></div></div>`;
 const sheet = document.createElement('div'); sheet.className = 'sheet';
 const talkEl = document.createElement('div'); talkEl.className = 'talk';
 const noteEl = document.createElement('div'); noteEl.className = 'note';
@@ -1222,6 +1631,8 @@ function ui(bump = null) {
   const q = QUEST[G.quest]; $('qtitle').textContent = q.title; $('qprog').textContent = q.prog();
   $('qstaff').textContent = [G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화'].filter(Boolean).join(' · ');
   $('region').textContent = REGION_NAME[G.region] || '';
+  { const fq = FQUEST[G.farm], el = $('side'); el.style.display = G.farm === 'done' || !G.seen?.farm ? 'none' : ''; $('stitle').textContent = fq.title; $('sprog').textContent = fq.prog(); }
+  for (const k of FARM_ITEMS) $('n-' + k).parentElement.style.display = G.farm === 'meet' && !G.bag[k] ? 'none' : '';
   if (bump) { const el = $(bump)?.closest('.item, .quest, .hearts'); if (el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
 }
 function showSheet(html) { sheet.innerHTML = `<div class="neat">${html}</div>`; sheet.classList.add('on'); }
@@ -1259,7 +1670,7 @@ function summonBear() {
 
 // the keeper's lines: Space turns the page; what she says depends on the errand
 const SAY = {
-  meet: () => ({ lines: [`어서 오렴, ${NM()}.`, '올여름엔 짐승들이 산에서 내려와 과수원을 온통 헤집어 놓았단다.', '우선 잼을 쑬 열매가 필요해. <b>자두 3개, 살구 3개, 배 2개</b>를 따다 주겠니?', '나무 곁에서 스페이스를 누르면 열매를 딸 수 있어. 덤불의 <b>산딸기</b>는 네 몫이란다. 다치면 E 키로 먹으렴.'], then: () => setQuest('fruit') }),
+  meet: () => ({ lines: [`어서 오렴, ${NM()}.`, '올여름엔 짐승들이 산에서 내려와 과수원을 온통 헤집어 놓았단다.', '우선 잼을 쑬 열매가 필요해. <b>자두 3개, 살구 3개, 배 2개</b>를 따다 주겠니?', '나무 곁에서 스페이스를 누르면 열매를 딸 수 있어. 덤불의 <b>산딸기</b>는 네 몫이란다. 다치면 E 키로 먹으렴.', '아, 갈림길에서 <b>동쪽 길</b> 끝엔 당근밭 농부가 산단다. 짬이 나면 들러 보렴.'], then: () => setQuest('fruit') }),
   fruit: () => haveFruit()
     ? { lines: ['오, 잘 익은 것만 골라 왔구나!', '자, 갓 쑨 잼을 한 숟갈 먹으렴. 마음이 하나 더 단단해질 거야. <small>최대 마음 +1</small>', '이제 멧돼지들 차례야. 덤불을 파헤치는 <b>멧돼지 4마리</b>를 쫓아내 주렴.'],
       then: () => { for (const [k, n] of Object.entries(NEED)) G.bag[k] -= n; G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); setQuest('boar'); } }
@@ -1281,6 +1692,7 @@ const SAY = {
     ? { lines: ['세상에, 능선의 돌사과로구나! 이 향을 얼마 만에 맡아 보는지.', '오늘 밤엔 사과 파이를 굽자꾸나. 어부 영감도 불러야지.', `과수원도, 개울도, 능선도 네가 다 지켜 냈구나. 정말 고맙다, ${NM()}.`],
       then: () => { G.bag.apple -= NEED_APPLE; win(); } }
     : { lines: [`돌사과는 능선 사과나무에 달려 있단다. ${QUEST.apple.prog()}`] }),
+  done: () => ({ lines: [G.farm === 'done' ? '당근밭 일까지 거들었다며? 온 동네가 네 얘기뿐이란다.' : '실컷 둘러보고 오렴. 동쪽 당근밭 농부도 일손이 모자란다더구나.'] }),
 };
 // the fisher's lines: the brook's errands are his; on the orchard's errands he only chats
 const SAY_FISHER = {
@@ -1295,17 +1707,177 @@ const SAY_FISHER = {
   apple: () => ({ lines: ['돌사과라… 할멈이 좋아하던 게지. 얼른 가져다드리게.'] }),
 };
 const FISHER_IDLE = () => ({ lines: ['허허, 물고기가 통 안 무는구먼.', '할멈 과수원 일부터 도와드리게. 나중에 내 얘기도 좀 들어 주고.'] });
+// ---- the farm's errands (a second, gentler line beside the keeper's): pull carrots and feed the rabbits, feed the
+// hens and bring their eggs, then drive the wood's tuskers off the field. The farmer pays in hearts.
+const NEED_RABBITS = 4, NEED_EGGS = 3;
+const farmerSpot = () => farmer && { x: farmer.x, z: farmer.z };
+const rabbits = () => critters.filter((c) => c.kind === 'rabbit'), hens = () => critters.filter((c) => c.kind === 'hen');
+const fedRabbits = () => rabbits().filter((c) => c.fed).length;
+const nearOf = (list) => nearAt(list.map((c) => ({ x: c.h.group.position.x, z: c.h.group.position.z })));
+const FQUEST = {
+  meet: { title: '당근밭 농부 아저씨 만나기', prog: () => '오두막 앞 갈림길에서 동쪽 길로', to: farmerSpot },
+  rabbit: { title: '토끼에게 당근 먹이기', prog: () => `배부른 토끼 ${Math.min(fedRabbits(), NEED_RABBITS)}/${NEED_RABBITS} · 당근 ${G.bag.carrot}`,
+    to: () => (fedRabbits() >= NEED_RABBITS ? farmerSpot() : G.bag.carrot > 0 ? nearOf(rabbits().filter((c) => !c.fed)) : nearAt(sprouts.filter((s) => !s.pulled))) },
+  hen: { title: '닭에게 모이 주고 달걀 모으기', prog: () => `달걀 ${Math.min(G.bag.egg, NEED_EGGS)}/${NEED_EGGS} · 모이 ${G.bag.grain}`,
+    to: () => (G.bag.egg >= NEED_EGGS || (!G.bag.grain && !eggs.length) ? farmerSpot() : eggs.length ? nearAt(eggs) : nearOf(hens())) },
+  tusker: { title: '숲의 엄니멧돼지 쫓아내기', prog: () => `북쪽 버섯 숲 · 엄니멧돼지 ${beaten('tusker')}/${of('tusker').length}`, to: huntTo('tusker') },
+  tuskerBack: { title: '농부 아저씨에게 알리기', prog: () => '엄니멧돼지들이 숲으로 돌아갔다', to: farmerSpot },
+  done: { title: '', prog: () => '', to: () => null },
+};
+function setFarm(id, announce = true) {
+  G.farm = id; ui('stitle'); save.soon();
+  if (announce && id !== 'done') { note(`<small>농장 부탁</small>${FQUEST[id].title}`); AU.jingle('quest'); }
+}
+function checkFarm() {
+  if (G.farm === 'rabbit' && fedRabbits() >= NEED_RABBITS && !G.toldRabbit) { G.toldRabbit = true; AU.jingle('quest'); note('<small>토끼들이 배불러 졸고 있다</small>농부 아저씨에게 알리자'); }
+  else if (G.farm === 'hen' && G.bag.egg >= NEED_EGGS && !G.toldEgg) { G.toldEgg = true; AU.jingle('quest'); note('<small>달걀을 다 모았다</small>농부 아저씨에게 가져가자'); }
+  else if (G.farm === 'tusker' && beaten('tusker') >= of('tusker').length) { G.farm = 'tuskerBack'; ui('stitle'); AU.jingle('quest'); note('<small>엄니멧돼지들이 숲속으로 달아났다</small>농부 아저씨에게 알리자'); save.soon(); }
+}
+const SAY_FARM = {
+  meet: () => ({ lines: [`오, 손님인가! 난 이 당근밭을 일구는 농부라네. 반갑네, ${NM()}.`, '요 녀석들 좀 보게. 밭 둘레의 <b>토끼</b>들이 배가 고파 밭을 기웃거린다네.',
+    '밭에서 <b>당근</b>을 뽑아다 토끼 <b>4마리</b>에게 먹여 주겠나? 당근 싹 옆에서 스페이스를 누르면 쑥 뽑힌다네.', '당근을 들고 있으면 토끼들이 슬금슬금 다가올 게야. 곁에서 스페이스로 건네주게.'],
+    then: () => setFarm('rabbit') }),
+  rabbit: () => (fedRabbits() >= NEED_RABBITS
+    ? { lines: ['허허, 토끼들 배가 빵빵하구먼! 이제 밭을 덜 파헤치겠어.', `이번엔 닭장 일일세. 이 <b>모이 6줌</b>을 받게. 닭에게 모이를 주면 기분이 좋아서 <b>달걀</b>을 낳는다네.`, `달걀 <b>${NEED_EGGS}개</b>를 모아다 주게. 닭장 문은 앞쪽 가운데에 있네.`],
+      then: () => { G.bag.grain += 6; ui('n-grain'); setFarm('hen'); } }
+    : { lines: [`아직 배고픈 토끼가 있구먼. ${FQUEST.rabbit.prog()}`, '당근이 모자라면 밭에서 더 뽑게. 뽑힌 자리엔 금세 새 싹이 올라온다네.'] }),
+  hen: () => (G.bag.egg >= NEED_EGGS
+    ? { lines: ['오오, 따끈한 달걀이로군! 고맙네.', '자, 갓 삶은 달걀 하나 먹고 기운 내게. 마음이 하나 더 튼튼해질 걸세. <small>최대 마음 +1 · 달걀은 E로 먹으면 마음 2개</small>',
+      '그런데 큰일이야. 밤마다 북쪽 <b>버섯 숲</b>에서 <b>엄니멧돼지</b>들이 내려와 밭을 헤집는다네.', '덩치가 크고 엄니가 날카로우니 조심하게. 숲에 사는 엄니멧돼지들을 모두 쫓아 주겠나? 오두막 옛길로 능선을 넘어 북쪽 끝이라네.'],
+      then: () => { G.bag.egg -= NEED_EGGS; G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); ui('n-egg'); setFarm('tusker'); } }
+    : { lines: [`${FQUEST.hen.prog()}. 닭 곁에서 스페이스로 모이를 주면, 잠시 뒤 그 자리에 달걀이 놓인다네.`, ...(G.bag.grain ? [] : ['모이가 떨어졌나? 여기 더 있네. <small>모이 +4</small>'])],
+      then: () => { if (!G.bag.grain) { G.bag.grain += 4; ui('n-grain'); } } }),
+  tusker: () => ({ lines: [`엄니멧돼지가 아직 ${of('tusker').length - beaten('tusker')}마리 남았다지. 북쪽 버섯 숲 깊은 곳에 산다네.`, '돌진하기 전에 고개를 숙이니, 그때 옆으로 비키게.'] }),
+  tuskerBack: () => ({ lines: ['정말 해냈구먼! 이제 밭이 무사하겠어.', `이건 우리 밭에서 제일 크게 자란 <b>황금 당근</b>일세. 먹으면 힘이 펄펄 날 게야. <small>최대 마음 +1</small>`, `언제든 놀러 오게, ${NM()}. 토끼들도 자네를 기억할 걸세.`],
+    then: () => { G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); setFarm('done', false); AU.jingle('win'); note('<small>농장 부탁을 모두 들어주었다</small>황금 당근을 받았다!', 4); } }),
+};
+const FARM_IDLE = () => ({ lines: ['허허, 오늘도 당근이 잘 자라는구먼.', '토끼들한테 당근을 하나씩 주고 가게. 좋아들 할 걸세.'] });
+
+// the friendly folk: rabbits (curious when she carries a carrot, shy otherwise; a fed one hops after her a while),
+// hens (peck about the yard; fed, they peck fast and lay an egg), eggs to gather
+const eggs = [];
+const itemMesh = {};
+const itemCard = (kind) => {
+  if (!itemMesh[kind]) { const [pts, paint] = (kind === 'carrot' ? carrotPiece : kind === 'egg' ? eggPiece : grainPiece)(); itemMesh[kind] = makeCard(pts, { paint, paper: H.paper, thickness: 0.05, edgeWidth: 0.035, pxPerUnit: 72, folds: [], back: 'mirror', seed: 950 + kind.length }); itemMesh[kind].geometry.userData.shared = true; for (const q of itemMesh[kind].material) q.userData.shared = true; }
+  const m = itemMesh[kind].clone(); m.name = kind; return m;
+};
+function layEgg(x, z) {
+  const s = stamp('egg', 1, eggPiece);
+  const h = popup(s.pts, null, { materials: s.mat, x, z, scale: 1.3, yaw: 0 });
+  H.fold(h, true, 0.05);
+  eggs.push({ h, x, z });
+  AU.sfx('hen_cluck', { vol: 0.7, rate: 1.1 });
+}
+function flyItem(kind, x, y, z, s = 1) {
+  const m = itemCard(kind); m.position.set(x, y, z); m.scale.setScalar(s); m.quaternion.setFromEuler(new THREE.Euler(0, Math.atan2(H.camera.position.x - x, H.camera.position.z - z), 0)); H.scene.add(m);
+  G.flights.push({ m, t: 0, from: m.position.clone(), s0: s, q0: m.quaternion.clone(), kind });
+}
+function farmAct() {
+  const p = hero();
+  if (beasts.some((b) => !b.dead && !b.dormant && Math.hypot(b.h.group.position.x - p.x, b.h.group.position.z - p.z) < 4)) return false;
+  const dist = (o) => Math.hypot(o.x - p.x, o.z - p.z), cpos = (c) => c.h.group.position;
+  // an egg at her feet
+  const egg = eggs.filter((e) => dist(e) < 2.3).sort((a, b) => dist(a) - dist(b))[0];
+  if (egg) { pickEgg(egg); return true; }
+  // a rabbit or a hen beside her
+  const cr = critters.filter((c) => Math.hypot(cpos(c).x - p.x, cpos(c).z - p.z) < (c.kind === 'hen' ? 2.6 : 2.9)).sort((a, b) => Math.hypot(cpos(a).x - p.x, cpos(a).z - p.z) - Math.hypot(cpos(b).x - p.x, cpos(b).z - p.z))[0];
+  if (cr && cr.kind === 'rabbit') {
+    if (!G.bag.carrot) { note('<small>토끼가 코를 씰룩인다</small>당근이 있으면 먹여 줄 수 있어요', 2.4); return true; }
+    if (cr.eat > 0) return true;
+    G.bag.carrot--; const first = !cr.fed; cr.fed = true; cr.eat = 1.6; cr.follow = 22; ui('n-carrot');
+    const q = cpos(cr); burst(q.x, 1.4, q.z, ['#e3762a', '#e8909a', C.cream], 12, 0.9); AU.sfx('munch', { vol: 0.9 }); sound(0.12, true);
+    if (first) { ui('sprog'); checkFarm(); save.soon(); }
+    return true;
+  }
+  if (cr && cr.kind === 'hen') {
+    if (!G.bag.grain) { note(`<small>닭이 꼬꼬 운다</small>${G.farm === 'meet' || G.farm === 'rabbit' ? '모이는 농부 아저씨가 갖고 있어요' : '모이가 없어요'}`, 2.4); return true; }
+    if (cr.eat > 0 || cr.cool > 0) { note('<small>배가 부른가 봐요</small>다른 닭에게 주세요', 1.8); return true; }
+    G.bag.grain--; cr.eat = 2.6; cr.cool = 18; ui('n-grain'); save.soon();
+    const q = cpos(cr); burst(q.x, 0.4, q.z, ['#e3c068', '#c9a650', '#f3e7cb'], 16, 0.7); AU.sfx('hen_cluck', { vol: 0.85 }); sound(0.1, true);
+    return true;
+  }
+  // a carrot in the row
+  const sp = sprouts.filter((s) => !s.pulled && dist(s) < 2.1).sort((a, b) => dist(a) - dist(b))[0];
+  if (sp) {
+    sp.pulled = true; sp.regrowAt = G.t + 40; H.fold(sp.h, false, 0);
+    flyItem('carrot', sp.x, 0.8, sp.z, 1.3); burst(sp.x, 0.5, sp.z, ['#7a5232', '#b88a5e', '#6a9a3e'], 10, 0.7);
+    AU.sfx('carrot_pull', { vol: 0.9 }); sound(0.12, true);
+    return true;
+  }
+  return false;
+}
+function pickEgg(e) {
+  eggs.splice(eggs.indexOf(e), 1);
+  const q = e.h.group.position; flyItem('egg', q.x, 0.5, q.z, 1.3);
+  e.h.group.parent?.remove(e.h.group); const i = H.hinges.indexOf(e.h); if (i >= 0) H.hinges.splice(i, 1);
+  AU.sfx('pick', { vol: 0.75, rate: 1.2 }); sound(0.1, true);
+}
+const _cv = { x: 0, z: 0 };
+function critterStep(t, dt, p, alive) {
+  const cam = H.camera.position;
+  for (const c of critters) {
+    const q = c.h.group.position, dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), hx = c.home[0] - q.x, hz = c.home[1] - q.z, hd = Math.hypot(hx, hz);
+    let vx = 0, vz = 0, sp = 0;
+    c.cool = Math.max(0, (c.cool || 0) - dt);
+    if (c.kind === 'rabbit') {
+      if (c.eat > 0) c.eat -= dt;                                               // nibbling: sits still, nods
+      else if (c.follow > 0 && alive) {                                          // fed: hops along behind her a while
+        c.follow -= dt; if (d > 3) { const k = Math.min(6.5, 1.6 + d * 0.9); vx = dx / d * k; vz = dz / d * k; sp = 1; }
+      } else if (alive && G.armed && G.bag.carrot > 0 && !c.fed && d < 10) {     // a carrot! curious, it comes close and sits up
+        if (d > 2.2) { vx = dx / d * 2.8; vz = dz / d * 2.8; sp = 1; }
+      } else if (alive && G.armed && d < 3.4 && !c.fed && c.follow <= 0) {          // shy: hops away
+        vx = -dx / (d || 1) * 5; vz = -dz / (d || 1) * 5; sp = 1;
+      } else if (hd > 14) { vx = hx / hd * 3.5; vz = hz / hd * 3.5; sp = 1; }      // a long way from its burrow: home
+      else if (c.pause > 0) c.pause -= dt;
+      else {
+        if (!c.wander) { const a = Math.random() * 6.283, r = 1 + Math.random() * 4; c.wander = [c.home[0] + Math.cos(a) * r, c.home[1] + Math.sin(a) * r]; }
+        const wx = c.wander[0] - q.x, wz = c.wander[1] - q.z, wd = Math.hypot(wx, wz);
+        if (wd < 0.4) { c.wander = null; c.pause = 1 + Math.random() * 3; } else { vx = wx / wd * 2.4; vz = wz / wd * 2.4; sp = 1; }
+      }
+    } else {                                                                      // a hen: pecks about her yard
+      if (c.eat > 0) { c.eat -= dt; if (c.eat <= 0) layEgg(q.x + (Math.random() - 0.5) * 0.8, q.z + 0.6); }
+      else if (c.pause > 0) c.pause -= dt;
+      else {
+        if (!c.wander) { c.wander = [HENYARD.x + (Math.random() - 0.5) * (HENYARD.w - 2.4), HENYARD.z + (Math.random() - 0.5) * (HENYARD.d - 2.2)]; }
+        const wx = c.wander[0] - q.x, wz = c.wander[1] - q.z, wd = Math.hypot(wx, wz);
+        if (wd < 0.3) { c.wander = null; c.pause = 0.8 + Math.random() * 2.5; } else { vx = wx / wd * c.B.speed; vz = wz / wd * c.B.speed; sp = 0.6; }
+      }
+      if (alive && d < 1.6) { vx -= dx / (d || 1) * 2.5; vz -= dz / (d || 1) * 2.5; }   // out from under her feet
+    }
+    if (vx || vz) { moveBeast(c, vx * dt, vz * dt); if (Math.abs(vx) > 0.15) c.face = Math.sign(vx); }
+    for (const o of critters) if (o !== c) { const ox = q.x - o.h.group.position.x, oz = q.z - o.h.group.position.z, od = Math.hypot(ox, oz); if (od < 1.3 && od > 1e-3) moveBeast(c, ox / od * (1.3 - od) * 0.5, oz / od * (1.3 - od) * 0.5); }
+    if (c.eat > 0 || (!vx && !vz && d < 4)) c.face = p.x >= q.x ? 1 : -1;      // it looks at her while it eats or waits
+    c.flipS += (c.face - c.flipS) * (1 - Math.exp(-dt * 14)); if (Math.abs(c.flipS) < 0.3) c.flipS = 0.3 * Math.sign(c.face);
+    c.h.pivot.scale.x = c.flipS;
+    const moving = Math.hypot(vx, vz) > 0.1;
+    if (c.kind === 'rabbit') { c.hop += moving ? dt * 11 : 0; q.y = c.y0 + (moving ? Math.abs(Math.sin(c.hop)) * 0.45 : 0); c.tilt = c.eat > 0 ? Math.sin(t * 22) * 0.06 + 0.08 * c.face : moving ? -0.12 * c.face * Math.cos(c.hop) : 0; }
+    else { c.peck += dt * (c.eat > 0 ? 9 : 1); const pk = c.eat > 0 ? Math.max(0, Math.sin(c.peck * 2)) : Math.max(0, Math.sin(c.peck * 2.2) - 0.75) * 4; c.hop += moving ? dt * 12 : 0; q.y = c.y0 + (moving ? Math.abs(Math.sin(c.hop)) * 0.06 : 0); c.tilt = 0.32 * pk * c.face; }
+    c.h.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), c.tilt);
+  }
+  // ducks drift round the lake
+  for (const k of ducks) {
+    k.a += k.sp * dt; k.bob += dt * 1.8;
+    const x = LAKE.x + Math.cos(k.a) * LAKE.rx * k.d, z = LAKE.z + Math.sin(k.a) * LAKE.rz * k.d, q = k.h.group.position;
+    const want = x >= q.x ? 1 : -1; q.x = x; q.z = z; q.y = k.y0 + Math.sin(k.bob) * 0.04;
+    k.flipS += (want - k.flipS) * (1 - Math.exp(-dt * 6)); if (Math.abs(k.flipS) < 0.3) k.flipS = 0.3 * Math.sign(want);
+    k.h.pivot.scale.x = k.flipS; k.h.group.rotation.set(0, Math.atan2(cam.x - x, cam.z - z), Math.sin(k.bob * 0.7) * 0.05);
+  }
+  // pulled carrots grow back: the sprout pops up again; eggs nobody picks up stay where they were laid
+  for (const s of sprouts) if (s.pulled && t >= s.regrowAt) { s.pulled = false; H.fold(s.h, true, 0); }
+  if (alive) for (const e of eggs.slice()) if (Math.hypot(e.x - p.x, e.z - p.z) < 1.0) pickEgg(e);
+}
+
 let talkWho = null;
 function startTalk(who = nearestNpc()) {
   if (!who) return;
-  const s = who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
+  const s = who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who;
-  G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); sound(0.12, true); AU.blips(5, who === fisher ? 58 : 74);
+  G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); sound(0.12, true); AU.blips(5, who === fisher ? 58 : who === farmer ? 66 : 74);
 }
 function showTalk() { talkEl.innerHTML = `<div class="who">${talkWho?.who || '과수원 할머니'}</div><div class="say">${G.talk.lines[G.talk.i]}</div><div class="more">${G.talk.i < G.talk.lines.length - 1 ? '스페이스 ▸' : '스페이스 ✕'}</div>`; talkEl.classList.add('on'); }
 function nextTalk() {
   G.talk.i++;
-  if (G.talk.i < G.talk.lines.length) { showTalk(); AU.blips(4, talkWho === fisher ? 58 : 74); return; }
+  if (G.talk.i < G.talk.lines.length) { showTalk(); AU.blips(4, talkWho === fisher ? 58 : talkWho === farmer ? 66 : 74); return; }
   const then = G.talk.then; G.talk = null; talkEl.classList.remove('on'); then?.();
 }
 const nearestNpc = () => npcs.find((o) => Math.hypot(hero().x - o.x, hero().z - o.z) < 4.6) || null;
@@ -1313,11 +1885,17 @@ const nearNpc = () => !!nearestNpc();
 // the fisher's reed boots: she walks a fifth quicker
 const applyBoots = () => { H.speedMul = G.boots ? 1.2 : 1; };
 function win() {
-  G.quest = 'done'; G.won = true; ui(); dispatchEvent(new Event('blur'));
+  G.quest = 'done'; G.won = true; G.wonT = 0; ui(); dispatchEvent(new Event('blur'));
   const secs = Math.round(G.playT), mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
   burst(npc.x, 3, npc.z, [C.apricot, C.plum, C.pear, C.cream], 40, 1.4); sound(0.9, true); AU.jingle('win');
   store.del(SAVE_KEY);
-  showSheet(`<h2>과수원에 평화가</h2>${NM()}, 과수원과 개울과 능선의 부탁을 모두 들어주었어요.<br>난이도 ${DF().name} · 걸린 시간 <b>${mm}:${ss}</b> · 딴 열매 <b>${G.picked}</b>개 · 다친 횟수 <b>${G.taken}</b><small>R 키를 누르면 표지로</small>`);
+  G.ended = false;
+  showSheet(`<h2>과수원에 평화가</h2>${NM()}, 과수원과 개울과 능선의 부탁을 모두 들어주었어요.<br>난이도 ${DF().name} · 걸린 시간 <b>${mm}:${ss}</b> · 딴 열매 <b>${G.picked}</b>개 · 다친 횟수 <b>${G.taken}</b><small>스페이스: 계속 둘러보기 · R: 표지로</small>`);
+}
+// after the ending she may keep wandering: the farm's errands and the far country stay open
+function roamOn() {
+  G.won = false; G.ended = true; hideSheet(); ui(); save.now();
+  note(`<small>계속 둘러보기</small>${G.farm === 'done' ? '마음껏 돌아다녀 보세요' : '동쪽 당근밭에 일거리가 남아 있어요'}`, 3.4);
 }
 ui();
 
@@ -1325,7 +1903,7 @@ ui();
 // size and per discovery; her arrow, the keepers, the beasts and the errand's mark are drawn ten times a second. M (or a
 // click) turns it: small, large, hidden. A region stays hatched until she has set foot in it.
 const MAP = { x0: WALK.x0 - 3, x1: WALK.x1 + 3, z0: WALK.z0 - 3, z1: WALK.z1 + 3 }, MAP_K = 8;   // the printed sheet: 8 px a unit
-G.seen = { orchard: true, brook: false, ridge: false };
+G.seen = { orchard: true, brook: false, ridge: false, farm: false, lake: false, wood: false, snow: false, marsh: false };
 const mapEl = document.createElement('div'); mapEl.className = 'minimap';
 mapEl.innerHTML = '<canvas></canvas><div class="mapkey">M 지도</div>';
 if (!Q.has('capture') || Q.has('ledger')) document.body.append(mapEl);
@@ -1339,6 +1917,19 @@ function drawMapBase() {
   // the regions' washes: watercolour pools of the ground's own tints
   const wash = (x, z, rx, rz, col) => { g.save(); g.translate(MX(x), MZ(z)); g.scale(1, rz / rx); const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx * k); gr.addColorStop(0, rgba(col, 0.55)); gr.addColorStop(1, rgba(col, 0)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx * k, 0, 7); g.fill(); g.restore(); };
   wash(0, -14, 32, 22, '#a9b57a'); wash(-52, -14, 15, 28, '#8fa66a'); wash(-2, -56, 32, 15, '#b49a6a');
+  wash(72, -18, 44, 30, '#c8c57e'); wash(78, -98, 40, 40, '#a7b682'); wash(-16, -112, 50, 40, '#6f8250'); wash(-108, -24, 44, 40, '#8f9a62');
+  wash(-108, -108, 50, 48, '#ffffff'); wash(-120, -110, 30, 30, '#ffffff');
+  // the lake and the jetty, the marsh's ponds, the frozen pond, the fields
+  const poly = (pts, fill) => { g.beginPath(); pts.forEach(([x, z], i) => (i ? g.lineTo(MX(x), MZ(z)) : g.moveTo(MX(x), MZ(z)))); g.closePath(); g.fillStyle = fill; g.fill(); };
+  const ell = (x, z, rx, rz, fill) => { g.fillStyle = fill; g.beginPath(); g.ellipse(MX(x), MZ(z), rx * k, rz * k, 0, 0, 7); g.fill(); };
+  poly(lakeOutline.map(([x, z]) => [LAKE.x + (x - LAKE.x) * 1.08, LAKE.z + (z - LAKE.z) * 1.08]), '#e8e0c8'); poly(lakeOutline, '#8fabae'); ell(LAKE.x, LAKE.z, LAKE.rx * 0.55, LAKE.rz * 0.5, rgba('#5f8590', 0.5));
+  g.fillStyle = '#9a6a3a'; g.fillRect(MX(DOCK.x0), MZ(DOCK.z - DOCK.half), (DOCK.x1 - DOCK.x0) * k, DOCK.half * 2 * k);
+  for (const [x, z, rx, rz] of PONDS) { ell(x, z, rx + 0.8, rz + 0.8, '#e0dcc4'); ell(x, z, rx, rz, '#8aa09a'); }
+  ell(ICE.x, ICE.z, ICE.rx + 0.8, ICE.rz + 0.8, '#ffffff'); ell(ICE.x, ICE.z, ICE.rx, ICE.rz, '#c4dae2');
+  g.fillStyle = '#9a6e48'; g.fillRect(MX(CARROTS.x0 - 1.5), MZ(CARROTS.z0 - 1.5), (CARROTS.x1 - CARROTS.x0 + 3) * k, (CARROTS.z1 - CARROTS.z0 + 3) * k);
+  g.fillStyle = '#e3762a'; for (let z = CARROTS.z0; z <= CARROTS.z1; z += 3) g.fillRect(MX(CARROTS.x0), MZ(z) - 0.25 * k, (CARROTS.x1 - CARROTS.x0) * k, 0.5 * k);
+  g.fillStyle = '#e0c06a'; g.fillRect(MX(WHEAT.x0), MZ(WHEAT.z0), (WHEAT.x1 - WHEAT.x0) * k, (WHEAT.z1 - WHEAT.z0) * k);
+  g.strokeStyle = '#8a5f36'; g.lineWidth = 0.4 * k; g.strokeRect(MX(HENYARD.x - HENYARD.w / 2), MZ(HENYARD.z - HENYARD.d / 2), HENYARD.w * k, HENYARD.d * k);
   // the brook and its bridge, the tracks
   g.lineCap = 'round'; g.lineJoin = 'round';
   path(STREAM.pts); g.strokeStyle = '#e8e0c8'; g.lineWidth = 5.6 * k; g.stroke(); g.strokeStyle = '#8fabae'; g.lineWidth = 3.8 * k; g.stroke(); g.strokeStyle = rgba('#5f8590', 0.7); g.lineWidth = 1.2 * k; g.stroke();
@@ -1346,7 +1937,8 @@ function drawMapBase() {
   g.fillStyle = '#9a6a3a'; g.fillRect(MX(BRIDGE.x - BRIDGE.half), MZ(BRIDGE.z - 1.3), BRIDGE.half * 2 * k, 2.6 * k);
   g.fillStyle = rgba('#3b2717', 0.5); for (let i = 1; i < 6; i++) g.fillRect(MX(BRIDGE.x - BRIDGE.half + i * BRIDGE.half / 3), MZ(BRIDGE.z - 1.3), 0.15 * k, 2.6 * k);
   // pines (little dark triangles), fruit trees (a round crown with one fruit of its kind)
-  for (const [x, z] of pines) { const r = 1.3 * k; g.fillStyle = '#4f6e4a'; g.beginPath(); g.moveTo(MX(x), MZ(z) - r * 1.4); g.lineTo(MX(x) + r, MZ(z) + r * 0.6); g.lineTo(MX(x) - r, MZ(z) + r * 0.6); g.closePath(); g.fill(); }
+  for (const [x, z] of shrooms) { const r = 1.1 * k; g.fillStyle = '#c0392b'; g.beginPath(); g.arc(MX(x), MZ(z), r, Math.PI, 0); g.fill(); g.fillStyle = '#efe6d0'; g.fillRect(MX(x) - r * 0.25, MZ(z), r * 0.5, r * 0.7); }
+  for (const [x, z, snowy] of pines) { const r = 1.3 * k; g.fillStyle = snowy ? '#7d948a' : '#4f6e4a'; g.beginPath(); g.moveTo(MX(x), MZ(z) - r * 1.4); g.lineTo(MX(x) + r, MZ(z) + r * 0.6); g.lineTo(MX(x) - r, MZ(z) + r * 0.6); g.closePath(); g.fill(); }
   for (const src of sources) {
     if (src.kind === 'berry') continue;
     const r = 1.3 * k; g.fillStyle = '#7e9a4e'; g.beginPath(); g.arc(MX(src.x), MZ(src.z), r, 0, 7); g.fill();
@@ -1354,7 +1946,7 @@ function drawMapBase() {
   }
   // the huts (a gabled house), the cave (a dark arch)
   const house = (x, z, roof) => { const r = 2 * k, px = MX(x), pz = MZ(z); g.fillStyle = '#c49a66'; g.fillRect(px - r, pz - r * 0.4, r * 2, r * 1.2); g.fillStyle = roof; g.beginPath(); g.moveTo(px - r * 1.25, pz - r * 0.35); g.lineTo(px, pz - r * 1.4); g.lineTo(px + r * 1.25, pz - r * 0.35); g.closePath(); g.fill(); g.fillStyle = '#3b2717'; g.fillRect(px - r * 0.2, pz + r * 0.2, r * 0.4, r * 0.6); };
-  house(HUT.x, HUT.z, '#c9902e'); house(MILL.x, MILL.z, '#b9863a');
+  house(HUT.x, HUT.z, '#c9902e'); house(MILL.x, MILL.z, '#b9863a'); house(FARM.x, FARM.z, '#c9902e'); house(HENHOUSE.x, HENHOUSE.z, '#b05a3a');
   { const px = MX(CAVE_AT[0]), pz = MZ(CAVE_AT[1]), r = 2.8 * k; g.fillStyle = '#9a9384'; g.beginPath(); g.ellipse(px, pz, r * 1.3, r, 0, Math.PI, 0); g.fill(); g.fillStyle = '#2a1d14'; g.beginPath(); g.ellipse(px, pz, r * 0.5, r * 0.55, 0, Math.PI, 0); g.fill(); }
   // what she has not seen yet: hatched paper
   const cell = 1;
@@ -1369,7 +1961,7 @@ function drawMapBase() {
   g.restore();
   mapDirty = false;
 }
-const REGION_AT = { orchard: [6, -9], brook: [-55, -24], ridge: [2, -56] };
+const REGION_AT = { orchard: [6, -9], brook: [-52, -24], ridge: [2, -54], farm: [70, -30], lake: [84, -120], wood: [-12, -100], snow: [-106, -96], marsh: [-108, -36] };
 function drawMap(t) {
   const big = mapSize === 1, dpr = Math.min(2, devicePixelRatio || 1), cw = mapCv.clientWidth, ch = mapCv.clientHeight;
   if (!cw || !ch) return;
@@ -1388,11 +1980,11 @@ function drawMap(t) {
     g.font = `600 ${tx === '?' ? (big ? 34 : 22) : 15}px 'Gowun Batang', Georgia, serif`; g.lineWidth = 3; g.strokeStyle = 'rgba(246,238,216,0.85)'; g.strokeText(tx, MX(x), MZ(z)); g.fillStyle = rgba('#4a2e1a', 0.8); g.fillText(tx, MX(x), MZ(z));
   }
   // the beasts she knows of (in regions she has seen): small dark dots, the errand's quarry in red, a waking boss bigger
-  const want = ['boar', 'wolf', 'chief', 'fox', 'badger', 'bear'].includes(G.quest) ? G.quest : null;
+  const want = ['boar', 'wolf', 'chief', 'fox', 'badger', 'bear'].includes(G.quest) ? G.quest : G.farm === 'tusker' ? 'tusker' : null;
   for (const b of beasts) {
     if (b.dead || b.dormant) continue;
     const q = b.h.group.position; if (!G.seen[REGION(q.x, q.z)]) continue;
-    const r = (b.kind === 'chief' || b.kind === 'bear' ? 5 : 3) * (big ? 1.3 : 1);
+    const r = (b.kind === 'chief' || b.kind === 'bear' ? 5 : 3) * (big ? 1 : 1);
     g.fillStyle = b.kind === want ? '#b8433a' : rgba('#3b2717', 0.75); g.beginPath(); g.arc(MX(q.x), MZ(q.z), r, 0, 7); g.fill();
   }
   // the keepers: a cream dot with a ring
@@ -1403,6 +1995,13 @@ function drawMap(t) {
     let tx = MX(to.x), tz = MZ(to.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
     tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
     const pr = (out ? 5 : 7) * (1 + 0.22 * Math.sin(t * 5)); g.strokeStyle = '#bf5236'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#bf5236', out ? 0.75 : 0.3); g.fill();
+  }
+  // the farm's errand: a green ring, once the farmer has asked for help
+  const fto = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
+  if (fto) {
+    let tx = MX(fto.x), tz = MZ(fto.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
+    tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
+    const pr = (out ? 4.5 : 6) * (1 + 0.2 * Math.sin(t * 4 + 1)); g.strokeStyle = '#4f7d36'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#6f9a45', out ? 0.75 : 0.3); g.fill();
   }
   // her: a cut-paper arrow the way she faces, in her hood's colour
   const a = heading(), fx = Math.sin(a), fz = Math.cos(a), r = big ? 11 : 8, px = MX(p.x), pz = MZ(p.z);
@@ -1443,8 +2042,10 @@ addEventListener('keydown', (e) => {
 });
 function space() {
   if (G.talk) return nextTalk();
+  if (G.won && !G.ended && G.wonT > 1.2) return roamOn();
   if (G.dead || G.won || G.t < 1.6) return;
   if (nearNpc() && G.atk < 0 && !beasts.some((b) => !b.dead && !b.dormant && Math.hypot(b.h.group.position.x - hero().x, b.h.group.position.z - hero().z) < 4)) return startTalk();
+  if (G.atk < 0 && farmAct()) return;
   act();
 }
 function act() {
@@ -1477,7 +2078,7 @@ function defeat(b) {
   H.fold(b.h, false, 0.12);
   const boss = b.kind === 'chief' || b.kind === 'bear', q = b.h.group.position; burst(q.x, 1.2, q.z, b.B.colors, boss ? 40 : 22, boss ? 2 : 1.3);
   setTimeout(() => AU.sfx('defeat', { vol: boss ? 1 : 0.75, rate: boss ? 0.8 : b.kind === 'fox' ? 1.15 : 1 }), 120);
-  ui('qprog'); checkQuest(); save.now();
+  ui('qprog'); checkQuest(); checkFarm(); ui(); save.now();
 }
 function pickFrom(p) {
   let best = null, bd = Infinity;
@@ -1494,9 +2095,10 @@ function pickFrom(p) {
 function eat() {
   if (G.dead || G.won || G.talk || G.hp >= G.maxHp) return;
   const spare = (k) => G.bag[k] > ((G.quest === 'fruit' || G.quest === 'meet') && NEED[k] ? NEED[k] : k === 'apple' && G.quest === 'apple' ? NEED_APPLE : 0);
-  const k = G.bag.berry > 0 ? 'berry' : [...Object.keys(NEED), 'apple'].find(spare);
-  if (!k) { note('<small>먹을 열매가 없어요</small>덤불에서 산딸기를 따 보세요', 2.6); return; }
-  G.bag[k]--; G.hp++; const p = hero(); burst(p.x, 2.6, p.z, [FRUIT[k].body, C.cream], 9, 0.8); AU.sfx('eat', { vol: 0.85 }); ui('n-' + k); ui('hearts');
+  const spareFarm = (k) => G.bag[k] > (k === 'egg' && G.farm === 'hen' ? NEED_EGGS : k === 'carrot' && G.farm === 'rabbit' ? 1 : 0);
+  const k = G.bag.berry > 0 ? 'berry' : ['egg', 'carrot'].find(spareFarm) || [...Object.keys(NEED), 'apple'].find(spare);
+  if (!k) { note('<small>먹을 것이 없어요</small>덤불에서 산딸기를 따 보세요', 2.6); return; }
+  G.bag[k]--; G.hp = Math.min(G.maxHp, G.hp + (k === 'egg' && ['tusker', 'tuskerBack', 'done'].includes(G.farm) ? 2 : 1)); const p = hero(); burst(p.x, 2.6, p.z, [FRUIT[k]?.body || ITEM_COLOR[k], C.cream], 9, 0.8); AU.sfx('eat', { vol: 0.85 }); ui('n-' + k); ui('hearts');
 }
 function hurtHero(b) {
   if (G.invuln > 0 || G.dead || G.talk) return;
@@ -1508,25 +2110,26 @@ function hurtHero(b) {
 }
 // a fox's bite takes one fruit from the bag: a berry first, then what no errand is waiting for, then anything
 function steal(b) {
-  const want = (k) => (G.quest === 'fruit' && NEED[k]) || (G.quest === 'apple' && k === 'apple');
+  const want = (k) => (G.quest === 'fruit' && NEED[k]) || (G.quest === 'apple' && k === 'apple') || (G.farm === 'hen' && (k === 'egg' || k === 'grain'));
   const k = G.bag.berry > 0 ? 'berry' : Object.keys(NAME).find((q) => G.bag[q] > 0 && !want(q)) || Object.keys(NAME).find((q) => G.bag[q] > 0);
   if (!k) return;
   G.bag[k]--; ui('n-' + k); save.soon();
-  const q = b.h.group.position; burst(q.x, 1.6, q.z, [FRUIT[k].body, C.cream], 8, 0.8);
+  const q = b.h.group.position; burst(q.x, 1.6, q.z, [FRUIT[k]?.body || ITEM_COLOR[k], C.cream], 8, 0.8);
   b.wind = -1; b.cool = 2.2; b.flee = 1.4;
-  note(`<small>앗, 가방이 가벼워졌다</small>여우가 ${NAME[k]}를 물고 달아났다!`, 2.6);
+  note(`<small>앗, 가방이 가벼워졌다</small>여우가 ${NAME[k]}${'을를'[(NAME[k].charCodeAt(NAME[k].length - 1) - 0xac00) % 28 ? 0 : 1]} 물고 달아났다!`, 2.6);
 }
 function faint() {
   G.dead = true; G.deadT = 0; G.atk = -1; dispatchEvent(new Event('blur')); AU.jingle('faint');
   H.fold(H.hero, false, 0.05);
-  showSheet(`<h2>털썩…</h2>잠깐 쉬었다가 ${WAKE_AT() === HERO_AT ? '할머니' : '어부 할아버지'} 곁에서 다시 일어나요.<small>짐승들도 기운을 되찾았어요</small>`);
+  showSheet(`<h2>털썩…</h2>잠깐 쉬었다가 ${(() => { const w = WAKE_AT(); return w === HERO_AT ? '할머니' : w[0] > 30 ? '농부 아저씨' : '어부 할아버지'; })()} 곁에서 다시 일어나요.<small>짐승들도 기운을 되찾았어요</small>`);
 }
 // she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
-const WAKE_AT = () => { const p = hero(), spots = [HERO_AT, ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8]] : [])];
+const WAKE_AT = () => { const p = hero(), spots = [HERO_AT, ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8]] : []),
+    ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8]] : [])];
   return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
 function revive() {
   G.dead = false; G.hp = G.maxHp; G.invuln = 1.5; hideSheet();
-  const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]);
+  const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]); if (lazy) stream(true);
   H.fold(H.hero, true, 0);
   for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
   ui();
@@ -1538,7 +2141,7 @@ const moveBeast = (b, dx, dz) => {
 };
 // the errand arrow: from her to the goal as the camera sees it, turned in the ledger
 function pointArrow() {
-  const to = QUEST[G.quest].to?.();
+  const to = QUEST[G.quest].to?.() || (G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null);
   if (!to || !arrowEl) { if (arrowEl) arrowEl.style.opacity = 0; return; }
   const p = hero(); _a.set(p.x, p.y + 1, p.z).project(H.camera); _b.set(to.x, 1, to.z).project(H.camera);
   const ang = Math.atan2((_b.x - _a.x) * H.camera.aspect, _b.y - _a.y), d = Math.hypot(to.x - p.x, to.z - p.z);
@@ -1547,6 +2150,7 @@ function pointArrow() {
 }
 H.onStep((t, dt) => {
   G.t = t;
+  if (lazy) stream();
   { const front = G.mode !== 'play' && G.mode !== 'pause', out = !front;
     AU.music(front ? 'title' : G.won ? 'end' : (G.quest === 'chief' || G.quest === 'bear') && !G.dead ? 'battle' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won); }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.classList.remove('on'); }
@@ -1554,6 +2158,7 @@ H.onStep((t, dt) => {
   if (!H.hero) return;
   const p = hero(), cam = H.camera.position, alive = G.mode === 'play' && !G.dead && !G.won && !G.talk;
   if (G.mode === 'play' && !G.won) { G.playT += dt; save.tick(dt); }
+  if (G.won) G.wonT = (G.wonT || 0) + dt;
   G.invuln = Math.max(0, G.invuln - dt);
   pointArrow();
   // the keepers: always face the page, turn to her, bob while they talk
@@ -1622,6 +2227,7 @@ H.onStep((t, dt) => {
     if (b.hurt <= 0 && b.wind < 0) b.tilt *= Math.exp(-dt * 8);
     b.h.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), (moving ? Math.sin(b.hop) * 0.05 : 0) + b.tilt);
   }
+  critterStep(t, dt, p, alive);
   // fruit in flight: a hop, a flight to just above her head, a spin, shrink away at the end
   for (let i = G.flights.length - 1; i >= 0; i--) {
     const f = G.flights[i]; f.t += dt; const u = Math.min(1, f.t / 0.7);
@@ -1633,6 +2239,7 @@ H.onStep((t, dt) => {
     if (u >= 1) {
       H.scene.remove(f.m); G.flights.splice(i, 1); G.bag[f.kind]++; AU.sfx('catch', { vol: 0.7 }); AU.jingle('chime', false); G.picked++; ui('n-' + f.kind); save.soon();
       if (G.quest === 'fruit' && haveFruit() && !G.toldFruit) { G.toldFruit = true; AU.jingle('quest'); note('<small>열매를 다 모았다</small>할머니에게 가져가자'); }
+      if (FARM_ITEMS.includes(f.kind)) { checkFarm(); ui('sprog'); }
       if (G.quest === 'apple' && f.kind === 'apple' && G.bag.apple === NEED_APPLE) { AU.jingle('quest'); note('<small>돌사과를 다 모았다</small>할머니에게 가져가자'); ui('qprog'); }
     }
   }
@@ -1649,14 +2256,16 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 const save = (() => {
   let soonT = -1, tickT = 0;
   const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
-const readSave = () => { const d = store.get(SAVE_KEY, null); return d && d.v === 1 && QUEST[d.quest] && d.quest !== 'done' ? d : null; };
+const readSave = () => { const d = store.get(SAVE_KEY, null); return d && d.v === 1 && QUEST[d.quest] && (d.quest !== 'done' || d.ended) ? d : null; };
 function applySave(d) {
   G.quest = d.quest; Object.assign(G.bag, d.bag || {}); G.bonusHp = d.bonusHp | 0; G.power = d.power || 1; G.picked = d.picked | 0; G.taken = d.taken | 0;
-  G.playT = +d.playT || 0; G.toldFruit = !!d.toldFruit; if (d.name) G.name = String(d.name).slice(0, 8);
+  G.playT = +d.playT || 0; G.toldFruit = !!d.toldFruit;
+  G.farm = FQUEST[d.farm] ? d.farm : 'meet'; G.toldRabbit = !!d.toldRabbit; G.toldEgg = !!d.toldEgg; G.ended = !!d.ended;
+  rabbits().forEach((r, i) => { r.fed = !!d.fed?.[i]; }); if (d.name) G.name = String(d.name).slice(0, 8);
   G.maxHp = 5; G.hp = 5; fitHp(); G.hp = Math.max(1, Math.min(G.maxHp, d.hp | 0));
   beasts.forEach((b, i) => { if (d.dead?.[i]) { b.dead = true; b.dormant = false; H.fold(b.h, false, 0); } });
   const c = chief(); if (c && !c.dead && G.quest === 'chief') { c.dormant = false; H.fold(c.h, true, 0); c.hp = d.chiefHp > 0 ? Math.min(d.chiefHp, beastMax(c)) : beastMax(c); }
@@ -1665,6 +2274,7 @@ function applySave(d) {
   if (d.seen) Object.assign(G.seen, d.seen); else G.seen = { orchard: true, brook: !!d.boots || ['fox', 'foxBack', 'badger', 'bear', 'apple'].includes(G.quest), ridge: ['bear', 'apple'].includes(G.quest) };
   mapDirty = true;
   if (d.pos && window.__papercraft.place(d.pos[0], d.pos[1]) == null) window.__papercraft.place(HERO_AT[0], HERO_AT[1]);
+  if (lazy) stream(true);
   ui();
 }
 
@@ -1924,7 +2534,7 @@ addEventListener('pointerup', () => { dragSpin = null; });
 
 // start: the world rises behind the title; ?play (or a capture) goes straight into the orchard
 H.start();
-H.cue(0.2, () => { H.setOpen(true); for (const c of beasts) if (c.dormant) H.fold(c.h, false, 0); });
+H.cue(0.2, () => { opened = true; H.setOpen(true); for (const c of beasts) if (c.dormant) H.fold(c.h, false, 0); });
 applySettings();
 let goNew = false; try { goNew = sessionStorage.getItem('paper-orchard/new') === '1'; sessionStorage.removeItem('paper-orchard/new'); } catch { /* none */ }
 if (capture || Q.has('play') || flags.TEST) {
@@ -1934,5 +2544,5 @@ if (capture || Q.has('play') || flags.TEST) {
   holdCamera(); syncPanels();
   if (goNew) setMode('story'); else setMode('title');
 }
-window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, npcs, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave };
+window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave };
 
