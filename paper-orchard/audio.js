@@ -6,7 +6,8 @@
 
 const SFX_NAMES = ['swing', 'hit', 'boar_alert', 'boar_hurt', 'wolf_alert', 'wolf_hurt', 'chief_roar', 'lunge', 'defeat',
   'fox_alert', 'fox_hurt', 'badger_alert', 'badger_hurt', 'bear_roar', 'bear_hurt', 'pick', 'catch', 'eat', 'hurt', 'page', 'click', 'ambience',
-  'carrot_pull', 'hen_cluck', 'munch', 'giant_snore', 'giant_roar', 'giant_stomp', 'giant_groan', 'giant_laugh', 'rock_crash', 'rumble', 'bat_screech', 'bat_hurt', 'thorn_pop'];
+  'carrot_pull', 'hen_cluck', 'munch', 'giant_snore', 'giant_roar', 'giant_stomp', 'giant_groan', 'giant_laugh', 'rock_crash', 'rumble', 'bat_screech', 'bat_hurt', 'thorn_pop',
+  'cave_air', 'spider_hiss', 'spider_hurt', 'chest_open', 'crystal_chime', 'witch_cackle', 'witch_hurt', 'potion_smash', 'poof', 'ice_shatter', 'icicle_fall', 'spirit_wail', 'spirit_calm', 'cauldron'];
 
 // ---- notation: "C5:1.5 A4:.5 r:1 | ..." (note or rest : beats; bars only for reading) ---------------------------------
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -84,6 +85,20 @@ function scoreBattle() {
   }
   return { bpm: 138, len: 8 * beats, ev };
 }
+// the crystal mine: A minor, slow and hushed; a harp's broken chords in the dark, a music box answering far off, a
+// low pad, now and then a drop of water (a high box note alone)
+function scoreCave() {
+  const beats = 4, ch = chords('Am Am F E Am Dm E Am', beats);
+  const mel = line(`r:2 E5:1 C5:1 | B4:3 r:1 | r:1 A4:1 C5:1 F5:1 | E5:3 r:1 | r:2 C5:1 E5:1 | D5:2 F5:1 E5:1 | B4:2 G#4:1 B4:1 | A4:4`, 0.55);
+  const ev = mel.map(([t, m, d, v]) => ({ t, inst: 'box', m, d, v }));
+  for (const c of ch) {
+    ev.push({ t: c.at, inst: 'bass', m: near(c.root, 33), d: 3, v: 0.5 });
+    ev.push({ t: c.at, inst: 'pad', m: near(c.tones[1], 52), d: c.len, v: 0.14 }, { t: c.at, inst: 'pad', m: near(c.tones[2], 55), d: c.len, v: 0.12 });
+    c.tones.slice(0, 3).forEach((p, k) => ev.push({ t: c.at + 0.5 + k * 0.5, inst: 'harp', m: near(p, 57), d: 1, v: 0.22 }));
+  }
+  [[6.5, 'E7'], [17.5, 'A6'], [26, 'C7'], [30.5, 'E7']].forEach(([t, n]) => ev.push({ t, inst: 'box', m: midi(n), d: 0.5, v: 0.18 }));
+  return { bpm: 64, len: 8 * beats, ev };
+}
 // the end: the waltz again, slower, the box alone with the pad (after the orchard is saved)
 function scoreEnd() { const s = scoreTitle(); return { ...s, bpm: 70, ev: s.ev.filter((e) => e.inst !== 'harp') }; }
 
@@ -103,7 +118,7 @@ export function createAudio(H) {
   for (const n of SFX_NAMES) fetch(`./sfx/${n}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (b) { raw.set(n, b); if (ctx) decode(n); } }).catch(() => {});
   function decode(n) {
     const b = raw.get(n); if (!b || bufs.has(n)) return; raw.delete(n); bufs.set(n, null);
-    ctx.decodeAudioData(b).then((d) => { bufs.set(n, d); if (n === 'ambience') ambience(); }).catch(() => bufs.delete(n));
+    ctx.decodeAudioData(b).then((d) => { bufs.set(n, d); if (n === 'ambience' || n === 'cave_air') ambience(); }).catch(() => bufs.delete(n));
   }
   function impulse(sec = 2.2) {
     const len = Math.floor(ctx.sampleRate * sec), ir = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -182,7 +197,7 @@ export function createAudio(H) {
   };
 
   // ---- the music player: a lookahead scheduler, crossfading between scores -------------------------------------------------
-  const SCORES = { title: scoreTitle(), field: scoreField(), battle: scoreBattle(), end: scoreEnd() };
+  const SCORES = { title: scoreTitle(), field: scoreField(), battle: scoreBattle(), cave: scoreCave(), end: scoreEnd() };
   let cur = null, want = null, timer = 0;
   function startScore(name) {
     const s = SCORES[name]; if (!s) return;
@@ -236,11 +251,16 @@ export function createAudio(H) {
       const g = env(t, 0.004, 0.07, 0.025, t + 0.12, sfxBus), o = osc('triangle', f, t, t + 0.12, g); o.frequency.linearRampToValueAtTime(f * 1.06, t + 0.05);
     }
   }
-  // the orchard's air under everything while she is out
-  const amb = { on: false, src: null };
+  // the air under everything while she is out: the orchard's, or the mine's (each loop on its own gain, crossfaded)
+  const AMB = { field: 'ambience', cave: 'cave_air' };
+  const amb = { on: false, kind: 'field', src: {}, gain: {}, dirty: true };
   function ambience() {
-    if (!ctx || amb.src || !bufs.get('ambience')) return;
-    const s = ctx.createBufferSource(); s.buffer = bufs.get('ambience'); s.loop = true; s.connect(ambBus); s.start(); amb.src = s;
+    if (!ctx) return;
+    for (const [kind, name] of Object.entries(AMB)) {
+      if (amb.src[kind] || !bufs.get(name)) continue;
+      const g = ctx.createGain(); g.gain.value = kind === amb.kind ? 1 : 0; g.connect(ambBus);
+      const s = ctx.createBufferSource(); s.buffer = bufs.get(name); s.loop = true; s.connect(g); s.start(); amb.src[kind] = s; amb.gain[kind] = g;
+    }
   }
 
   return {
@@ -248,7 +268,11 @@ export function createAudio(H) {
     music(name) { want = name; boot(); },
     get track() { return want; },
     jingle, sfx, blips,
-    setAmbience(on) { amb.on = on; if (boot()) { ambience(); levels(); } },
+    setAmbience(on, kind = 'field') {
+      if (on !== amb.on || kind !== amb.kind) amb.dirty = true; amb.on = on; amb.kind = kind;
+      if (!boot()) return; ambience(); if (!amb.dirty) return; amb.dirty = false; levels();
+      for (const [k, g] of Object.entries(amb.gain)) g.gain.setTargetAtTime(k === kind ? (k === 'cave' ? 2.2 : 1) : 0, ctx.currentTime, 0.7);
+    },
     set({ on = music.on, vol = music.vol, muted = music.muted } = {}) { Object.assign(music, { on, vol, muted }); levels(); },
     duck(k) { music.duck = k; levels(); },
     stop() { clearInterval(timer); },

@@ -34,7 +34,7 @@
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard, boxFold, crossCard } from 'papercraft/lib/paperkit-3d.js';
 import { createLife } from 'papercraft/lib/paper-life.js';
-import { createHarness } from './harness.js';
+import { createHarness, MOODS } from './harness.js';
 import { createAudio } from './audio.js';
 
 const { shade, mix, rgba } = P2;
@@ -71,12 +71,13 @@ const HUT = { x: 18.5, z: -3.5, yaw: -0.32 };
 const MILL = { x: -54.5, z: -0.5, yaw: 0.28 };      // the fisher's hut on the far bank
 const WALK = { x0: -150, x1: 110, z0: -150, z1: 9 };
 const REGION = (x, z) => {
+  if (x > 150) return 'mine';
   if (x > 30) return z < -119 && x > 38 ? 'giant' : z < -48 ? 'lake' : 'farm';
   if (z < -70) return x < -64 ? 'snow' : 'wood';
   if (x < -66) return z < -62 ? 'snow' : 'marsh';
   return x < -38.5 + (z > -6 ? -1.5 : 0) ? 'brook' : z < -38 ? 'ridge' : 'orchard';
 };
-const REGION_NAME = { orchard: '할머니의 과수원', brook: '서쪽 갈대 개울', ridge: '북쪽 솔바람 능선', farm: '동쪽 햇살 당근밭', lake: '거울 호수', wood: '버섯 숲', snow: '눈꽃 고원', marsh: '안개 늪', giant: '거인의 골짜기' };
+const REGION_NAME = { orchard: '할머니의 과수원', brook: '서쪽 갈대 개울', ridge: '북쪽 솔바람 능선', farm: '동쪽 햇살 당근밭', lake: '거울 호수', wood: '버섯 숲', snow: '눈꽃 고원', marsh: '안개 늪', giant: '거인의 골짜기', mine: '바우의 수정 광산' };
 // the far country's places
 const FARM = { x: 76, z: -1.5, yaw: -0.12 }, FARMER_AT = [70.5, 3], HENYARD = { x: 55, z: 1.5, w: 11, d: 7 }, HENHOUSE = { x: 55, z: -3.4, yaw: 0.05 };
 const CARROTS = { x0: 83, x1: 101, z0: -27, z1: -15 }, WHEAT = { x0: 38, x1: 58, z0: -38, z1: -24 };
@@ -85,19 +86,85 @@ const lakeOutline = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * 6.
 const PONDS = [[-90, -8, 7, 5], [-122, -45, 8, 5], [-137, -6, 6, 4], [-80, -49, 5, 3.6], [-116, 2, 4.5, 3]];
 const ICE = { x: -100, z: -120, rx: 10, rz: 6.5 };
 const HOLLOW = { x: 74, z: -138, rx: 25, rz: 13 }, GIANT_HOME = [74, -146.6], RANGER_AT = [53.8, -113.4];   // the giant's hollow, his stand, the ranger
+// the legends' places: Bau's crystal mine (a maze of 7 x 10 cells of 8 units, off the page's east edge, reached only
+// through his cave), the marsh witch's clearing at the west track's end, the ice spirit by the frozen pond
+const MINE = { x0: 170, z0: -150, cs: 8, cols: 7, rows: 10 }; MINE.x1 = MINE.x0 + MINE.cols * MINE.cs; MINE.z1 = MINE.z0 + MINE.rows * MINE.cs;
+const MINE_HALL = { i0: 2, i1: 4, j0: 0, j1: 1 };                     // the deep hall where the spider chief keeps his hoard
+const MINE_ANTE = { x0: 186, x1: 210, z0: MINE.z1, z1: MINE.z1 + 12 };  // the entrance chamber below the maze, the rope ladder up
+const MINE_DOOR = [198, -63.4], MINE_LADDER = [190.6, -60.8], MINE_HALL_AT = [198, -142], MINE_HOARD = [198, -147.2];
+const inMineBox = (x, z) => x > MINE.x0 - 2 && x < MINE.x1 + 2 && z > MINE.z0 - 2 && z < MINE_ANTE.z1 + 2;
+const mineCell = (i, j) => [MINE.x0 + (i + 0.5) * MINE.cs, MINE.z0 + (j + 0.5) * MINE.cs];
+const MAZE = (() => {
+  const { cols: W, rows: R, cs } = MINE, r = P2.rng(9091), open = new Set();
+  const inHall = (i, j) => i >= MINE_HALL.i0 && i <= MINE_HALL.i1 && j >= MINE_HALL.j0 && j <= MINE_HALL.j1;
+  for (let i = MINE_HALL.i0; i <= MINE_HALL.i1; i++) for (let j = MINE_HALL.j0; j <= MINE_HALL.j1; j++) { if (i < MINE_HALL.i1) open.add(`v,${i},${j}`); if (j < MINE_HALL.j1) open.add(`h,${i},${j}`); }
+  // a recursive backtracker from the door; the hall stays out of it and gets one door of its own
+  const seen = new Set([`3,${R - 1}`]), stack = [[3, R - 1]];
+  while (stack.length) {
+    const [i, j] = stack[stack.length - 1];
+    const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([di, dj]) => [i + di, j + dj]).filter(([a, b]) => a >= 0 && b >= 0 && a < W && b < R && !inHall(a, b) && !seen.has(`${a},${b}`));
+    if (!nb.length) { stack.pop(); continue; }
+    const [a, b] = nb[Math.floor(r() * nb.length)];
+    open.add(a !== i ? `v,${Math.min(a, i)},${j}` : `h,${i},${Math.min(b, j)}`);
+    seen.add(`${a},${b}`); stack.push([a, b]);
+  }
+  open.add(`h,3,${MINE_HALL.j1}`);
+  // a few loops, so it is a maze to wander and not one long thread
+  for (let k = 0, guard = 0; k < 6 && guard < 200; guard++) {
+    const i = Math.floor(r() * W), j = Math.floor(r() * R), h = r() < 0.5, key = h ? `h,${i},${j}` : `v,${i},${j}`;
+    const a = [i, j], b = h ? [i, j + 1] : [i + 1, j];
+    if (b[0] >= W || b[1] >= R || inHall(...a) || inHall(...b) || open.has(key)) continue;
+    open.add(key); k++;
+  }
+  const isOpen = (i, j, di, dj) => { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= R) return i === 3 && j === R - 1 && dj === 1; return open.has(di ? `v,${Math.min(a, i)},${j}` : `h,${i},${Math.min(b, j)}`); };
+  // walls: [x0, z0, x1, z1, dir]: 'h' runs across the page (a rock ledge facing her), 'v' runs into it (a file of pillars)
+  const walls = [];
+  for (let j = 0; j <= R; j++) for (let i = 0; i < W; i++) {
+    const closed = j === 0 || (j === R ? i !== 3 : !open.has(`h,${i},${j - 1}`));
+    if (closed) walls.push([MINE.x0 + i * cs, MINE.z0 + j * cs, MINE.x0 + (i + 1) * cs, MINE.z0 + j * cs, 'h']);
+  }
+  for (let i = 0; i <= W; i++) for (let j = 0; j < R; j++) {
+    const closed = i === 0 || i === W || !open.has(`v,${i - 1},${j}`);
+    if (closed) walls.push([MINE.x0 + i * cs, MINE.z0 + j * cs, MINE.x0 + i * cs, MINE.z0 + (j + 1) * cs, 'v']);
+  }
+  // the entrance chamber: a wall down each side and across its foot (the maze's own south wall is its head)
+  walls.push([MINE_ANTE.x0, MINE_ANTE.z0, MINE_ANTE.x0, MINE_ANTE.z1, 'v'], [MINE_ANTE.x1, MINE_ANTE.z0, MINE_ANTE.x1, MINE_ANTE.z1, 'v']);
+  for (let x = MINE_ANTE.x0; x < MINE_ANTE.x1; x += cs) walls.push([x, MINE_ANTE.z1, x + cs, MINE_ANTE.z1, 'h']);
+  // how far each cell lies from the door; the dead ends far from it keep the chests
+  const dist = new Map([[`3,${R - 1}`, 0]]), q = [[3, R - 1]];
+  while (q.length) { const [i, j] = q.shift(); for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = i + di, b = j + dj; if (a < 0 || b < 0 || a >= W || b >= R || dist.has(`${a},${b}`) || !isOpen(i, j, di, dj)) continue; dist.set(`${a},${b}`, dist.get(`${i},${j}`) + 1); q.push([a, b]); } }
+  const ends = [];
+  for (let i = 0; i < W; i++) for (let j = 0; j < R; j++) {
+    if (inHall(i, j)) continue;
+    const exits = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([di, dj]) => isOpen(i, j, di, dj));
+    if (exits.length === 1 && !(i === 3 && j === R - 1)) ends.push({ i, j, d: dist.get(`${i},${j}`) || 0, exit: exits[0] });
+  }
+  ends.sort((a, b) => b.d - a.d);
+  const chests = [];
+  for (const e of ends) { if (chests.length < 3 && chests.every((c) => Math.abs(c.i - e.i) + Math.abs(c.j - e.j) > 3)) chests.push(e); }
+  const cells = []; for (let i = 0; i < W; i++) for (let j = 0; j < R; j++) cells.push({ i, j, hall: inHall(i, j), d: dist.get(`${i},${j}`) || 0, open: [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([di, dj]) => isOpen(i, j, di, dj)) });
+  return { open, walls, chests, cells, dist, inHall, isOpen };
+})();
+const WITCH = { x: -136.5, z: -31.5 }, WITCH_HUT = [-144.6, -41.8], WITCH_POT = [-140.6, -37.2];
+const WITCH_SPOTS = [[-136.5, -31.5], [-129.6, -27.4], [-143.6, -27.8], [-131.2, -36.4], [-142.6, -33.8], [-136.2, -24.6]];
+const SPIRIT = { x: -100, z: -108 };
 const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 const inEll = (x, z, cx, cz, rx, rz, m = 0) => ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 < 1;
 const onDock = (x, z) => x > DOCK.x0 - 3 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.half;
 const inLake = (x, z, m = 0) => !onDock(x, z) && (m ? inEll(x, z, LAKE.x, LAKE.z, LAKE.rx * 1.12, LAKE.rz * 1.12, m) : inPoly(lakeOutline, x, z));
 const inPond = (x, z, m = 0) => PONDS.some(([cx, cz, rx, rz]) => inEll(x, z, cx, cz, rx, rz, m)) || inEll(x, z, ICE.x, ICE.z, ICE.rx, ICE.rz, m);
+// the mine's light: a faint violet key, deep haze; only the lamps (her lantern, the shaft, the hall) light it properly
+const CAVE_MOOD = { key: '#9a90c8', ki: 0.32, fill: '#4a4470', fi: 0.3, sky: '#2a2440', skyG: '#100c16', si: 0.22, leak: '#1a1428', wrap: 0.4, glow: 1.6, lamp: 1,
+  post: { exposure: 1.0, tint: [0.98, 0.97, 1.03], saturation: 1.05, haze: '#0c0a12', hazeStart: 16, hazeEnd: 46, hazeAmount: 0.9, vignette: 0.42, vignetteColor: '#05040a', shadowTint: '#120e20' } };
 const H = createHarness({
   ground: C.ground, stock: '#f7f1e0', play: true, autoOpen: false,
-  bounds: { x0: -198, x1: 150, z0: -188, z1: 32 },
+  bounds: { x0: -198, x1: 240, z0: -188, z1: 32 }, moods: { ...MOODS, cave: CAVE_MOOD },
   view: { pitch: 34, dist: 40, target: [9.6, 1.5, -3.4], follow: [-1, -7], pitchMin: 24, pitchMax: 44 },
-  walkArea: WALK, subject: HERO_AT,
+  walkArea: { ...WALK, x1: MINE.x1 + 2 }, subject: HERO_AT,
   light: { leak: C.leak }, lens: { haze: C.haze },
 });
 const { walk, flags } = H;
+walk.block((x, z) => x > WALK.x1 + 0.5 && !inMineBox(x, z));   // the mine is reached only down Bau's shaft
 const Q = new URLSearchParams(location.search);
 // ---- storage: one viewer's save slot, settings and look (localStorage may be missing or refuse: the game runs without)
 const store = {
@@ -212,13 +279,34 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water, v
     g.fillStyle = rgba('#6c6256', 0.55); g.beginPath(); g.ellipse(X(x), Z(z), 1.0 * ppu, 1.7 * ppu, a, 0, 7); g.fill();
     for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(X(x + (i - 2) * 0.42 + Math.sin(a) * 1.9), Z(z - 2.05 + Math.abs(i - 2) * 0.16), (0.3 - Math.abs(i - 2) * 0.04) * ppu, 0, 7); g.fill(); }
   }
+  // Bau's crystal mine, off the page's east edge: dark rock paper torn along its west edge, the maze's floor a little
+  // paler, darker bands under its walls, pebbles, cracks, specks of crystal; the cart rails from the ladder's chamber
+  { const B = H.bounds, edge = []; for (let z = B.z1 + 4; z >= B.z0 - 4; z -= 3) edge.push([152 + Math.sin(z * 0.37) * 1.6 + (rnd() - 0.5) * 1.4, z]);
+    torn([...edge, [B.x1 + 6, B.z0 - 4], [B.x1 + 6, B.z1 + 4]], '#26212c', 'rgba(120,110,140,0.5)');
+    torn([[MINE.x0 - 1.5, MINE.z0 - 1.5], [MINE.x1 + 1.5, MINE.z0 - 1.5], [MINE.x1 + 1.5, MINE.z1 + 1.5], [MINE_ANTE.x1 + 1.5, MINE.z1 + 1.5], [MINE_ANTE.x1 + 1.5, MINE_ANTE.z1 + 1.5], [MINE_ANTE.x0 - 1.5, MINE_ANTE.z1 + 1.5], [MINE_ANTE.x0 - 1.5, MINE.z1 + 1.5], [MINE.x0 - 1.5, MINE.z1 + 1.5]], '#4a4250', 'rgba(150,140,170,0.35)');
+    for (const c of MAZE.cells) { const [cx, cz] = mineCell(c.i, c.j); if (!vis(cx, cz, 6)) continue; g.fillStyle = rgba(c.hall ? '#5a5068' : rnd() < 0.5 ? '#524a5a' : '#463e4e', 0.6); g.fillRect(X(cx - MINE.cs / 2 + 0.6), Z(cz - MINE.cs / 2 + 0.6), (MINE.cs - 1.2) * ppu, (MINE.cs - 1.2) * ppu); }
+    for (const [x0, z0, x1, z1] of MAZE.walls) line([[x0, z0], [x1, z1]], 1.7, rgba('#1c1820', 0.75));
+    for (let k = 0; k < 1400; k++) {
+      const x = MINE.x0 + rnd() * (MINE.x1 - MINE.x0), z = MINE.z0 + rnd() * (MINE_ANTE.z1 - MINE.z0), r = (0.05 + rnd() * 0.12) * ppu, c = rnd();
+      if (!vis(x, z, 1) || (z > MINE.z1 && (x < MINE_ANTE.x0 || x > MINE_ANTE.x1))) continue;
+      g.fillStyle = c < 0.55 ? rgba('#2a2430', 0.7) : c < 0.93 ? rgba('#7a7088', 0.55) : rgba(c < 0.97 ? '#b9a6d6' : '#8fd0e0', 0.9);
+      g.beginPath(); g.ellipse(X(x), Z(z), r * 1.3, r, rnd() * 3, 0, 7); g.fill();
+    }
+    for (let k = 0; k < 40; k++) {
+      const x0 = MINE.x0 + rnd() * (MINE.x1 - MINE.x0), z0 = MINE.z0 + rnd() * (MINE.z1 - MINE.z0), a = rnd() * 6.283, pts = [[x0, z0]];
+      for (let i = 0; i < 3; i++) { const [px, pz] = pts[pts.length - 1]; pts.push([px + Math.cos(a + (rnd() - 0.5)) * 0.9, pz + Math.sin(a + (rnd() - 0.5)) * 0.9]); }
+      line(pts, 0.06, rgba('#1c1820', 0.7));
+    }
+    // the rails: from the chamber's foot up through the maze's door
+    for (let z = MINE_ANTE.z1 - 1; z > MINE.z1 - 7; z -= 0.8) { g.fillStyle = rgba('#5a3c24', 0.9); g.fillRect(X(196.4), Z(z - 0.16), 3.2 * ppu, 0.32 * ppu); }
+    for (const x of [196.9, 199.1]) line([[x, MINE_ANTE.z1 - 1], [x, MINE.z1 - 7]], 0.12, rgba('#8a8296', 0.95)); }
   // a beaten earth yard before the hut, another before the fisher's
   torn(blob(HUT.x - 4, HUT.z + 3.5, 5.5, 3.2), rgba(C.track, 0.85));
   torn(blob(MILL.x + 3.5, MILL.z + 3.2, 4.8, 3), rgba(C.track, 0.8));
   // meadow marks gathered in drifts: dry grass ticks, clover trefoils, chamomile
   drifts((x, y, r) => {
     const wx = x / ppu + H.bounds.x0, wz = y / ppu + H.bounds.z0;
-    if (REGION(wx, wz) === 'snow' || inLake(wx, wz) || inPond(wx, wz, 0.5)) return;
+    if (wx > 150 || REGION(wx, wz) === 'snow' || inLake(wx, wz) || inPond(wx, wz, 0.5)) return;
     const k = r();
     if (k < 0.62) { g.strokeStyle = rgba(r() < 0.5 ? '#8a9258' : '#a59a5a', 0.7); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 3, y - 5 - r() * 5); g.stroke(); }
     else if (k < 0.85) { g.fillStyle = rgba('#7f9454', 0.7); for (let q = 0; q < 3; q++) { const t = q / 3 * 6.283; g.beginPath(); g.arc(x + Math.cos(t) * 2, y + Math.sin(t) * 2, 1.9, 0, 7); g.fill(); } }
@@ -763,6 +851,199 @@ const giantSleep = () => P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#d98a78', 'print'); D.ell(g, -0.8, 2.1, 0.24, 0.14); D.ell(g, 0.8, 2.1, 0.24, 0.14);
 }, { w: 9.2, h: 4.6, name: 'giant-sleep' });
 
+// ---- the legends' pieces: Bau's crystal mine (rock ledges and pillars, glowing crystals, timber posts, a cart, the rope
+// ladder in its shaft of daylight, chests), its stone spiders; the marsh witch, her stilt hut and cauldron, her bottles;
+// the ice spirit, its frost shards and icicles; the lantern on her belt. A lit part (P.glow) shines in its own colour.
+const MC = { rock: '#544c5e', rockLight: '#6b6377', rockDark: '#3a3342', crystal: '#b9a6d6', crystalB: '#8fd0e0', timber: '#7a5634', timberDark: '#56391f' };
+const glowy = ([pts, paint], fn) => [pts, (P) => { paint(P); P.glow((g) => fn(g)); }];
+// a limb: a tapered strip from (x0, y0) to (x1, y1), w wide at its root
+const limb = (g, x0, y0, x1, y1, w) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2; D.poly(g, [[x0 + nx, y0 + ny], [x1 + nx * 0.6, y1 + ny * 0.6], [x1 - nx * 0.6, y1 - ny * 0.6], [x0 - nx, y0 - ny]]); };
+const shardPoly = (x, h, w, lean) => [[x - w / 2, 0], [x + w / 2, 0], [x + w / 2 + lean * 0.6, h * 0.8], [x + lean, h], [x - w / 2 + lean * 0.6, h * 0.8]];
+Object.assign(K, {
+  // a rock ledge facing the page: the maze's walls that run across it (low, so she stays in view behind them)
+  mineWall: (i) => {
+    const r = P2.rng(700 + i), W = 8.6, n = 12, top = Array.from({ length: n + 1 }, (_, k) => [-W / 2 + k * W / n, 1.35 + r() * 0.7]);
+    top[0][1] = 1.05; top[n][1] = 1.1;
+    const slabs = Array.from({ length: 8 }, (_, k) => [-3.7 + k * 1.05 + (r() - 0.5) * 0.3, 0.18 + r() * 0.5, 0.8 + r() * 0.5, 0.42 + r() * 0.3, (r() - 0.5) * 0.12]);
+    const cracks = Array.from({ length: 5 }, () => [-3.6 + r() * 7.2, 0.3 + r() * 0.8, 0.5 + r() * 0.6, (r() - 0.5) * 1.4]);
+    const gem = i % 2 === 0 ? -2.6 + r() * 5.2 : null, gemTop = gem == null ? 0 : top[Math.round((gem + W / 2) / W * n)][1];
+    const shards = gem == null ? [] : [[gem - 0.32, 0.75, 0.3, -0.25], [gem + 0.05, 1.05, 0.38, 0.04], [gem + 0.36, 0.7, 0.28, 0.3]];
+    const ht = (x) => { const k = Math.max(0, Math.min(n - 1, Math.floor((x + W / 2) / W * n))); return Math.min(top[k][1], top[k + 1][1]); };
+    return glowy(P2.drawnPiece((g, ink) => {
+      g.fillStyle = ink(MC.rockDark); D.poly(g, [[-W / 2, 0], ...top, [W / 2, 0]]);
+      for (const [x, y, w, h, t] of slabs) { const hh = Math.min(h, ht(x) - y - 0.16); if (hh < 0.15) continue; g.fillStyle = ink(shade(MC.rock, t)); D.poly(g, [[x - w / 2, y], [x + w / 2, y + 0.04], [x + w / 2 - 0.12, y + hh], [x - w / 2 + 0.1, y + hh - 0.03]]); }
+      g.fillStyle = ink(MC.rockLight); for (let k = 0; k < n; k++) { const [x0, y0] = top[k], [x1, y1] = top[k + 1]; D.poly(g, [[x0, y0 - 0.02], [x1, y1 - 0.02], [x1, y1 - 0.2], [x0, y0 - 0.2]]); }
+      for (const [x, h, w, lean] of shards) { g.fillStyle = ink(MC.crystal); D.poly(g, shardPoly(x, h, w, lean).map(([px, py]) => [px, py + gemTop - 0.25])); }
+      g.fillStyle = ink('#2a2430', 'print'); for (const [x, y, len, a] of cracks) D.poly(g, [[x, y], [x + Math.cos(a) * len * 0.5 + 0.04, y + Math.sin(a) * len * 0.5 - 0.2], [x + Math.cos(a) * len, y + Math.sin(a) * len * 0.5], [x + Math.cos(a) * len * 0.5, y + Math.sin(a) * len * 0.5 - 0.16]]);
+      g.fillStyle = ink('#8a8296', 'print'); for (let k = 0; k < 9; k++) D.ell(g, -3.9 + k * 0.95, 0.1 + (k % 3) * 0.08, 0.12, 0.05);
+    }, { w: W + 0.2, h: 2.4 + (gem == null ? 0 : 0.6), name: 'mineWall' }), (g) => { for (const [x, h, w, lean] of shards) D.poly(g, shardPoly(x, h * 0.92, w * 0.7, lean).map(([px, py]) => [px, py + gemTop - 0.2])); });
+  },
+  // a rock pillar: the walls that run into the page are files of these
+  minePillar: (i) => {
+    const r = P2.rng(740 + i), h = 1.9 + r() * 0.6, lean = (r() - 0.5) * 0.3, bands = Array.from({ length: 3 }, () => [0.25 + r() * (h - 0.6), 0.5 + r() * 0.5]);
+    return P2.drawnPiece((g, ink) => {
+      g.fillStyle = ink(MC.rockDark); D.poly(g, [[-0.95, 0], [-0.82, h * 0.5], [-0.5 + lean, h * 0.88], [0.04 + lean, h], [0.5 + lean, h * 0.8], [0.84, h * 0.42], [0.95, 0]]);
+      g.fillStyle = ink(MC.rock); D.poly(g, [[-0.76, 0.08], [-0.62, h * 0.48], [-0.34 + lean, h * 0.8], [0.02 + lean, h * 0.86], [-0.06, 0.08]]);
+      g.fillStyle = ink(MC.rockLight); D.poly(g, [[-0.44 + lean, h * 0.84], [0.04 + lean, h * 0.97], [0.3 + lean, h * 0.82], [0.0 + lean, h * 0.76]]);
+      g.fillStyle = ink('#2a2430', 'print'); for (const [y, w] of bands) D.rect(g, -w * 0.8, y, w * 1.4, 0.05, 0.02);
+      g.fillStyle = ink('#8a8296', 'print'); D.ell(g, 0.4, 0.12, 0.14, 0.05); D.ell(g, -0.5, 0.1, 0.1, 0.04);
+    }, { w: 2.1, h: h + 0.2, name: 'minePillar' });
+  },
+  // a cluster of glowing crystals (violet and ice-blue) on a rock foot
+  gcrystal: (i) => {
+    const r = P2.rng(760 + i), list = Array.from({ length: 5 }, (_, k) => [(k - 2) * 0.42 + (r() - 0.5) * 0.2, 0.9 + r() * 1.3 * (k === 2 ? 1.3 : 1), 0.36 + r() * 0.22, (k - 2) * 0.22 + (r() - 0.5) * 0.2, r() < 0.4 ? MC.crystalB : MC.crystal]);
+    list.sort((a, b) => b[1] - a[1]);
+    return glowy(P2.drawnPiece((g, ink) => {
+      for (const [x, h, w, lean, col] of list) {
+        g.fillStyle = ink(col); D.poly(g, shardPoly(x, h, w, lean));
+        g.fillStyle = ink(shade(col, -0.2), 'print'); D.poly(g, [[x, 0], [x + w / 2, 0], [x + w / 2 + lean * 0.6, h * 0.8], [x + lean, h]]);
+        g.fillStyle = ink('#f6f2ff', 'print'); D.poly(g, [[x - w * 0.3, 0.2], [x - w * 0.16, 0.2], [x - w * 0.1 + lean * 0.5, h * 0.7], [x - w * 0.24 + lean * 0.5, h * 0.66]]);
+      }
+      g.fillStyle = ink(MC.rockDark); D.ell(g, 0, 0.22, 1.25, 0.2);
+    }, { w: 3.9, h: 3.2, name: 'gcrystal' }), (g) => { for (const [x, h, w, lean] of list) D.poly(g, shardPoly(x, h * 0.95, w * 0.8, lean)); });
+  },
+  // a timber post of the old workings; one in two carries a little oil lamp on a hook
+  minePost: (i) => {
+    const lit = i % 2 === 1;
+    return glowy(P2.drawnPiece((g, ink) => {
+      g.fillStyle = ink(MC.timberDark); D.rect(g, -0.2, 0, 0.4, 3.0, 0.04);
+      g.fillStyle = ink(MC.timber); D.rect(g, -0.14, 0.06, 0.14, 2.86, 0.03);
+      g.fillStyle = ink(MC.timberDark); D.poly(g, [[0.15, 2.45], [0.62, 2.95], [0.62, 3.08], [0.15, 2.72]]);
+      if (lit) { g.fillStyle = ink('#3a2a1e'); D.rect(g, 0.52, 2.28, 0.06, 0.7, 0.02); D.rect(g, 0.36, 1.86, 0.38, 0.12, 0.03); D.poly(g, [[0.38, 2.28], [0.72, 2.28], [0.55, 2.46]]); g.fillStyle = ink('#ffcf72'); D.rect(g, 0.4, 1.96, 0.3, 0.34, 0.06); }
+      g.fillStyle = ink('#2a1608', 'print'); for (const y of [0.6, 1.5, 2.4]) D.ell(g, 0, y, 0.04, 0.04);
+    }, { w: 1.5, h: 3.2, name: 'minePost' }), (g) => { if (lit) D.rect(g, 0.42, 1.98, 0.26, 0.3, 0.05); });
+  },
+  // an ore cart heaped with crystals, on its wheels
+  cart: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink(MC.crystal); D.poly(g, [[-1.0, 1.4], [-0.7, 2.1], [-0.4, 1.7], [-0.1, 2.4], [0.25, 1.8], [0.55, 2.2], [0.95, 1.4]]);
+    g.fillStyle = ink('#5a4a3e'); D.poly(g, [[-1.35, 0.5], [1.35, 0.5], [1.5, 1.55], [-1.5, 1.55]]);
+    g.fillStyle = ink('#7a6250', 'print'); for (const x of [-0.8, 0, 0.8]) D.rect(g, x - 0.04, 0.58, 0.08, 0.9, 0.02); D.rect(g, -1.4, 1.38, 2.8, 0.08, 0.02);
+    g.fillStyle = ink('#2e2a2c'); for (const x of [-0.85, 0.85]) D.ell(g, x, 0.38, 0.38, 0.38);
+    g.fillStyle = ink('#8a8296', 'print'); for (const x of [-0.85, 0.85]) D.ell(g, x, 0.38, 0.12, 0.12);
+  }, { w: 3.2, h: 2.6, name: 'cart' }), (g) => D.poly(g, [[-0.9, 1.5], [-0.7, 2.0], [-0.4, 1.65], [-0.1, 2.3], [0.25, 1.75], [0.55, 2.1], [0.85, 1.5]])),
+  // the rope ladder down from Bau's cave, in its shaft of daylight
+  ladder: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#efe2b4'); D.poly(g, [[-1.7, 0], [1.7, 0], [0.75, 6.4], [-0.55, 6.4]]);
+    g.fillStyle = ink('#c9a65e'); D.rect(g, -0.52, 0.1, 0.08, 6.3, 0.03); D.rect(g, 0.44, 0.1, 0.08, 6.3, 0.03);
+    g.fillStyle = ink('#8a6440'); for (let k = 0; k < 11; k++) D.rect(g, -0.55, 0.45 + k * 0.55, 1.1, 0.12, 0.04);
+    g.fillStyle = ink('#f8f0d0', 'print'); for (let k = 0; k < 9; k++) D.ell(g, -1.2 + k * 0.3, 0.5 + (k * 37 % 50) / 10, 0.05, 0.05);
+  }, { w: 3.6, h: 6.5, name: 'ladder' }), (g) => { D.poly(g, [[-1.7, 0], [1.7, 0], [0.75, 6.4], [-0.55, 6.4]]); g.fillStyle = '#000'; D.rect(g, -0.55, 0.1, 0.13, 6.3, 0.03); D.rect(g, 0.42, 0.1, 0.13, 6.3, 0.03); for (let k = 0; k < 11; k++) D.rect(g, -0.55, 0.45 + k * 0.55, 1.1, 0.12, 0.04); }),
+  chestShut: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#6e4326'); D.rect(g, -0.9, 0, 1.8, 0.95, 0.06);
+    g.fillStyle = ink('#84542f'); D.poly(g, [[-0.9, 0.9], [0.9, 0.9], [0.86, 1.2], [0.6, 1.42], [0, 1.52], [-0.6, 1.42], [-0.86, 1.2]]);
+    g.fillStyle = ink('#c9a14a'); for (const x of [-0.62, 0.5]) D.rect(g, x, 0, 0.14, 1.46, 0.03); D.rect(g, -0.9, 0.86, 1.8, 0.1, 0.03);
+    g.fillStyle = ink('#e0c060'); D.rect(g, -0.15, 0.58, 0.3, 0.36, 0.05);
+    g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0, 0.72, 0.05, 0.07); for (const x of [-0.75, -0.3, 0.3, 0.75]) D.ell(g, x, 0.4, 0.03, 0.03);
+  }, { w: 1.9, h: 1.6, name: 'chestShut' }),
+  chestOpen: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#84542f'); D.poly(g, [[-0.9, 0.9], [0.9, 0.9], [0.84, 1.75], [0.6, 2.0], [-0.6, 2.0], [-0.84, 1.75]]);
+    g.fillStyle = ink('#5a3a22', 'print'); D.poly(g, [[-0.78, 0.98], [0.78, 0.98], [0.72, 1.7], [-0.72, 1.7]]);
+    g.fillStyle = ink('#ffe08a'); D.ell(g, 0, 1.0, 0.8, 0.24);
+    g.fillStyle = ink('#6e4326'); D.rect(g, -0.9, 0, 1.8, 0.95, 0.06);
+    g.fillStyle = ink('#c9a14a'); for (const x of [-0.62, 0.5]) D.rect(g, x, 0, 0.14, 0.95, 0.03); D.rect(g, -0.9, 0.86, 1.8, 0.1, 0.03);
+    g.fillStyle = ink('#2a1608', 'print'); for (const x of [-0.75, -0.3, 0.3, 0.75]) D.ell(g, x, 0.4, 0.03, 0.03);
+  }, { w: 1.9, h: 2.1, name: 'chestOpen' }), (g) => D.ell(g, 0, 1.02, 0.78, 0.22)),
+});
+// a stone spider facing right: a round grey abdomen, a small head with four red eyes, eight jointed legs; the chief is
+// twice the size and carries violet crystals on its back
+const SPIDER_COAT = { body: '#6d6775', dark: '#3f3a48', light: '#8a8494', eye: '#e0442a', name: 'spider' };
+const spiderPiece = (k = SPIDER_COAT) => P2.drawnPiece((g, ink) => {
+  const hips = [[-0.1, 0.78], [0.12, 0.8], [0.3, 0.8], [0.48, 0.78]], knees = [[-1.35, 1.38], [-0.62, 1.52], [0.95, 1.5], [1.55, 1.3]], feet = [[-1.72, 0], [-0.95, 0], [1.05, 0], [1.72, 0]];
+  g.fillStyle = ink(k.dark); for (let i = 0; i < 4; i++) { const [hx, hy] = hips[i], [kx, ky] = knees[i], [fx] = feet[i]; limb(g, hx, hy, kx * 0.85, ky * 0.92, 0.16); limb(g, kx * 0.85, ky * 0.92, fx * 0.88 + 0.05, 0, 0.12); }
+  g.fillStyle = ink(k.body); D.ell(g, -0.55, 0.98, 0.78, 0.62);
+  g.fillStyle = ink(k.light); D.ell(g, -0.72, 1.22, 0.45, 0.26);
+  if (k.crystals) { g.fillStyle = ink(k.crystals); for (const [x, h, w, lean] of [[-1.0, 0.62, 0.22, -0.2], [-0.62, 0.86, 0.26, 0.0], [-0.24, 0.6, 0.22, 0.22]]) D.poly(g, shardPoly(x, h, w, lean).map(([px, py]) => [px, py + 1.42 - Math.abs(x + 0.6) * 0.3])); }
+  g.fillStyle = ink(k.body); D.ell(g, 0.5, 0.86, 0.5, 0.4);
+  g.fillStyle = ink(shade(k.dark, 0.1)); for (let i = 0; i < 4; i++) { const [hx, hy] = hips[i], [kx, ky] = knees[i], [fx] = feet[i]; limb(g, hx + 0.12, hy - 0.06, kx, ky, 0.14); limb(g, kx, ky, fx, 0, 0.1); }
+  g.fillStyle = ink(k.dark); D.poly(g, [[0.82, 0.62], [0.96, 0.6], [0.9, 0.36]]); D.poly(g, [[0.66, 0.6], [0.8, 0.58], [0.72, 0.38]]);
+  g.fillStyle = ink(k.eye, 'print'); for (const [x, y, rr] of [[0.82, 1.0, 0.07], [0.68, 1.06, 0.06], [0.9, 0.9, 0.05], [0.74, 0.94, 0.045]]) D.ell(g, x, y, rr, rr);
+  g.fillStyle = ink('#2a2430', 'print'); for (let i = 0; i < 4; i++) D.ell(g, -0.95 + i * 0.28, 0.9 + (i % 2) * 0.12, 0.07, 0.05);
+}, { w: 3.7, h: k.crystals ? 2.6 : 2.0, name: k.name });
+// the marsh witch facing right: a stooped crone in a green shawl and a crooked hat, a gnarled stick, a bottle at her belt
+const witchPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#6b4a2e'); D.poly(g, [[0.86, 0], [0.98, 0], [1.16, 2.9], [1.32, 3.2], [1.12, 3.32], [1.02, 3.0]]);
+  g.fillStyle = ink('#2a1e18'); D.ell(g, -0.32, 0.1, 0.28, 0.11); D.ell(g, 0.32, 0.1, 0.28, 0.11);
+  g.fillStyle = ink('#3f4a3a'); D.poly(g, [[-0.95, 0.08], [0.8, 0.08], [0.48, 1.62], [-0.6, 1.62]]);
+  g.fillStyle = ink('#7a5a8a'); D.poly(g, [[-0.5, 0.3], [-0.1, 0.3], [-0.16, 0.7], [-0.52, 0.68]]);
+  g.fillStyle = ink('#5d6b4a'); D.poly(g, [[-0.82, 1.32], [0.62, 1.32], [0.5, 2.42], [-0.3, 2.56], [-0.7, 2.2]]);
+  g.fillStyle = ink('#c9c4b8'); D.poly(g, [[-0.5, 2.2], [-0.12, 2.9], [0.1, 2.5], [-0.05, 1.9], [-0.62, 1.8]]);
+  g.fillStyle = ink('#d9c8a8'); D.ell(g, 0.2, 2.68, 0.32, 0.34); D.poly(g, [[0.42, 2.74], [0.82, 2.56], [0.46, 2.56]]);
+  g.fillStyle = ink('#c9c4b8'); D.ell(g, -0.06, 2.62, 0.16, 0.3);
+  g.fillStyle = ink('#2f3a2e'); D.ell(g, 0.08, 2.98, 0.9, 0.14); D.poly(g, [[-0.42, 2.98], [0.52, 2.98], [0.08, 3.7], [-0.36, 4.16], [-0.6, 4.02], [-0.22, 3.6]]);
+  g.fillStyle = ink('#7a5a8a'); D.poly(g, [[-0.38, 3.02], [0.5, 3.02], [0.42, 3.18], [-0.3, 3.18]]);
+  g.fillStyle = ink('#5d6b4a'); D.poly(g, [[0.3, 2.3], [0.55, 2.34], [1.1, 1.86], [0.98, 1.68]]);
+  g.fillStyle = ink('#d9c8a8'); D.ell(g, 1.06, 1.8, 0.13, 0.12);
+  g.fillStyle = ink('#7ac06a'); D.ell(g, -0.62, 1.2, 0.17, 0.2); g.fillStyle = ink('#b88a5a'); D.rect(g, -0.68, 1.36, 0.12, 0.1, 0.02);
+  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.34, 2.76, 0.045, 0.05); D.rect(g, 0.24, 2.86, 0.18, 0.04, 0.02);
+  g.fillStyle = ink('#8a9a52', 'print'); D.ell(g, 0.56, 2.62, 0.04, 0.04);
+  g.fillStyle = ink('#c9c4b8', 'print'); for (let i = 0; i < 6; i++) D.poly(g, [[-0.78 + i * 0.24, 1.36], [-0.66 + i * 0.24, 1.36], [-0.72 + i * 0.24, 1.16]]);
+}, { w: 2.8, h: 4.3, name: 'witch' });
+Object.assign(K, {
+  // the witch's hut on stilts above the bog: a crooked thatch, a round green-lit window, bottles hung under the eave
+  stiltHut: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#4e3a2a'); for (const x of [-2.0, -0.7, 0.7, 1.9]) D.rect(g, x - 0.12, 0, 0.24, 2.1, 0.04);
+    g.fillStyle = ink('#5a4030'); D.poly(g, [[0.3, 0], [0.5, 0], [-0.1, 2.0], [-0.3, 2.0]]); D.poly(g, [[-0.4, 2.0], [-0.2, 2.0], [0.5, 0], [0.3, 0]]);
+    g.fillStyle = ink('#6b4a2e'); D.rect(g, -2.45, 1.86, 4.9, 0.3, 0.05);
+    g.fillStyle = ink('#7a6a4e'); D.poly(g, [[-2.1, 2.12], [2.0, 2.12], [1.82, 4.2], [-2.0, 4.32]]);
+    g.fillStyle = ink('#8a6f4a'); D.poly(g, [[-2.75, 3.98], [2.6, 4.08], [0.7, 6.1], [0.2, 6.3], [-0.2, 6.0]]);
+    g.fillStyle = ink('#5d4a32'); D.rect(g, 1.0, 4.6, 0.4, 1.3, 0.05);
+    g.fillStyle = ink('#3e2e20'); D.rect(g, -1.4, 2.16, 0.8, 1.42, 0.25);
+    g.fillStyle = ink('#a8e07a'); D.ell(g, 0.8, 3.24, 0.42, 0.42);
+    g.fillStyle = ink('#4e3a2a', 'print'); D.rect(g, 0.78, 2.84, 0.05, 0.8, 0.02); D.rect(g, 0.4, 3.22, 0.8, 0.05, 0.02);
+    g.fillStyle = ink('#5a4632', 'print'); for (let i = 0; i < 6; i++) D.rect(g, -1.95, 2.4 + i * 0.32, 3.8, 0.04, 0.02);
+    g.fillStyle = ink('#6a5634', 'print'); for (let i = 0; i < 14; i++) D.poly(g, [[-2.4 + i * 0.36, 4.06], [-2.3 + i * 0.36, 4.06], [-2.0 + i * 0.3, 5.2 - Math.abs(i - 7) * 0.08]]);
+    g.fillStyle = ink('#7ac06a', 'print'); D.ell(g, -1.9, 3.7, 0.1, 0.13); g.fillStyle = ink('#c8682e', 'print'); D.ell(g, 1.6, 3.76, 0.09, 0.12); g.fillStyle = ink('#7a5a8a', 'print'); D.ell(g, -0.3, 3.9, 0.08, 0.11);
+  }, { w: 5.8, h: 6.5, name: 'stiltHut' }), (g) => D.ell(g, 0.8, 3.24, 0.4, 0.4)),
+  // her cauldron: a pot-bellied black kettle on three legs over embers, a green brew bubbling over its lip
+  cauldron: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#e3883a'); D.poly(g, [[-0.6, 0.1], [-0.4, 0.62], [-0.18, 0.42], [0, 0.8], [0.2, 0.42], [0.42, 0.64], [0.6, 0.1]]);
+    g.fillStyle = ink('#2e2a28'); for (const x of [-0.9, 0.9]) D.poly(g, [[x - 0.1, 0], [x + 0.1, 0], [x * 0.7 + 0.08, 0.7], [x * 0.7 - 0.08, 0.7]]);
+    g.fillStyle = ink('#34302e'); D.ell(g, 0, 1.15, 1.15, 0.75);
+    g.fillStyle = ink('#4a4542'); D.ell(g, 0, 1.78, 1.12, 0.2);
+    g.fillStyle = ink('#8fd86a'); D.ell(g, 0, 1.8, 0.95, 0.14); for (const [x, y, rr] of [[-0.4, 1.98, 0.14], [0.1, 2.06, 0.18], [0.5, 1.96, 0.12], [-0.06, 2.26, 0.1], [0.2, 2.28, 0.09]]) D.ell(g, x, y, rr, rr);
+    g.fillStyle = ink('#5e5854', 'print'); D.ell(g, -0.5, 1.15, 0.22, 0.4);
+  }, { w: 2.6, h: 2.6, name: 'cauldron' }), (g) => { D.ell(g, 0, 1.8, 0.95, 0.14); for (const [x, y, rr] of [[-0.4, 1.98, 0.14], [0.1, 2.06, 0.18], [0.5, 1.96, 0.12], [-0.06, 2.26, 0.1], [0.2, 2.28, 0.09]]) D.ell(g, x, y, rr, rr); }),
+  bottle: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#7ac06a'); D.ell(g, 0, 0.32, 0.3, 0.32); D.rect(g, -0.09, 0.5, 0.18, 0.3, 0.03);
+    g.fillStyle = ink('#b88a5a'); D.rect(g, -0.11, 0.76, 0.22, 0.14, 0.03);
+    g.fillStyle = ink('#d8f4c8', 'print'); D.ell(g, -0.12, 0.38, 0.06, 0.12);
+  }, { w: 0.7, h: 0.95, name: 'bottle' }), (g) => D.ell(g, 0, 0.32, 0.26, 0.28)),
+  // the ice spirit's frost shards and its icicles (tip at the foot, so they fall point first)
+  shard: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#bfe6f5'); D.poly(g, [[0, 0], [0.38, 0.7], [0.12, 1.6], [-0.3, 0.8]]);
+    g.fillStyle = ink('#8fc6e0', 'print'); D.poly(g, [[0, 0], [0.38, 0.7], [0.12, 1.6], [0.04, 0.7]]);
+  }, { w: 0.9, h: 1.7, name: 'shard' }), (g) => D.poly(g, [[0, 0.1], [0.32, 0.7], [0.12, 1.5], [-0.24, 0.8]])),
+  icicle: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#cfeefa'); D.poly(g, [[0, 0], [0.3, 1.6], [0.22, 2.0], [-0.22, 2.0], [-0.3, 1.6]]);
+    g.fillStyle = ink('#9ccde4', 'print'); D.poly(g, [[0, 0], [0.3, 1.6], [0.22, 2.0], [0.04, 2.0]]);
+  }, { w: 0.7, h: 2.1, name: 'icicle' }), (g) => D.poly(g, [[0, 0.2], [0.22, 1.6], [-0.2, 1.6]])),
+  // her lantern: a little tin lamp with a warm pane, hung on her belt
+  lantern: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#3a2e24'); D.rect(g, -0.2, 0, 0.4, 0.08, 0.02); D.poly(g, [[-0.22, 0.6], [0.22, 0.6], [0, 0.8]]); D.ell(g, 0, 0.86, 0.08, 0.08);
+    g.fillStyle = ink('#ffd27a'); D.rect(g, -0.16, 0.06, 0.32, 0.56, 0.05);
+    g.fillStyle = ink('#3a2e24', 'print'); D.rect(g, -0.02, 0.06, 0.04, 0.56, 0.01);
+  }, { w: 0.6, h: 0.98, name: 'lantern' }), (g) => D.rect(g, -0.15, 0.08, 0.3, 0.52, 0.05)),
+});
+// the ice spirit: a floating frost-maiden in a long icy robe, a crown of ice spikes; angry (its chest hollow where the
+// winter heart was), calm, or whole again with the heart's blue light
+const spiritPiece = (face, heart) => glowy(P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#9fc6dc'); D.poly(g, [[0.1, 0], [0.5, 0.5], [1.05, 1.45], [1.38, 2.6], [0.92, 3.08], [-0.92, 3.08], [-1.38, 2.6], [-1.0, 1.4], [-0.4, 0.55]]);
+  g.fillStyle = ink('#cfe6f0'); D.poly(g, [[0.12, 0.3], [0.46, 0.7], [0.86, 1.5], [1.05, 2.6], [0.7, 2.98], [-0.7, 2.98], [-1.05, 2.6], [-0.8, 1.5], [-0.32, 0.72]]);
+  g.fillStyle = ink('#b6dcec'); for (const s of [-1, 1]) D.poly(g, [[s * 0.75, 2.95], [s * 1.25, 2.7], [s * 1.75, 1.9], [s * 1.5, 1.78], [s * 0.95, 2.2]]);
+  g.fillStyle = ink('#8fd0e8'); for (const [x, h] of [[-0.42, 0.42], [-0.2, 0.62], [0, 0.82], [0.2, 0.62], [0.42, 0.42]]) D.poly(g, [[x - 0.12, 3.62], [x + 0.12, 3.62], [x, 3.62 + h]]);
+  g.fillStyle = ink('#eef8fc'); D.ell(g, 0, 3.34, 0.55, 0.58);
+  g.fillStyle = ink('#dff1f8'); D.poly(g, [[-0.58, 3.4], [-0.7, 2.6], [-0.4, 2.9]]); D.poly(g, [[0.58, 3.4], [0.7, 2.6], [0.4, 2.9]]);
+  g.fillStyle = ink(heart ? '#5fb6ff' : '#4a6a8a'); D.poly(g, [[0, 1.82], [0.24, 2.12], [0, 2.44], [-0.24, 2.12]]);
+  g.fillStyle = ink('#2a4a6a', 'print');
+  if (face === 'angry') { D.poly(g, [[-0.36, 3.56], [-0.08, 3.4], [-0.08, 3.46], [-0.36, 3.62]]); D.poly(g, [[0.36, 3.56], [0.08, 3.4], [0.08, 3.46], [0.36, 3.62]]); D.rect(g, -0.16, 3.06, 0.32, 0.05, 0.02); }
+  else { for (const s of [-1, 1]) D.poly(g, [[s * 0.32, 3.36], [s * 0.2, 3.3], [s * 0.08, 3.36], [s * 0.1, 3.4], [s * 0.2, 3.35], [s * 0.3, 3.4]]); D.poly(g, [[-0.14, 3.12], [0, 3.05], [0.14, 3.12], [0, 3.09]]); }
+  g.fillStyle = ink(face === 'angry' ? '#5fd0ff' : '#d98a98', 'print'); if (face === 'angry') { D.ell(g, -0.22, 3.34, 0.08, 0.06); D.ell(g, 0.22, 3.34, 0.08, 0.06); } else { D.ell(g, -0.34, 3.18, 0.08, 0.05); D.ell(g, 0.34, 3.18, 0.08, 0.05); }
+  g.fillStyle = ink('#ffffff', 'print'); for (const [x, y] of [[-0.6, 1.2], [0.5, 0.9], [0.8, 2.2], [-0.9, 2.3], [0.1, 0.5]]) D.ell(g, x, y, 0.05, 0.05);
+}, { w: 3.8, h: 4.5, name: 'spirit' }), (g) => {
+  for (const [x, h] of [[-0.42, 0.42], [-0.2, 0.62], [0, 0.82], [0.2, 0.62], [0.42, 0.42]]) D.poly(g, [[x - 0.1, 3.66], [x + 0.1, 3.66], [x, 3.6 + h]]);
+  if (face === 'angry') { D.ell(g, -0.22, 3.34, 0.07, 0.05); D.ell(g, 0.22, 3.34, 0.07, 0.05); }
+  if (heart) D.poly(g, [[0, 1.86], [0.2, 2.12], [0, 2.4], [-0.2, 2.12]]);
+});
 // ---- stamps: one print, many cards (a grove of thirty trees from a dozen prints) -------------------------------------
 const stamps = new Map();
 function stamp(key, n, make, opts = {}) {
@@ -1356,6 +1637,10 @@ const BEAST = {
   silverfox: { piece: foxPiece, swap: { fox: '#a3a6ad', foxDark: '#5e6169' }, hp: 3, speed: 6.6, aggro: 15, reach: 2.5, windup: 0.24, cool: 1.0, scale: 1.08, steals: true, colors: ['#a3a6ad', '#5e6169', C.cream] },
   // the cave bats at the giant's door: they fly, swoop and scratch
   bat: { piece: batPiece, hp: 2, speed: 6.2, aggro: 13, reach: 2.4, windup: 0.22, cool: 1.05, scale: 1.0, fly: true, colors: ['#4a3a4e', '#6a5670', '#e9c34a'] },
+  // the crystal mine: stone spiders, their crystal-backed chief (asleep in the deep hall till she comes), the mine's bats
+  spider: { piece: () => spiderPiece(), hp: 4, speed: 4.8, aggro: 10, reach: 2.4, windup: 0.32, cool: 1.15, scale: 1.0, colors: ['#6d6775', '#3f3a48', '#e0442a'] },
+  spiderking: { piece: () => spiderPiece({ body: '#5d566a', dark: '#2f2a38', light: '#7a7290', eye: '#ff5a2a', crystals: '#b9a6d6', name: 'spiderking' }), hp: 18, dmg: 2, speed: 4.6, aggro: 16, reach: 3.6, windup: 0.5, cool: 1.0, scale: 2.0, kb: 2.5, keep: 2.6, colors: ['#5d566a', '#b9a6d6', '#e0442a'] },
+  cavebat: { piece: batPiece, hp: 2, speed: 6.0, aggro: 11, reach: 2.4, windup: 0.24, cool: 1.1, scale: 0.95, fly: true, colors: ['#4a3a4e', '#6a5670', '#e9c34a'] },
 };
 const beastMat = {};
 const beasts = [];
@@ -1603,6 +1888,88 @@ function buildGiantRig() {
   rig = { root, body, legL, legR, armL, armR, head, angry, kind, thorn, thorn0: thorn.position.clone(), stars, rock, mk };
 }
 
+// ---- 11d. the legends' places. Bau's crystal mine: the maze's walls (rock ledges across the page, files of pillars
+// into it), glowing crystals at the dead walls, timber posts at the passages, chests in the far dead ends and the
+// spider chief's hoard in the deep hall, the rope ladder up to Bau's cave; three lamps (her lantern, the daylight down
+// the shaft, the hall's crystals) that only the cave's light turns on. The marsh witch's clearing: her stilt hut, her
+// cauldron, two silver foxes asleep at her feet. The ice spirit by the frozen pond: a rig of cards (three faces, three
+// frost shards) that rises out of the ice when its tale comes.
+let mineChests = [], lanternRig = null, witchH = null, witchNpc = null, potH = null, spiritRig = null, spiritNpc = null;
+const familiars = [];
+const glowStamp = (key, n, make, col, k) => {
+  const s = stamp(key, n, make);
+  for (const it of stamps.get(key)) { const m = it.mat[0]; if (m.emissiveMap && !m.userData.tinted) { m.emissive.set(col); m.emissiveIntensity = k; m.userData.tinted = true; } }
+  return s;
+};
+const gcard = (key, n, make, col, k, x, z, o = {}) => { const s = glowStamp(key, n, make, col, k); return popup(s.pts, null, { materials: s.mat, x, z, ...o }); };
+const fxCard = ([pts, paint], seed, col, glow, px = 60) => makeCard(pts, { paint, paper: H.paper, thickness: 0.04, edgeWidth: 0.03, pxPerUnit: px, folds: [], back: 'mirror', seed, glowColor: col, glow });
+function buildMine() {
+  const cs = MINE.cs;
+  for (const [x0, z0, x1, z1, dir] of MAZE.walls) {
+    walk.wall(x0, z0, x1, z1, { r: 0.75, name: 'mine' });
+    if (dir === 'h') { const x = (x0 + x1) / 2; later(x, z0, () => gcard('mineWall', 4, K.mineWall, '#b48cff', 0.9, x, z0, {})); }
+    else for (let k = 0; k < 4; k++) { const z = z0 + 1 + k * 2; later(x0, z, () => card('minePillar', 4, K.minePillar, x0 + (rnd() - 0.5) * 0.25, z, { scale: between(0.86, 1.06) })); }
+  }
+  // crystals against the dead north walls, timber posts at the passages north, a few loose rocks
+  const r = P2.rng(9300);
+  for (const c of MAZE.cells) {
+    if (c.hall) continue;
+    const [cx, cz] = mineCell(c.i, c.j), north = c.open.some(([, dj]) => dj === -1);
+    if (!north && r() < 0.5) { const x = cx + (r() - 0.5) * 4.4, z = cz - cs / 2 + 1.1, s = 0.62 + r() * 0.35; later(x, z, () => gcard('gcrystal', 4, K.gcrystal, '#b48cff', 0.75, x, z, { scale: s, solid: 0.5 * s })); }
+    if (north && r() < 0.55) for (const sx of [-1, 1]) { const x = cx + sx * (cs / 2 - 0.75), z = cz - cs / 2 + 0.2; later(x, z, () => gcard('minePost', 2, K.minePost, '#ffb45a', 1.8, x, z, { solid: 0.3 })); }
+    if (r() < 0.3) { const x = cx + (r() - 0.5) * 3.6, z = cz + (r() - 0.5) * 3.6, s = 0.55 + r() * 0.3; later(x, z, () => card('minePillar', 4, K.minePillar, x, z, { scale: s * 0.6, solid: 0.45 })); }
+  }
+  // the deep hall: tall crystals round its walls, the hoard
+  for (const [x, z, s] of [[188.6, -148.6, 1.3], [192.4, -149, 1.0], [203.6, -149, 1.1], [207.6, -148.4, 1.35], [187.6, -140, 0.9], [208.6, -139.4, 1.0], [195, -148.8, 0.7], [201.2, -148.9, 0.75]])
+    later(x, z, () => gcard('gcrystal', 4, K.gcrystal, '#b48cff', 0.75, x, z, { scale: s, solid: 0.6 * s }));
+  // the entrance chamber: the ladder down from Bau's cave in its shaft of daylight, the ore cart on its rails
+  gcard('ladder', 1, K.ladder, '#ffe6a0', 1.3, MINE_LADDER[0], MINE_LADDER[1] - 1.0, { yaw: 0.32 });
+  gcard('cart', 1, K.cart, '#b48cff', 1.4, 198, -60.6, { solid: 1.3 });
+  for (const [x, z] of [[187.4, -68.6], [208.6, -68.6]]) gcard('minePost', 2, K.minePost, '#ffb45a', 1.8, x, z, { solid: 0.3 });
+  // the chests: the three far dead ends, the hoard in the hall (each a shut card and an open one)
+  const spots = MAZE.chests.map((e, k) => { const [cx, cz] = mineCell(e.i, e.j); return { k, x: cx - e.exit[0] * 2.0, z: cz - e.exit[1] * 2.0, exit: e.exit }; });
+  spots.push({ k: 3, x: MINE_HOARD[0], z: MINE_HOARD[1], hoard: true, exit: [0, 1] });
+  mineChests = spots.map((c) => {
+    const sc = c.hoard ? 1.45 : 1.1, shut = card('chestShut', 1, K.chestShut, c.x, c.z, { scale: sc, solid: 0.9 * sc }), open = gcard('chestOpen', 1, K.chestOpen, '#ffd27a', 1.6, c.x, c.z, { scale: sc });
+    open.group.visible = false;
+    return { ...c, shut, open, sc, popT: 1 };
+  });
+  if (mineChests[3]) for (const [dx, s] of [[-2.4, 0.8], [2.5, 0.9]]) gcard('gcrystal', 4, K.gcrystal, '#b48cff', 0.75, MINE_HOARD[0] + dx, MINE_HOARD[1] - 0.4, { scale: s });
+  // the beasts of the mine: stone spiders and cave bats in cells away from the door; the chief asleep in the hall
+  const rr = P2.rng(9401), pool = MAZE.cells.filter((c) => !c.hall && c.d >= 3).map((c) => ({ c, k: rr() })).sort((a, b) => a.k - b.k).map((o) => o.c), used = [];
+  const take = () => { const c = pool.find((q) => used.every((u) => Math.abs(u.i - q.i) + Math.abs(u.j - q.j) > 1)) || pool[0]; used.push(c); pool.splice(pool.indexOf(c), 1); return mineCell(c.i, c.j); };
+  for (let k = 0; k < 6; k++) { const [x, z] = take(); beast('spider', x, z); }
+  for (let k = 0; k < 4; k++) { const [x, z] = take(); beast('cavebat', x, z + 1); }
+  beast('spiderking', MINE_HALL_AT[0], MINE_HALL_AT[1]); beasts[beasts.length - 1].dormant = true;
+  // the lamps (made dark; only the cave's light turns them up): her lantern, the shaft's daylight, the hall's glow
+  H.lamp(MINE_DOOR[0], 2.4, MINE_DOOR[1], 9, 15); H.lamp(MINE_LADDER[0], 4.6, MINE_LADDER[1] + 1.4, 5, 13); H.lamp(198, 3.4, -144, 6, 18);
+  // her lantern: two crossed cards on her belt, shown in the mine
+  { const pc = K.lantern(); lanternRig = new H.THREE.Group(); for (const yaw of [0, Math.PI / 2]) { const m = fxCard(pc, 861, '#ffc45a', 2.4, 90); m.rotation.y = yaw; lanternRig.add(m); }
+    lanternRig.position.set(-0.6, 1.0, 0.25); lanternRig.scale.setScalar(0.75); lanternRig.visible = false; H.hero.pivot.add(lanternRig); }
+}
+function buildWitch() {
+  mark(WITCH.x, WITCH.z, 10); mark(WITCH_HUT[0], WITCH_HUT[1], 5.5); mark(WITCH_POT[0], WITCH_POT[1], 2.5);
+  later(WITCH_HUT[0], WITCH_HUT[1], () => gcard('stiltHut', 1, K.stiltHut, '#8fe06a', 0.9, WITCH_HUT[0], WITCH_HUT[1], { yaw: 0.12, solid: 2.7 }));
+  potH = gcard('cauldron', 1, K.cauldron, '#8fe06a', 1.2, WITCH_POT[0], WITCH_POT[1], { solid: 1.1 });
+  const [pts, paint] = witchPiece(); witchH = popup(pts, paint, { x: WITCH.x, z: WITCH.z, scale: 1.18, yaw: 0 });
+  witchH.group.children[0].children[0].name = 'witch';
+  witchNpc = { id: 'witch', x: WITCH.x, z: WITCH.z, r: 5, rig: true, who: '안개 늪 마녀', can: () => taleAt('witchTalk') };
+  npcs.push(witchNpc);
+  for (const [dx, dz] of [[-4.2, 2.4], [4.4, 2.8]]) { beast('silverfox', WITCH.x + dx, WITCH.z + dz); const b = beasts[beasts.length - 1]; b.dormant = true; familiars.push(b); }
+}
+function buildSpirit() {
+  mark(SPIRIT.x, SPIRIT.z, 9);
+  const mk = (pc, seed, glow = 1.4) => { const m = fxCard(pc, seed, '#a8e4ff', glow, 48); m.castShadow = true; return m; };
+  const root = new H.THREE.Group(), body = new H.THREE.Group(); root.add(body);
+  const angry = mk(spiritPiece('angry', false), 801), calm = mk(spiritPiece('calm', false), 802), whole = mk(spiritPiece('calm', true), 803);
+  body.add(angry, calm, whole);
+  const shards = [0, 1, 2].map((i) => { const m = mk(K.shard(), 804 + i, 1.3); m.scale.setScalar(1.25); root.add(m); return m; });
+  root.position.set(SPIRIT.x, 0, SPIRIT.z); root.visible = false; H.scene.add(root);
+  spiritRig = { root, body, angry, calm, whole, shards };
+  spiritNpc = { id: 'spirit', x: SPIRIT.x, z: SPIRIT.z + 1.2, r: 5.5, rig: true, who: '얼음 정령', can: () => taleAt('spiritTalk') };
+  npcs.push(spiritNpc);
+}
+
 // ---- 11. the world: the hut and its yard, groves, dens, then the fill ---------------------------------------------
 function buildWorld() {
   // the hut, a door scene, a fence run along the yard
@@ -1686,6 +2053,7 @@ function buildWorld() {
   fisher = placeNpc('fisher', fisherPiece, FISHER_AT[0], FISHER_AT[1], 1.1);
   buildFarCountry();
   buildGiantHollow();
+  buildMine(); buildWitch(); buildSpirit();   // the legends' beasts come last (a save keeps its order)
 
   // the fill: a slow noise decides wild trees (high), groups (middle) and clearings (low), only where the walking
   // camera can show it. Every cell draws from its own seed, so the same pieces stand at the same places.
@@ -1821,7 +2189,8 @@ const AU = createAudio(H);
 addEventListener('keydown', () => AU.boot()); addEventListener('pointerdown', () => AU.boot());
 const BEAST_VOICE = { boar: ['boar_alert', 'boar_hurt', 1], wolf: ['wolf_alert', 'wolf_hurt', 1], chief: ['wolf_alert', 'wolf_hurt', 0.72],
   fox: ['fox_alert', 'fox_hurt', 1], badger: ['badger_alert', 'badger_hurt', 1], bear: ['bear_roar', 'bear_hurt', 1],
-  snowwolf: ['wolf_alert', 'wolf_hurt', 0.86], tusker: ['boar_alert', 'boar_hurt', 0.8], silverfox: ['fox_alert', 'fox_hurt', 1.1], bat: ['bat_screech', 'bat_hurt', 1] };
+  snowwolf: ['wolf_alert', 'wolf_hurt', 0.86], tusker: ['boar_alert', 'boar_hurt', 0.8], silverfox: ['fox_alert', 'fox_hurt', 1.1], bat: ['bat_screech', 'bat_hurt', 1],
+  spider: ['spider_hiss', 'spider_hurt', 1], spiderking: ['spider_hiss', 'spider_hurt', 0.7], cavebat: ['bat_screech', 'bat_hurt', 1.12] };
 function sfxAt(name, q, { vol = 1, rate = 1 } = {}) {
   const p = hero(), d = Math.hypot(q.x - p.x, q.z - p.z);
   AU.sfx(name, { vol: vol * Math.max(0.12, 1 - d / 28), rate, pan: Math.max(-0.7, Math.min(0.7, (q.x - p.x) / 14)) });
@@ -1880,7 +2249,9 @@ ledger.innerHTML = `<div class="title">들판 일지<span class="region" id="reg
   <div class="bag">${Object.keys(NAME).map((k) => `<span class="item" title="${NAME[k]}">${fruitIcon(k)}<b id="n-${k}">0</b></span>`).join('')}</div><div class="rule"></div>
   <div class="quest"><div class="qhead">${arrowSVG}<span>할 일</span><span class="qstaff" id="qstaff"></span></div><div class="qtitle" id="qtitle"></div><div class="qprog" id="qprog"></div>
   <div class="side" id="side"><span class="stag">농장</span><span class="stitle" id="stitle"></span><span class="sprog" id="sprog"></span></div>
-  <div class="side giant" id="side2"><span class="stag">거인</span><span class="stitle" id="stitle2"></span><span class="sprog" id="sprog2"></span></div></div>`;
+  <div class="side giant" id="side2"><span class="stag">거인</span><span class="stitle" id="stitle2"></span><span class="sprog" id="sprog2"></span></div>
+  <div class="side mine" id="side3"><span class="stag">광산</span><span class="stitle" id="stitle3"></span><span class="sprog" id="sprog3"></span></div>
+  <div class="side tale" id="side4"><span class="stag">전설</span><span class="stitle" id="stitle4"></span><span class="sprog" id="sprog4"></span></div></div>`;
 const sheet = document.createElement('div'); sheet.className = 'sheet';
 const talkEl = document.createElement('div'); talkEl.className = 'talk';
 const noteEl = document.createElement('div'); noteEl.className = 'note';
@@ -1893,7 +2264,9 @@ function ui(bump = null) {
   hearts.querySelectorAll('svg').forEach((s, i) => s.classList.toggle('lost', i >= G.hp));
   for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', (G.quest === 'fruit' && NEED[k] > G.bag[k]) || (G.quest === 'apple' && k === 'apple' && G.bag.apple < NEED_APPLE)); }
   const q = QUEST[G.quest]; $('qtitle').textContent = q.title; $('qprog').textContent = q.prog();
-  $('qstaff').textContent = [G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화'].filter(Boolean).join(' · ');
+  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적'].filter(Boolean).join(' · ');
+  { const mq = MQUEST[G.mine] || MQUEST.none, el = $('side3'); el.style.display = mineLive() ? '' : 'none'; $('stitle3').textContent = mq.title; $('sprog3').textContent = mq.prog(); }
+  { const tq = TQUEST[G.tale] || TQUEST.none, el = $('side4'); el.style.display = taleLive() ? '' : 'none'; $('stitle4').textContent = tq.title; $('sprog4').textContent = tq.prog(); }
   $('region').textContent = REGION_NAME[G.region] || '';
   { const gq = GQUEST[G.giant], el = $('side2'); el.style.display = giantLive() ? '' : 'none'; $('stitle2').textContent = gq.title; $('sprog2').textContent = gq.prog(); }
   { const fq = FQUEST[G.farm], el = $('side'); el.style.display = G.farm === 'done' || !G.seen?.farm ? 'none' : ''; $('stitle').textContent = fq.title; $('sprog').textContent = fq.prog(); }
@@ -2191,7 +2564,7 @@ const SAY_RANGER = {
 };
 const RANGER_IDLE = () => ({ lines: ['이제 밤마다 골짜기에서 콧노래가 들린단다. 다 네 덕이야.', '거인 바우에게 부탁하면 어깨에 태워 먼 곳까지 데려다줄 거야.'] });
 // the giant's lines (once he has sat down)
-const TRAVEL = () => [['과수원 할머니 오두막', HERO_AT], ['개울가 어부 할아버지 집', [FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8]], ['동쪽 당근밭', [FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8]], ['골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]]];
+const TRAVEL = () => [['과수원 할머니 오두막', HERO_AT], ['개울가 어부 할아버지 집', [FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8]], ['동쪽 당근밭', [FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8]], ['골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ...(G.mine !== 'none' ? [MINE_TRIP] : [])];
 const SAY_BIG = {
   thorn: () => ({ lines: ['으으으… 잠깐, 잠깐만… 그만 때리거라, 꼬마야.', '미안하다. 너를 다치게 하려던 게 아니었단다.',
     '백 년 잠에서 깨어 보니 <b>발뒤꿈치에 커다란 가시</b>가 박혀 있었어. 얼마나 아픈지 저절로 발을 구르게 되더구나.',
@@ -2206,13 +2579,13 @@ const SAY_BIG = {
       '그리고 먼 곳에 가고 싶으면 언제든 말하렴. 내 <b>어깨에 태워</b> 성큼성큼 데려다주마!'],
       then: () => { G.bag.carrot -= NEED_GCARROT; G.bag.pear -= NEED_GPEAR; G.power = Math.max(G.power, 3); G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); ui('qstaff'); setGiant('done', false); AU.jingle('win'); AU.sfx('giant_laugh', { vol: 0.9 }); note('<small>거인 바우의 선물</small>거인의 돌 지팡이 (공격력 3) · 최대 마음 +1', 4.6); } }
     : { lines: [`배가 고프구나… ${GQUEST.feast.prog()}`, '당근은 동쪽 당근밭에서 뽑고, 배는 과수원 북서쪽 배나무에서 따 오렴.'] }),
-  done: () => ({ lines: [`오, 작은 친구 ${NM()}로구나! 어디로 데려다줄까?`], choices: [...TRAVEL().map(([n]) => n), '괜찮아요'], sel: 0, pick: (i) => travel(i) }),
+  done: () => (G.mine === 'none' ? SAY_MINE() : G.mine === 'cleared' ? SAY_MINE_DONE() : { lines: [`오, 작은 친구 ${NM()}로구나! 어디로 데려다줄까?`], choices: [...TRAVEL().map(([n]) => n), '괜찮아요'], sel: 0, pick: (i) => travel(i) }),
 };
 function travel(i) {
-  const dest = TRAVEL()[i];
+  const dest = i === -1 ? MINE_TRIP : TRAVEL()[i];
   if (!dest) { note('<small>거인 바우</small>언제든 말하렴!', 2.2); return; }
   G.busy = true; AU.sfx('giant_laugh', { vol: 0.8 });
-  showSheet(`<h2>성큼, 성큼…</h2>거인 바우의 어깨에 올라 ${dest[0]}${ro(dest[0])} 가요`);
+  showSheet(`<h2>성큼, 성큼…</h2>${dest[2] || `거인 바우의 어깨에 올라 ${dest[0]}${ro(dest[0])} 가요`}`);
   let n = 0; const stomp = () => { if (n++ < 3) { AU.sfx('giant_stomp', { vol: 0.45, rate: 1.1 }); sound(0.5, true); setTimeout(stomp, 430); } }; setTimeout(stomp, 250);
   setTimeout(() => { window.__papercraft.place(dest[1][0], dest[1][1]); if (lazy) stream(true); hideSheet(); G.busy = false; note(`<small>바우가 손을 흔들며 돌아간다</small>${dest[0]}에 도착!`, 3); save.soon(); }, 1750);
 }
@@ -2415,14 +2788,398 @@ function stepRocks(dt, p, alive) {
 // she falls: the giant settles, his boulders vanish, he gets his strength back
 function resetGiantFight() { if (G.giant !== 'fight') return; clearGiantFx(); GS.mode = 'idle'; GS.cool = 2; GS.hp = GIANT_MAX(); GS.thrown = false; poseGiant(0, 0); }
 
+// ---- the legends (a fourth and fifth line beside the others). Bau's crystal mine: once he is a friend he tells of the
+// mine under his cave, gives her a lantern and lets her down the shaft: a dark maze of stone spiders and bats, three
+// chests in its far dead ends, the spider chief in the deep hall on its hoard. The marsh and the snow: a cackle in the
+// marsh's fog; the witch who sets the silver foxes on travellers, beaten, tells why (frost from the plateau is killing
+// her marsh); the ice spirit by the frozen pond, beaten, tells why it rages (the stone spiders stole its winter heart).
+const TALE_ORDER = ['none', 'witch', 'witchFight', 'witchTalk', 'spirit', 'spiritFight', 'spiritTalk', 'heart', 'done'];
+const taleAt = (s) => TALE_ORDER.indexOf(G.tale) >= TALE_ORDER.indexOf(s);
+Object.assign(G, { mine: 'none', tale: 'none', lantern: false, charm: false, heart: false, light: 1, chests: [0, 0, 0, 0] });
+const inMine = (p = hero()) => REGION(p.x, p.z) === 'mine';
+const spiderKing = () => of('spiderking')[0];
+const hoardSpot = () => ({ x: MINE_HOARD[0], z: MINE_HOARD[1] + 1.6 });
+const chestTo = () => nearAt(mineChests.filter((c) => !G.chests[c.k] && (!c.hoard || spiderKing()?.dead)).map((c) => ({ x: c.x, z: c.z + 1.2 })));
+const MQUEST = {
+  none: { title: '', prog: () => '', to: () => null },
+  open: { title: '수정 광산의 돌거미 대장 물리치기', prog: () => `보물 상자 ${G.chests.filter(Boolean).length}/4 · 돌거미 ${beaten('spider')}/${of('spider').length}`,
+    to: () => (inMine() ? (spiderKing()?.dead ? chestTo() : posOf(spiderKing())) : giantSpot()) },
+  cleared: { title: '바우에게 알리기', prog: () => (G.chests[3] ? '사다리를 타고 올라가 바우에게' : '대장의 보물 더미를 열어 보자'),
+    to: () => (inMine() ? (G.chests[3] ? { x: MINE_LADDER[0], z: MINE_LADDER[1] + 1 } : hoardSpot()) : giantSpot()) },
+  done: { title: '', prog: () => '', to: () => null },
+};
+const witchSpot = () => ({ x: witchNpc.x, z: witchNpc.z });
+const spiritSpot = () => ({ x: SPIRIT.x, z: SPIRIT.z + 1.2 });
+const WITCH_MAX = () => Math.ceil(16 * DF().beastHp), SPIRIT_MAX = () => Math.ceil(18 * DF().beastHp);
+const TQUEST = {
+  none: { title: '', prog: () => '', to: () => null },
+  witch: { title: '안개 속 웃음소리 쫓기', prog: () => '안개 늪 · 서쪽 길이 끝나는 곳', to: witchSpot },
+  witchFight: { title: '안개 늪 마녀 혼내 주기', prog: () => `마녀 기운 ${Math.max(0, WS.hp)}/${WITCH_MAX()} · 초록 그림자를 피해요`, to: witchSpot },
+  witchTalk: { title: '마녀의 이야기 듣기', prog: () => '주저앉은 마녀에게 말을 걸어요', to: witchSpot },
+  spirit: { title: '눈꽃 고원의 얼음 정령 달래기', prog: () => '북쪽 눈길 · 얼어붙은 연못가', to: spiritSpot },
+  spiritFight: { title: '성난 얼음 정령 진정시키기', prog: () => (SS.bare > 0 ? `지금이에요! 정령 기운 ${Math.max(0, SS.hp)}/${SPIRIT_MAX()}` : `둘레의 얼음 조각부터 · 정령 기운 ${Math.max(0, SS.hp)}/${SPIRIT_MAX()}`), to: spiritSpot },
+  spiritTalk: { title: '얼음 정령에게 말 걸기', prog: () => '정령이 잠잠해졌다', to: spiritSpot },
+  heart: { title: '도둑맞은 겨울 심장 찾기', prog: () => (G.heart ? '겨울 심장을 찾았다! 얼음 정령에게' : G.mine !== 'none' ? '수정 광산 깊은 방 · 돌거미 대장의 보물 더미' : '동쪽 끝 거인의 동굴 깊은 곳'),
+    to: () => (G.heart ? spiritSpot() : inMine() ? hoardSpot() : G.giant === 'done' ? giantSpot() : rangerSpot()) },
+  done: { title: '', prog: () => '', to: () => null },
+};
+const mineLive = () => G.mine === 'open' || G.mine === 'cleared', taleLive = () => G.tale !== 'none' && G.tale !== 'done';
+function setMine(id, announce = true) {
+  G.mine = id; ui('stitle3'); save.soon();
+  if (announce && MQUEST[id].title) { note(`<small>수정 광산</small>${MQUEST[id].title}`); AU.jingle('quest'); }
+}
+function setTale(id, announce = true) {
+  G.tale = id; ui('stitle4'); save.soon();
+  if (announce && TQUEST[id].title) { note(`<small>늪과 고원의 전설</small>${TQUEST[id].title}`); AU.jingle('quest'); }
+}
+function checkMine() {
+  if (G.mine === 'open' && spiderKing()?.dead) { G.mine = 'cleared'; ui('stitle3'); AU.jingle('quest'); note('<small>돌거미 대장이 쓰러졌다!</small>깊은 방의 보물 더미를 열어 보자', 4.2); save.now(); }
+}
+// Bau's lines once he is a friend: the mine's tale and the lantern; the reward for the spider chief; the rides
+const MINE_TRIP = ['바우의 수정 광산', [MINE_DOOR[0], MINE_DOOR[1]], '바우가 동굴 깊은 곳까지 데려다주고, 밧줄 사다리로 광산에 내려가요'];
+const SAY_MINE = () => ({ lines: [`오, 작은 친구 ${NM()}로구나! 마침 잘 왔다. 들려줄 이야기가 있단다.`,
+  '내 동굴 깊은 곳엔 <b>수정 광산</b>이 있어. 백 년 전 거인들이 반짝이는 수정을 캐던 굴이지.',
+  '그런데 내가 잠든 사이 땅속의 <b>돌거미</b>들이 굴을 몽땅 차지해 버렸지 뭐냐. 박쥐들도 그 녀석들 등쌀에 밖으로 쫓겨난 게야.',
+  '<b>돌거미 대장</b>은 굴 맨 안쪽 큰 방에서 무언가 <b>차갑게 빛나는 보물</b>을 지키고 있단다. 굴은 미로처럼 얽혀 있고, 막다른 곳마다 옛 거인들이 숨겨 둔 <b>보물 상자</b>가 있지.',
+  '굴속은 몹시 어두우니 이 <b>등불</b>을 가져가렴. 내 손톱만 한 등불이지만 네겐 꼭 맞을 게다. <small>등불을 얻었어요</small>',
+  '내 손은 굴에 들어가지도 않는구나… 네가 가 주겠니? 입구까지는 내가 데려다주마.'],
+  choices: ['지금 데려가 줘요', '나중에 갈게요'], sel: 0,
+  pick: (i) => { G.lantern = true; setMine('open'); ui('qstaff'); if (i === 0) setTimeout(() => travel(-1), 300); } });
+const SAY_MINE_DONE = () => ({ lines: ['돌거미 대장을 물리쳤다고? 허허허, 장하구나, 정말 장해!', '이제 광산에서 다시 수정 캐는 소리가 나겠구나. 박쥐들도 제집으로 돌아갈 테고.',
+  ...(G.heart ? ['그 차가운 푸른 수정은… 대장이 지키던 보물이로구나. 그건 이 골짜기 물건이 아닌 것 같다. 눈꽃 고원의 냄새가 나는구나.'] : []),
+  '답례로 광산 가장 깊은 곳의 수정으로 네 지팡이 머리를 새로 깎아 주마. <small>수정 지팡이 · 공격력 4</small>'],
+  then: () => { G.power = Math.max(G.power, 4); G.hp = G.maxHp; ui('hearts'); ui('qstaff'); setMine('done', false); AU.jingle('win'); AU.sfx('giant_laugh', { vol: 0.9 }); setTimeout(() => AU.sfx('crystal_chime', { vol: 0.9 }), 400); note('<small>거인 바우의 선물</small>수정 지팡이 (공격력 4)', 4.6); } });
+// the mine: chests, the ladder out
+const CHEST_GIFT = [
+  { name: '마음 수정 · 최대 마음 +1', give: () => { G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); } },
+  { name: '산딸기 꾸러미 · 산딸기 +6', give: () => { G.bag.berry += 6; ui('n-berry'); } },
+  { name: '빛 수정 · 등불이 한결 밝아졌다', give: () => { G.light = 1.5; } },
+  { name: '겨울 심장 · 손이 시릴 만큼 차가운 푸른 수정', give: () => { G.heart = true; if (G.tale === 'heart') setTimeout(() => note('<small>겨울 심장을 찾았다</small>얼음 정령에게 가져가자', 4), 4200); } },
+];
+function showChest(c, open, pop = true) { c.shut.group.visible = !open; c.open.group.visible = open; c.popT = open && pop ? 0 : 1; }
+function openChest(c) {
+  if (c.hoard && !spiderKing()?.dead) { note('<small>보물 더미</small>돌거미 대장이 지키고 있다!', 2.4); return; }
+  G.chests[c.k] = 1; showChest(c, true);
+  AU.sfx('chest_open', { vol: 0.9 }); setTimeout(() => AU.sfx('crystal_chime', { vol: 0.8 }), 350); sound(0.4, true);
+  burst(c.x, 1.6, c.z, ['#ffe08a', '#b9a6d6', C.cream], 26, 1.2);
+  CHEST_GIFT[c.k].give(); note(`<small>${c.hoard ? '돌거미 대장의 보물' : '보물 상자를 열었다'}</small>${CHEST_GIFT[c.k].name}`, 4); AU.jingle('quest');
+  ui(); save.now();
+}
+function climbOut() {
+  G.busy = true; showSheet('<h2>영차, 영차…</h2>밧줄 사다리를 타고 바우의 동굴로 올라가요');
+  AU.sfx('swing', { vol: 0.5, rate: 0.7 });
+  setTimeout(() => { window.__papercraft.place(GIANT_HOME[0] + 4.5, GIANT_HOME[1] + 6.8); if (lazy) stream(true); hideSheet(); G.busy = false; note('<small>바우의 동굴</small>밝은 데로 나왔다!', 2.4); save.soon(); }, 1400);
+}
+function mineAct() {
+  if (!inMine()) return false;
+  const p = hero();
+  for (const c of mineChests) if (!G.chests[c.k] && Math.hypot(c.x - p.x, c.z - p.z) < 2.9) { openChest(c); return true; }
+  if (Math.hypot(MINE_LADDER[0] - p.x, MINE_LADDER[1] - p.z) < 3.4) { climbOut(); return true; }
+  return false;
+}
+// the cave's light: the day fades to the mine's dark while she is in it; her lantern goes with her
+const CAVE_BG = new THREE.Color('#141018'), MS = { k: 0, lastK: 0, lit: false, bg0: null, kingT: 0 };
+function mineStep(t, dt, p, alive) {
+  const want = inMine(p) ? 1 : 0;
+  MS.k += (want - MS.k) * (1 - Math.exp(-dt * 3.5)); if (Math.abs(want - MS.k) < 0.004) MS.k = want;
+  if (MS.k !== MS.lastK) {
+    H.mixMood('day', 'cave', MS.k); MS.lastK = MS.k;
+    if (!MS.lit && H.lampLights.length >= 3) { MS.lit = true; H.lampLights[1].color.set('#ffe2a8'); H.lampLights[2].color.set('#b48cff'); }
+    if (H.scene.background?.isColor) { MS.bg0 ??= H.scene.background.clone(); H.scene.background.copy(MS.bg0).lerp(CAVE_BG, MS.k); }
+    document.body.toggleAttribute('data-cave', MS.k > 0.5);
+  }
+  const L = H.lampLights[0];
+  if (L && MS.k > 0) { const a = heading(); L.position.set(p.x + Math.sin(a) * 0.5 - 0.4, 2.7, p.z + Math.cos(a) * 0.5 + 0.6); L.distance = 15 * G.light; L.intensity = MS.k * 9 * G.light * (0.95 + Math.sin(t * 11) * 0.03 + Math.sin(t * 6.7) * 0.02); }
+  if (lanternRig) lanternRig.visible = G.lantern && MS.k > 0.02;
+  for (const c of mineChests) if (c.popT < 1) { c.popT = Math.min(1, c.popT + dt / 0.5); const k = c.popT, s = k < 0.6 ? (k / 0.6) * 1.12 : 1.12 - 0.12 * Math.sin((k - 0.6) / 0.4 * Math.PI / 2); c.open.group.scale.setScalar(Math.max(0.001, s)); }
+  // the chief wakes when she steps into its hall
+  const king = spiderKing();
+  if (king && king.dormant && !king.dead && G.mine === 'open' && alive && p.x > MINE.x0 + MINE_HALL.i0 * MINE.cs && p.x < MINE.x0 + (MINE_HALL.i1 + 1) * MINE.cs && p.z < MINE.z0 + (MINE_HALL.j1 + 1) * MINE.cs - 0.8) {
+    wake(king, 'spider_hiss', 0.6); note('<small>쉬이이익…</small>돌거미 대장이 깨어났다!', 4);
+  }
+}
+// ---- the marsh witch: she casts bottles of green brew on an arc (a green shadow marks where each lands, a poison
+// puddle stays a while); struck twice she blinks away in a puff; at half her strength she whistles up two silver foxes
+const WS = { mode: 'hidden', t: 0, hp: 0, cool: 2, hits: 0, half: false, hurt: 0, flip: 1, bottles: [], puddles: [], tilt: 0, bob: 0 };
+const PUDDLE_GEO = new THREE.CircleGeometry(1, 40);
+const puddlePool = Array.from({ length: 8 }, () => decal(PUDDLE_GEO, '#5fae3e', 0.5)), bottleShadows = Array.from({ length: 6 }, () => decal(SHADOW_GEO, '#2f5a22', 0.3));
+const fxPool = (make) => { let base = null; return () => { base ??= make(); return base.clone(); }; };
+const bottleMesh = fxPool(() => fxCard(K.bottle(), 851, '#8fe06a', 1.8));
+const witchAt = () => witchH.group.position;
+function witchAppear() {
+  WS.mode = 'intro'; WS.t = 0; WS.hp = WITCH_MAX(); WS.hits = 0; WS.half = false; WS.cool = 1.6;
+  G.tale = 'witchFight'; ui('stitle4'); save.soon();
+  H.fold(witchH, true, 0.3); AU.jingle('wake'); setTimeout(() => sfxAt('witch_cackle', witchAt(), { vol: 1 }), 300);
+  setTimeout(() => { const q = witchAt(); burst(q.x, 2, q.z, ['#5d6b4a', '#8fe06a', C.cream], 30, 1.6); AU.sfx('poof', { vol: 0.8 }); }, 350);
+  note('<small>낄낄낄… 누가 내 늪에 발을 들였느냐!</small>안개 늪 마녀가 나타났다!', 4.4);
+}
+function clearWitchFx() {
+  for (const b of WS.bottles) { H.scene.remove(b.m); b.sh.visible = false; } WS.bottles.length = 0;
+  for (const pd of WS.puddles) pd.m.visible = false; WS.puddles.length = 0;
+}
+function throwBottle(tx, tz) {
+  const q = witchAt(), m = bottleMesh(), from = new THREE.Vector3(q.x + WS.flip * 1.1, 2.6, q.z); m.position.copy(from); m.scale.setScalar(1.4); H.scene.add(m);
+  const sh = bottleShadows.find((s) => !s.visible) || bottleShadows[0]; sh.visible = true; sh.position.set(tx, 0.05, tz); sh.scale.setScalar(0.3);
+  WS.bottles.push({ m, sh, t: 0, dur: 1.15 / DF().speed, from, to: new THREE.Vector3(tx, 0.4, tz), arc: 5.5 });
+}
+function witchBlink() {
+  const q = witchAt(); AU.sfx('poof', { vol: 0.9 }); burst(q.x, 1.8, q.z, ['#7a5a8a', '#5d6b4a', C.cream], 26, 1.4);
+  H.fold(witchH, false, 0); WS.mode = 'blinkOut'; WS.t = 0;
+}
+function witchFalls() {
+  WS.mode = 'down'; WS.t = 0; clearWitchFx();
+  for (const b of familiars) if (!b.dead && !b.dormant) { b.dormant = true; H.fold(b.h, false, 0.2); const q = b.h.group.position; burst(q.x, 1.2, q.z, b.B.colors, 14); }
+  const q = witchAt(); burst(q.x, 1.6, q.z, ['#5d6b4a', '#7a5a8a', '#8fe06a', C.cream], 40, 2);
+  sfxAt('witch_hurt', q, { vol: 1, rate: 0.85 }); witchNpc.x = q.x; witchNpc.z = q.z;
+  G.tale = 'witchTalk'; ui('stitle4'); AU.jingle('quest'); save.now();
+  note('<small>마녀가 털썩 주저앉았다</small>"항복, 항복이다!" 말을 걸어 보자', 4.4);
+  setTimeout(() => { if (G.tale === 'witchTalk' && !G.talk && !G.dead) startTalk(witchNpc); }, 1600);
+}
+function witchHome() {
+  const y = witchAt().y; WS.mode = 'home'; witchH.group.position.set(WITCH.x, y, WITCH.z); witchNpc.x = WITCH.x; witchNpc.z = WITCH.z;
+}
+function strikeWitch(p) {
+  if (G.tale !== 'witchFight' || !['idle', 'cast'].includes(WS.mode)) return 0;
+  const q = witchAt(); if (Math.hypot(p.x - q.x, p.z - q.z) > 3.8) return 0;
+  WS.hp -= G.power; WS.hurt = 0.3; WS.hits++; ui('sprog4'); save.soon();
+  burst(q.x, 2, q.z, ['#5d6b4a', '#7a5a8a', C.cream], 12); AU.sfx('hit', { vol: 0.9 }); sfxAt('witch_hurt', q, { vol: 0.8 });
+  if (WS.hp <= 0) { witchFalls(); return 1; }
+  if (!WS.half && WS.hp <= WITCH_MAX() / 2) {
+    WS.half = true; for (const b of familiars) if (!b.dead) wake(b, 'fox_alert', 0.85);
+    note('<small>삐이익! 마녀가 휘파람을 분다</small>은여우들이 달려온다!', 3.4);
+  }
+  if (WS.hits % 2 === 0) setTimeout(() => { if (G.tale === 'witchFight' && WS.mode !== 'down') witchBlink(); }, 220);
+  return 1;
+}
+function witchStep(t, dt, p, alive) {
+  if (!witchH) return;
+  const q = witchAt(), cam = H.camera.position, d = Math.hypot(p.x - q.x, p.z - q.z);
+  if (G.tale === 'none' && G.mode === 'play' && G.started && alive && G.region === 'marsh' && G.power >= 2 && G.quest !== 'meet') {
+    setTale('witch', false); AU.jingle('quest'); setTimeout(() => sfxAt('witch_cackle', witchAt(), { vol: 0.7 }), 400);
+    note('<small>낄낄낄… 안개 속에서 웃음소리가 들린다</small>서쪽 길이 끝나는 늪 깊은 곳에 누가 사는 걸까?', 4.8);
+  }
+  if (G.tale === 'witch' && alive && WS.mode === 'hidden' && d < 13) witchAppear();
+  // she turns to face her, stands a little hunched, bobs; the brew bubbles
+  const want = p.x >= q.x ? 1 : -1; WS.flip += (want - WS.flip) * (1 - Math.exp(-dt * 9)); if (Math.abs(WS.flip) < 0.3) WS.flip = 0.3 * Math.sign(want);
+  witchH.pivot.scale.x = WS.flip; WS.bob += dt * 2.2;
+  if (potH) { potH.pivot.scale.y = 1 + Math.sin(t * 5) * 0.015; if (G.region === 'marsh' && Math.random() < dt * 0.25 && Math.hypot(p.x - WITCH_POT[0], p.z - WITCH_POT[1]) < 18) sfxAt('cauldron', { x: WITCH_POT[0], z: WITCH_POT[1] }, { vol: 0.35 }); }
+  WS.t += dt; if (WS.hurt > 0) WS.hurt -= dt;
+  let tilt = Math.sin(WS.bob) * 0.03 + (WS.hurt > 0 ? -0.18 * WS.flip : 0);
+  if (G.tale === 'witchFight') {
+    if (WS.mode === 'intro') { if (WS.t > 1.2) { WS.mode = 'idle'; WS.t = 0; } }
+    else if (WS.mode === 'idle') { WS.cool -= dt; if (WS.cool <= 0 && alive && G.armed && d < 26) { WS.mode = 'cast'; WS.t = 0; } }
+    else if (WS.mode === 'cast') {
+      const WIND = 0.75 / DF().speed; tilt += -0.22 * WS.flip * Math.min(1, WS.t / WIND);
+      if (WS.t >= WIND) {
+        const lx = p.x + GS.vx * 0.6, lz = p.z + GS.vz * 0.6, n = WS.hp <= WITCH_MAX() / 2 ? 3 : 1, a = Math.atan2(lx - q.x, lz - q.z);
+        throwBottle(lx, lz); if (n > 1) for (const s of [-1, 1]) throwBottle(lx + Math.cos(a) * 2.8 * s, lz - Math.sin(a) * 2.8 * s);
+        sfxAt('witch_cackle', q, { vol: 0.55, rate: 1.15 }); WS.mode = 'idle'; WS.cool = (WS.half ? 1.5 : 2.1) * DF().cool;
+      }
+    } else if (WS.mode === 'blinkOut') {
+      if (WS.t > 0.4) {
+        const spots = WITCH_SPOTS.filter(([x, z]) => Math.hypot(x - p.x, z - p.z) > 6 && Math.hypot(x - q.x, z - q.z) > 3), [nx, nz] = spots[Math.floor(Math.random() * spots.length)] || WITCH_SPOTS[0];
+        q.x = nx; q.z = nz; H.fold(witchH, true, 0); AU.sfx('poof', { vol: 0.7, rate: 1.2 }); burst(nx, 1.8, nz, ['#7a5a8a', '#5d6b4a', C.cream], 20, 1.2);
+        WS.mode = 'blinkIn'; WS.t = 0;
+      }
+    } else if (WS.mode === 'blinkIn') { if (WS.t > 0.45) { WS.mode = 'idle'; WS.cool = 0.7 * DF().cool; sfxAt('witch_cackle', q, { vol: 0.6, rate: 1.25 }); } }
+  } else if (WS.mode === 'down') tilt = 0.08 * Math.sin(t * 3);
+  else if (WS.mode === 'home') tilt += Math.sin(t * 1.3) * 0.04;
+  WS.tilt += (tilt - WS.tilt) * (1 - Math.exp(-dt * 12));
+  witchH.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), WS.tilt);
+  // the bottles fly; their shadows darken and grow; each leaves a puddle that bites while she stands in it
+  for (let i = WS.bottles.length - 1; i >= 0; i--) {
+    const b = WS.bottles[i]; b.t += dt; const u = Math.min(1, b.t / b.dur);
+    b.m.position.lerpVectors(b.from, b.to, u); b.m.position.y += Math.sin(u * Math.PI) * b.arc; b.m.rotation.set(0, Math.atan2(cam.x - b.m.position.x, cam.z - b.m.position.z), b.t * 9);
+    b.sh.material.opacity = 0.12 + 0.4 * u; b.sh.scale.setScalar(0.4 + 1.3 * u);
+    if (u < 1) continue;
+    H.scene.remove(b.m); b.sh.visible = false; WS.bottles.splice(i, 1);
+    sfxAt('potion_smash', b.to, { vol: 0.9 }); burst(b.to.x, 0.6, b.to.z, ['#8fe06a', '#5fae3e', C.cream], 18, 1.1);
+    if (alive && Math.hypot(p.x - b.to.x, p.z - b.to.z) < 1.6) hurtHero({ B: { dmg: 1 } });
+    const m = puddlePool.find((s) => !s.visible) || puddlePool[0]; m.visible = true; m.position.set(b.to.x, 0.04, b.to.z); WS.puddles.push({ m, t: 0, life: 4.5 });
+  }
+  for (let i = WS.puddles.length - 1; i >= 0; i--) {
+    const pd = WS.puddles[i]; pd.t += dt; const r = 1.9 * Math.min(1, pd.t / 0.25);
+    pd.m.scale.set(r, r * 0.8, r); pd.m.material.opacity = 0.5 * Math.min(1, (pd.life - pd.t) / 0.8);
+    if (alive && pd.t > 0.2 && pd.t < pd.life - 0.4 && Math.hypot((p.x - pd.m.position.x) / r, (p.z - pd.m.position.z) / (r * 0.8)) < 0.92) hurtHero({ B: { dmg: 1 } });
+    if (pd.t >= pd.life) { pd.m.visible = false; WS.puddles.splice(i, 1); }
+  }
+}
+function resetWitchFight() {
+  if (G.tale !== 'witchFight') return;
+  clearWitchFx(); WS.hp = WITCH_MAX(); WS.hits = 0; WS.half = false; WS.cool = 2; WS.mode = 'idle';
+  const y = witchAt().y; witchH.group.position.set(WITCH.x, y, WITCH.z); H.fold(witchH, true, 0);
+  for (const b of familiars) if (!b.dead) { b.dormant = true; H.fold(b.h, false, 0); b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; }
+}
+// ---- the ice spirit: three frost shards circle it; while one stands, her staff rings off the ice. Break all three and
+// it sinks, bare, for a few breaths. It answers with icicle rain (rings on the snow, then the ice falls) and frost bolts.
+const SS = { mode: 'hidden', t: 0, hp: 0, cool: 2.5, bare: 0, broken: [false, false, false], ang: 0, rings: [], bolts: [], n: 0, clangT: 0, hurt: 0, toldBare: false };
+const RING_GEO = new THREE.RingGeometry(0.86, 1, 48), icePool = Array.from({ length: 8 }, () => decal(RING_GEO, '#2a5a8a', 0.45));
+const icicleMesh = fxPool(() => fxCard(K.icicle(), 871, '#a8e4ff', 1.2)), boltMesh = fxPool(() => fxCard(K.shard(), 872, '#a8e4ff', 1.8));
+const _sw = new THREE.Vector3();
+const shardAt = (i) => { spiritRig.shards[i].getWorldPosition(_sw); return { x: _sw.x - H.scene.position.x, z: _sw.z - H.scene.position.z }; };
+function spiritFaces() {
+  const R = spiritRig; R.angry.visible = G.tale === 'spiritFight'; R.whole.visible = G.tale === 'done'; R.calm.visible = !R.angry.visible && !R.whole.visible;
+  R.shards.forEach((m, i) => { m.visible = G.tale === 'spiritFight' && !SS.broken[i] && SS.mode === 'fight'; });
+}
+function spiritAppear() {
+  SS.mode = 'rise'; SS.t = 0; SS.hp = SPIRIT_MAX(); SS.broken = [false, false, false]; SS.bare = 0; SS.cool = 2.2;
+  G.tale = 'spiritFight'; ui('stitle4'); save.soon(); spiritFaces();
+  spiritRig.root.visible = true; spiritRig.root.scale.setScalar(0.001);
+  sfxAt('spirit_wail', SPIRIT, { vol: 1 }); AU.jingle('wake'); shake(0.9, 0.3); burst(SPIRIT.x, 1, SPIRIT.z, ['#ffffff', '#cfeefa', '#8fd0e8'], 34, 1.8);
+  note('<small>쩌어엉… 얼음이 갈라진다</small>얼음 정령이 깨어났다! 둘레를 도는 얼음 조각부터 깨요', 4.8);
+}
+function clearSpiritFx() {
+  for (const r of SS.rings) { r.m.visible = false; if (r.ice) H.scene.remove(r.ice); } SS.rings.length = 0;
+  for (const b of SS.bolts) H.scene.remove(b.m); SS.bolts.length = 0;
+}
+function spiritCalms() {
+  SS.mode = 'calm'; SS.bare = 0; clearSpiritFx();
+  G.tale = 'spiritTalk'; ui('stitle4'); spiritFaces(); AU.jingle('quest'); save.now();
+  sfxAt('spirit_calm', SPIRIT, { vol: 1 }); burst(SPIRIT.x, 2.4, SPIRIT.z, ['#ffffff', '#cfeefa', '#8fd0e8'], 40, 2);
+  note('<small>정령이 고요해졌다</small>얼음 정령에게 말을 걸어 보자', 4.2);
+  setTimeout(() => { if (G.tale === 'spiritTalk' && !G.talk && !G.dead) startTalk(spiritNpc); }, 1700);
+}
+function spiritHealed() {
+  G.heart = false; G.charm = true; setTale('done', false); spiritFaces(); ui('qstaff');
+  AU.jingle('win'); sfxAt('spirit_calm', SPIRIT, { vol: 1, rate: 1.1 }); setTimeout(() => AU.sfx('crystal_chime', { vol: 0.9 }), 500);
+  burst(SPIRIT.x, 2.4, SPIRIT.z, ['#5fb6ff', '#ffffff', '#cfeefa'], 50, 2.2); save.now();
+  note('<small>얼음 정령의 선물</small>얼음 부적 · 공격을 받을 때 가끔 막아 줘요', 4.6);
+}
+function strikeSpirit(p) {
+  if (G.tale !== 'spiritFight' || SS.mode !== 'fight') return 0;
+  let hit = 0;
+  for (let i = 0; i < 3; i++) {
+    if (SS.broken[i]) continue; const s = shardAt(i);
+    if (Math.hypot(s.x - p.x, s.z - p.z) < 2.3) { SS.broken[i] = true; hit++; sfxAt('ice_shatter', s, { vol: 0.9 }); burst(s.x, 1.6, s.z, ['#ffffff', '#cfeefa', '#8fd0e8'], 16, 1); }
+  }
+  if (hit) {
+    spiritFaces();
+    if (SS.broken.every(Boolean)) { SS.bare = 4.5 * DF().cool; sfxAt('spirit_wail', SPIRIT, { vol: 0.8, rate: 1.3 }); ui('sprog4'); if (!SS.toldBare) { SS.toldBare = true; note('<small>얼음 조각이 모두 깨졌다!</small>정령이 내려앉은 지금이에요', 2.8); } }
+    return hit;
+  }
+  if (Math.hypot(SPIRIT.x - p.x, SPIRIT.z - p.z) > 4.3) return 0;
+  if (SS.bare > 0) {
+    SS.hp -= G.power; SS.hurt = 0.3; ui('sprog4'); AU.sfx('hit', { vol: 0.9, rate: 1.15 }); burst(SPIRIT.x, 1.6, SPIRIT.z, ['#ffffff', '#9fc6dc', '#5fd0ff'], 14);
+    if (Math.random() < 0.5) sfxAt('spirit_wail', SPIRIT, { vol: 0.5, rate: 1.5 });
+    if (SS.hp <= 0) spiritCalms();
+  } else {
+    AU.sfx('hit', { vol: 0.6, rate: 1.7 }); burst(SPIRIT.x, 1.8, SPIRIT.z, ['#ffffff', '#cfeefa'], 6, 0.7);
+    if (G.t > SS.clangT) { SS.clangT = G.t + 5; note('<small>쨍!</small>얼음 조각이 정령을 지키고 있다. 둘레를 도는 조각부터 깨자', 2.6); }
+  }
+  return 1;
+}
+function icicleRain(p) {
+  const n = SS.hp <= SPIRIT_MAX() / 2 ? 6 : 4;
+  for (let k = 0; k < n; k++) {
+    const a = Math.random() * 6.283, r = k === 0 ? 0 : 1.8 + Math.random() * 3.4, x = p.x + (k === 0 ? GS.vx * 0.5 : Math.cos(a) * r), z = p.z + (k === 0 ? GS.vz * 0.5 : Math.sin(a) * r);
+    const m = icePool.find((s) => !s.visible); if (!m) break;
+    m.visible = true; m.position.set(x, 0.05, z); m.scale.setScalar(1.3); SS.rings.push({ m, x, z, t: 0, tel: 1.2 / DF().speed + k * 0.14, ice: null });
+  }
+  sfxAt('spirit_wail', SPIRIT, { vol: 0.55, rate: 1.2 });
+}
+function frostVolley(p) {
+  const base = Math.atan2(p.x - SPIRIT.x, p.z - SPIRIT.z), n = SS.hp <= SPIRIT_MAX() / 2 ? 5 : 3;
+  for (let k = 0; k < n; k++) { const a = base + (k - (n - 1) / 2) * 0.26, m = boltMesh(); m.position.set(SPIRIT.x, 1.6, SPIRIT.z); H.scene.add(m); SS.bolts.push({ m, x: SPIRIT.x, z: SPIRIT.z, vx: Math.sin(a) * 10 * DF().speed, vz: Math.cos(a) * 10 * DF().speed, t: 0 }); }
+  sfxAt('icicle_fall', SPIRIT, { vol: 0.7, rate: 1.5 });
+}
+function spiritStep(t, dt, p, alive) {
+  if (!spiritRig) return;
+  const R = spiritRig, cam = H.camera.position, d = Math.hypot(p.x - SPIRIT.x, p.z - SPIRIT.z);
+  if (G.tale === 'spirit' && alive && SS.mode === 'hidden' && d < 15) spiritAppear();
+  if (SS.mode === 'hidden') return;
+  SS.t += dt; if (SS.hurt > 0) SS.hurt -= dt;
+  R.root.rotation.y = Math.atan2(cam.x - R.root.position.x, cam.z - R.root.position.z);
+  if (SS.mode === 'rise') { const k = Math.min(1, SS.t / 1.3), s = k < 0.7 ? (k / 0.7) * 1.08 : 1.08 - 0.08 * Math.sin((k - 0.7) / 0.3 * Math.PI / 2); R.root.scale.setScalar(Math.max(0.001, s)); if (k >= 1) { SS.mode = 'fight'; spiritFaces(); } }
+  const low = SS.bare > 0 ? 1 : 0;
+  R.body.position.y = 1.1 + 0.9 * (1 - low) + Math.sin(t * 1.7) * 0.18 - (SS.hurt > 0 ? 0.15 : 0);
+  R.body.rotation.z = low ? Math.sin(t * 5) * 0.08 : Math.sin(t * 0.9) * 0.04;
+  // the shards circle it, a little faster once it is hurt
+  SS.ang += dt * (SS.hp <= SPIRIT_MAX() / 2 ? 1.7 : 1.15);
+  R.shards.forEach((m, i) => { const a = SS.ang + i * 2.094; m.position.set(Math.cos(a) * 2.7, 1.3 + Math.sin(t * 2 + i) * 0.25, Math.sin(a) * 2.2); m.rotation.set(0, 0, Math.sin(t * 3 + i) * 0.3); });
+  if (G.tale === 'spiritFight' && SS.mode === 'fight') {
+    if (SS.bare > 0) { SS.bare -= dt; if (SS.bare <= 0) { SS.broken = [false, false, false]; spiritFaces(); sfxAt('crystal_chime', SPIRIT, { vol: 0.8, rate: 0.8 }); burst(SPIRIT.x, 1.4, SPIRIT.z, ['#ffffff', '#cfeefa'], 18, 1.2); ui('sprog4'); } }
+    else { SS.cool -= dt; if (SS.cool <= 0 && alive && G.armed && d < 28) { if (SS.n++ % 2 === 0) icicleRain(p); else frostVolley(p); SS.cool = (SS.hp <= SPIRIT_MAX() / 2 ? 2.3 : 3.0) * DF().cool; } }
+  }
+  for (let i = SS.rings.length - 1; i >= 0; i--) {
+    const r = SS.rings[i]; r.t += dt; r.m.material.opacity = 0.25 + 0.25 * (0.5 + 0.5 * Math.sin(r.t * 16));
+    const fall = 0.35, k = (r.t - (r.tel - fall)) / fall;
+    if (k > 0 && !r.ice) { r.ice = icicleMesh(); r.ice.scale.setScalar(1.3); H.scene.add(r.ice); }
+    if (r.ice) { r.ice.position.set(r.x, 9 * (1 - Math.min(1, k)), r.z); r.ice.rotation.set(0, Math.atan2(cam.x - r.x, cam.z - r.z), 0); }
+    if (r.t >= r.tel) {
+      r.m.visible = false; if (r.ice) H.scene.remove(r.ice); SS.rings.splice(i, 1);
+      sfxAt('ice_shatter', r, { vol: 0.75 }); burst(r.x, 0.5, r.z, ['#ffffff', '#cfeefa', '#8fd0e8'], 12, 1);
+      if (alive && Math.hypot(p.x - r.x, p.z - r.z) < 1.4) hurtHero({ B: { dmg: 1 } });
+    }
+  }
+  for (let i = SS.bolts.length - 1; i >= 0; i--) {
+    const b = SS.bolts[i]; b.t += dt; b.x += b.vx * dt; b.z += b.vz * dt;
+    b.m.position.set(b.x, 1.4, b.z); b.m.rotation.set(0, Math.atan2(cam.x - b.x, cam.z - b.z), Math.atan2(b.vx, -b.vz) + b.t * 2);
+    if (alive && Math.hypot(p.x - b.x, p.z - b.z) < 1.0) { hurtHero({ B: { dmg: 1 } }); b.t = 9; burst(b.x, 1.4, b.z, ['#ffffff', '#cfeefa'], 8, 0.8); }
+    if (b.t > 2.4) { H.scene.remove(b.m); SS.bolts.splice(i, 1); }
+  }
+}
+function resetSpiritFight() {
+  if (G.tale !== 'spiritFight') return;
+  clearSpiritFx(); SS.hp = SPIRIT_MAX(); SS.broken = [false, false, false]; SS.bare = 0; SS.cool = 2.5; if (SS.mode !== 'rise') SS.mode = 'fight'; spiritFaces();
+}
+// the legends' stage: chests, the witch, the spirit as the save says (and after the page opens)
+function applyLegendStage() {
+  for (const c of mineChests) showChest(c, !!G.chests[c.k], false);
+  if (witchH) {
+    clearWitchFx(); WS.hp = WITCH_MAX(); WS.hits = 0; WS.half = false; WS.cool = 2;
+    const y = witchAt().y; witchH.group.position.set(WITCH.x, y, WITCH.z); witchNpc.x = WITCH.x; witchNpc.z = WITCH.z;
+    WS.mode = taleAt('witchTalk') ? 'home' : 'hidden'; H.fold(witchH, WS.mode !== 'hidden', 0);
+  }
+  if (spiritRig) {
+    clearSpiritFx(); SS.hp = SPIRIT_MAX(); SS.broken = [false, false, false]; SS.bare = 0;
+    SS.mode = taleAt('spiritTalk') ? 'calm' : 'hidden'; spiritRig.root.visible = SS.mode !== 'hidden'; spiritRig.root.scale.setScalar(1); spiritFaces();
+  }
+}
+// the witch's and the spirit's lines
+const spiderWhere = () => (G.mine !== 'none' ? '거미들은 <b>바우의 수정 광산</b> 깊은 방에 숨어 있을 거야. 돌거미 대장이 지키는 보물 더미를 찾아보렴.'
+  : G.giant === 'done' ? '거미들은 동쪽 끝 <b>거인의 동굴</b> 깊은 곳으로 사라졌단다. 동굴의 거인 바우라면 그 길을 알 거야.'
+    : '거미들은 동쪽 끝 <b>거인의 골짜기</b> 동굴 깊은 곳으로 사라졌단다. 그곳의 거인과 친구가 된다면 길을 알려 줄 거야.');
+const HEAL_LINES = () => ['…잠깐, 그 차가운 빛은! 네 가방 속에 <b>내 겨울 심장</b>이 있구나!', '(겨울 심장을 건네자 정령의 가슴에 푸른 빛이 돌아온다)',
+  '고맙다, 정말 고맙다! 이제 서리는 고원 위에만 머물 거야. 안개 늪도 다시 숨을 쉬겠지.', '내 마음의 조각, <b>얼음 부적</b>을 주마. <small>공격을 가끔 막아 줘요</small>'];
+const SAY_WITCH = {
+  witchTalk: () => ({ lines: ['아이고, 그만, 그만! 항복이다, 항복! 지팡이 맛이 아주 맵구나.', '은여우들을 부려 가방을 턴 건… 내 배를 채우자고 그런 게 아니란다. 이 늪을 살리려고 그랬지.',
+    '요즘 북쪽 <b>눈꽃 고원</b>에서 서리가 밀려 내려와 늪이 얼어 죽어 가. 갈대가 시들고, 개구리들은 봄인데도 깨어나질 못해.',
+    '서리를 막는 <b>안개 수프</b>를 끓이려면 열매와 달걀이 잔뜩 필요해서, 여우들더러 지나가는 이들 가방을 털어 오라 했던 게야. 미안하구나.',
+    '고원의 <b>얼음 정령</b>이 저렇게 성난 건 처음 봐. 무언가 아주 소중한 걸 잃어버린 게 틀림없어.',
+    '자, 사과의 뜻으로 내 <b>안개 수프</b> 한 그릇 먹으렴. 몸이 한결 든든해질 거다. <small>최대 마음 +1 · 은여우가 더는 훔치지 않아요</small>',
+    '부탁이 있다. 눈꽃 고원 <b>얼어붙은 연못가</b>의 얼음 정령을 달래 주겠니? 서리만 그치면 여우들도 다시 착해질 거야.'],
+    then: () => { G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); witchHome(); setTale('spirit', false); AU.jingle('quest'); note('<small>마녀의 안개 수프</small>최대 마음 +1 · 은여우가 더는 훔치지 않아요', 4.4); setTimeout(() => note(`<small>늪과 고원의 전설</small>${TQUEST.spirit.title}`, 3.6), 4500); } }),
+  spirit: () => ({ lines: ['얼음 정령은 눈꽃 고원의 <b>얼어붙은 연못가</b>에 있단다. 서쪽 길 중간에서 북쪽 눈길을 따라가렴.', '성난 정령 둘레엔 날카로운 <b>얼음 조각</b>이 빙빙 돈단다. 그것부터 깨야 정령에게 지팡이가 닿을 게야.'] }),
+  heart: () => ({ lines: ['겨울 심장을 돌거미들이 훔쳐 갔다고? 고약한 녀석들 같으니!', spiderWhere()] }),
+  done: () => ({ lines: ['서리가 그쳤구나! 이 수프 냄새 좀 맡아 보렴. 늪이 다시 살아나고 있어.', '은여우들도 이제 얌전하단다. 가끔 네 가방을 기웃거리긴 하겠지만, 낄낄.'] }),
+};
+SAY_WITCH.spiritFight = SAY_WITCH.spiritTalk = SAY_WITCH.spirit;
+const SAY_SPIRIT = {
+  spiritTalk: () => {
+    const head = ['…따뜻한 손길이구나. 미안하다, 작은 이여. 너무 오래 화가 나 있었어.', '나는 이 고원의 겨울을 지키는 정령. 내 가슴엔 <b>겨울 심장</b>이라는 푸른 수정이 있었지.',
+      '그런데 어느 밤, 땅속에서 기어 나온 <b>돌거미</b>들이 그 심장을 훔쳐 갔어. 심장이 없으니 서리를 다스릴 수가 없어, 서리가 늪까지 흘러내렸단다.'];
+    return G.heart ? { lines: [...head, ...HEAL_LINES()], then: spiritHealed }
+      : { lines: [...head, spiderWhere(), '부디 내 심장을 찾아 주렴. 그때까진 서리를 꾹 참고 있으마.'], then: () => setTale('heart') };
+  },
+  heart: () => (G.heart ? { lines: HEAL_LINES(), then: spiritHealed } : { lines: ['내 겨울 심장은 아직이니? 서리를 붙잡고 있기가 점점 힘들구나.', spiderWhere()] }),
+  done: () => ({ lines: ['고원의 바람이 다시 노래하는구나. 늪의 마녀에게도 안부 전해 주렴.', '얼음 부적이 너를 지켜 줄 거야, 작은 이여.'] }),
+};
+// the music and the light of the legends' fights
+const legendBattle = () => {
+  const p = hero(), king = spiderKing();
+  return (G.tale === 'witchFight' && WS.mode !== 'hidden' && Math.hypot(p.x - witchAt().x, p.z - witchAt().z) < 36) || (G.tale === 'spiritFight' && Math.hypot(p.x - SPIRIT.x, p.z - SPIRIT.z) < 36)
+    || (inMine(p) && king && !king.dead && !king.dormant);
+};
+function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); }
+
 let talkWho = null;
 function startTalk(who = nearestNpc()) {
   if (!who) return;
-  const s = who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
+  const s = who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who; if (who === giantNpc) who.who = GNAME();
   G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); sound(0.12, true); AU.blips(5, VOICE(who));
 }
-const VOICE = (who) => (who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
+const VOICE = (who) => (who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
 const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
 function showTalk() {
   const ch = choosing() ? `<div class="choices">${G.talk.choices.map((c, i) => `<div class="ch${i === G.talk.sel ? ' on' : ''}">${c}</div>`).join('')}</div>` : '';
@@ -2567,6 +3324,13 @@ function drawMap(t) {
     tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
     const pr = (out ? 4.5 : 6) * (1 + 0.2 * Math.sin(t * 4 + 1)); g.strokeStyle = '#4f7d36'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#6f9a45', out ? 0.75 : 0.3); g.fill();
   }
+  // the mine's errand (teal) and the legend's (plum)
+  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e']]) {
+    if (!to) continue;
+    let tx = MX(to.x), tz = MZ(to.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
+    tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
+    const pr = (out ? 4.5 : 6) * (1 + 0.2 * Math.sin(t * 4 + 3)); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba(fill, out ? 0.75 : 0.3); g.fill();
+  }
   // her: a cut-paper arrow the way she faces, in her hood's colour
   const a = heading(), fx = Math.sin(a), fz = Math.cos(a), r = big ? 11 : 8, px = MX(p.x), pz = MZ(p.z);
   g.fillStyle = look.hood || '#2f6272'; g.strokeStyle = '#f6eed8'; g.lineWidth = 2;
@@ -2610,6 +3374,7 @@ function space() {
   if (G.won && !G.ended && G.wonT > 1.2) return roamOn();
   if (G.dead || G.won || G.busy || G.t < 1.6) return;
   if (nearNpc() && G.atk < 0 && !beasts.some((b) => !b.dead && !b.dormant && Math.hypot(b.h.group.position.x - hero().x, b.h.group.position.z - hero().z) < 4)) return startTalk();
+  if (G.atk < 0 && mineAct()) return;
   if (G.atk < 0 && giantAct()) return;
   if (G.atk < 0 && farmAct()) return;
   act();
@@ -2635,7 +3400,7 @@ function strike() {
     sound(0.3, false); AU.sfx('hit', { vol: 0.9 }); const [, ouch, r] = BEAST_VOICE[b.kind]; sfxAt(ouch, q, { vol: b.hp <= 0 ? 0.9 : 0.7, rate: r });
     if (b.hp <= 0) defeat(b);
   }
-  hit += strikeGiant(p);
+  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p);
   if (hit && (G.quest === 'chief' || G.quest === 'bear')) ui();
   if (!hit) pickFrom(p);
 }
@@ -2643,9 +3408,9 @@ function defeat(b) {
   b.dead = true; b.hurt = 0;
   b.h.group.rotation.z = 0; b.h.group.position.y = b.y0;
   H.fold(b.h, false, 0.12);
-  const boss = b.kind === 'chief' || b.kind === 'bear', q = b.h.group.position; burst(q.x, 1.2, q.z, b.B.colors, boss ? 40 : 22, boss ? 2 : 1.3);
+  const boss = b.kind === 'chief' || b.kind === 'bear' || b.kind === 'spiderking', q = b.h.group.position; burst(q.x, 1.2, q.z, b.B.colors, boss ? 40 : 22, boss ? 2 : 1.3);
   setTimeout(() => AU.sfx('defeat', { vol: boss ? 1 : 0.75, rate: boss ? 0.8 : b.kind === 'fox' ? 1.15 : 1 }), 120);
-  ui('qprog'); checkQuest(); checkFarm(); checkGiant(); ui(); save.now();
+  ui('qprog'); checkQuest(); checkFarm(); checkGiant(); checkMine(); ui(); save.now();
 }
 function pickFrom(p) {
   let best = null, bd = Infinity;
@@ -2669,10 +3434,13 @@ function eat() {
 }
 function hurtHero(b) {
   if (G.invuln > 0 || G.dead || G.talk) return;
+  if (G.charm && Math.random() < 0.3) {   // the ice charm turns a blow aside now and then
+    G.invuln = 0.8; const p = hero(); burst(p.x, 2.2, p.z, ['#ffffff', '#cfeefa', '#8fd0e8'], 12, 0.9); AU.sfx('crystal_chime', { vol: 0.6, rate: 1.3 }); return;
+  }
   G.hp = Math.max(0, G.hp - (b.B.dmg || 1)); G.taken++; G.invuln = 1.1; G.flinch = 0.45;
   const p = hero(); burst(p.x, 2.2, p.z, ['#bf5236', C.cream, '#2f6272'], 10);
   sound(0.3, false); AU.sfx('hurt', { vol: 0.9 }); ui('hearts');
-  if (b.B.steals && G.hp > 0) steal(b);
+  if (b.B.steals && G.hp > 0 && !(b.kind === 'silverfox' && taleAt('spirit'))) steal(b);
   if (G.hp <= 0) faint();
 }
 // a fox's bite takes one fruit from the bag: a berry first, then what no errand is waiting for, then anything
@@ -2691,7 +3459,8 @@ function faint() {
   showSheet(`<h2>털썩…</h2>잠깐 쉬었다가 ${WAKE_AT()[2]} 곁에서 다시 일어나요.<small>짐승들도 기운을 되찾았어요</small>`);
 }
 // she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
-const WAKE_AT = () => { const p = hero(), spots = [[...HERO_AT, '할머니'], ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
+const WAKE_AT = () => { const p = hero(); if (inMine(p)) return [MINE_DOOR[0], MINE_DOOR[1], '광산 입구'];
+  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x + 2.5, WITCH.z + 3.5, '늪 마녀']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
     ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8, '농부 아저씨']] : []), ...(ranger && !['none', 'rumor'].includes(G.giant) ? [[RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6, '산지기 아주머니']] : [])];
   return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
 function revive() {
@@ -2699,7 +3468,7 @@ function revive() {
   const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]); if (lazy) stream(true);
   H.fold(H.hero, true, 0);
   for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
-  resetGiantFight();
+  resetGiantFight(); resetWitchFight(); resetSpiritFight();
   ui();
 }
 const moveBeast = (b, dx, dz) => {
@@ -2710,7 +3479,8 @@ const moveBeast = (b, dx, dz) => {
 // the errand arrow: from her to the goal as the camera sees it, turned in the ledger
 function pointArrow() {
   const gTo = giantLive() ? GQUEST[G.giant].to?.() : null, fTo = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
-  const to = (G.region === 'giant' && gTo) || QUEST[G.quest].to?.() || gTo || fTo;
+  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null;
+  const to = (G.region === 'mine' && mTo) || ((G.region === 'marsh' || G.region === 'snow') && tTo) || (G.region === 'giant' && gTo) || QUEST[G.quest].to?.() || gTo || tTo || mTo || fTo;
   if (!to || !arrowEl) { if (arrowEl) arrowEl.style.opacity = 0; return; }
   const p = hero(); _a.set(p.x, p.y + 1, p.z).project(H.camera); _b.set(to.x, 1, to.z).project(H.camera);
   const ang = Math.atan2((_b.x - _a.x) * H.camera.aspect, _b.y - _a.y), d = Math.hypot(to.x - p.x, to.z - p.z);
@@ -2721,7 +3491,7 @@ H.onStep((t, dt) => {
   G.t = t;
   if (lazy) stream();
   { const front = G.mode !== 'play' && G.mode !== 'pause', out = !front;
-    AU.music(front ? 'title' : G.won ? 'end' : ((G.quest === 'chief' || G.quest === 'bear') || (G.giant === 'fight' && GS.mode !== 'sleep' && Math.hypot(hero().x - GIANT_HOME[0], hero().z - GIANT_HOME[1]) < 40)) && !G.dead ? 'battle' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won); }
+    AU.music(front ? 'title' : G.won ? 'end' : ((G.quest === 'chief' || G.quest === 'bear') || (G.giant === 'fight' && GS.mode !== 'sleep' && Math.hypot(hero().x - GIANT_HOME[0], hero().z - GIANT_HOME[1]) < 40) || legendBattle()) && !G.dead ? 'battle' : inMine() ? 'cave' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won, inMine() ? 'cave' : 'field'); }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.classList.remove('on'); }
   mapStep(t, dt);
   if (!H.hero) return;
@@ -2800,6 +3570,7 @@ H.onStep((t, dt) => {
   }
   critterStep(t, dt, p, alive);
   giantStep(t, dt, p, alive);
+  legendStep(t, dt, p, alive);
   // fruit in flight: a hop, a flight to just above her head, a spin, shrink away at the end
   for (let i = G.flights.length - 1; i >= 0; i--) {
     const f = G.flights[i]; f.t += dt; const u = Math.min(1, f.t / 0.7);
@@ -2829,7 +3600,7 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 const save = (() => {
   let soonT = -1, tickT = 0;
   const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
@@ -2849,7 +3620,9 @@ function applySave(d) {
   mapDirty = true;
   if (d.pos && window.__papercraft.place(d.pos[0], d.pos[1]) == null) window.__papercraft.place(HERO_AT[0], HERO_AT[1]);
   if (lazy) stream(true);
-  applyGiantStage();
+  G.mine = MQUEST[d.mine] ? d.mine : 'none'; G.tale = TQUEST[d.tale] ? d.tale : 'none'; if (G.tale === 'witchFight') G.tale = 'witch'; if (G.tale === 'spiritFight') G.tale = 'spirit';
+  G.lantern = !!d.lantern || G.mine !== 'none'; G.charm = !!d.charm; G.heart = !!d.heart; G.light = +d.light || 1; G.chests = [0, 1, 2, 3].map((i) => (d.chests?.[i] ? 1 : 0));
+  applyGiantStage(); applyLegendStage();
   ui();
 }
 
@@ -3109,7 +3882,7 @@ addEventListener('pointerup', () => { dragSpin = null; });
 
 // start: the world rises behind the title; ?play (or a capture) goes straight into the orchard
 H.start();
-H.cue(0.2, () => { opened = true; H.setOpen(true); for (const c of beasts) if (c.dormant) H.fold(c.h, false, 0); });
+H.cue(0.2, () => { opened = true; H.setOpen(true); for (const c of beasts) if (c.dormant) H.fold(c.h, false, 0); applyLegendStage(); });
 applySettings();
 let goNew = false; try { goNew = sessionStorage.getItem('paper-orchard/new') === '1'; sessionStorage.removeItem('paper-orchard/new'); } catch { /* none */ }
 if (capture || Q.has('play') || flags.TEST) {
@@ -3119,5 +3892,6 @@ if (capture || Q.has('play') || flags.TEST) {
   holdCamera(); syncPanels();
   if (goNew) setMode('story'); else setMode('title');
 }
-window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave };
+window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave,
+  MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
 

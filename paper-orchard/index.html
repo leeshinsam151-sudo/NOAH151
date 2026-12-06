@@ -47,6 +47,8 @@
   .quest .side { display: flex; flex-direction: column; margin-top: 7px; padding-top: 6px; border-top: 1px dashed rgba(74,46,26,.3); }
   .quest .side .stag { font-size: 10.5px; letter-spacing: .14em; color: #4f7d36; font-weight: 600; }
   .quest .side.giant .stag { color: #6a4a96; }
+  .quest .side.mine .stag { color: #2f6f86; }
+  .quest .side.tale .stag { color: #8a3a5c; }
   .talk .choices { display: flex; flex-direction: column; gap: 3px; margin: 8px 0 2px 6px; }
   .talk .choices .ch { font-size: 14.5px; letter-spacing: .04em; opacity: .62; padding-left: 16px; position: relative; }
   .talk .choices .ch.on { opacity: 1; font-weight: 600; color: #8a3a26; }
@@ -88,6 +90,7 @@
   .minimap[data-size=large] canvas { aspect-ratio: 266 / 165; }
   .minimap[data-size=hidden] { opacity: 0; pointer-events: none; }
   body:not([data-mode=play]) .minimap { opacity: 0; pointer-events: none; }
+  body[data-cave] .minimap { opacity: 0; pointer-events: none; }   /* the mine is dark: no map down there */
   @media (max-aspect-ratio: 11/10) { .minimap { width: 160px; } }
 
   /* ---- the front matter: a title sheet, paper panels, a page-turn curtain ---- */
