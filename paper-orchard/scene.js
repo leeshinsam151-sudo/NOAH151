@@ -153,6 +153,12 @@ const GOB_CAMP = { x: 20, z: -104 }, GOB_HUT = [20, -110.8];
 const GOB_STUMPS = [[14.4, -102.6], [25.8, -102.2], [16.2, -107.4], [24, -107.8], [20, -99.4]];
 const GOB_BUSHES = [[-4, -91], [-22, -100], [8, -112], [-6, -127], [-22, -138], [10, -88]], GOB_CREW = [[12.6, -106.6], [27.4, -106.2], [20, -96.2]];
 const EYRIE = { x: 26, z: -145.4 }, EAGLE_AT = { x: 19, z: -133 }, EAGLE_LAND = [21.6, -139.6];
+// the snow plateau's bird tale: the crane's reed nest, where her four chicks hide (by the snowman, behind two heaps of
+// rocks, in a drift), the owl's dead pine on the plateau's west edge, her three perches (its top limb, two snowy rocks)
+const CRANE_AT = [-124, -82], CRANE_NEST = [-124.6, -84.6], OWL_NEST = [-119.6, -84.6];
+const CHICK_SPOTS = [[-85.6, -115.0], [-91.2, -94.0], [-109.4, -134.0], [-141.2, -88.4]], CHICK_HEAP = [-141.6, -90.0];
+const OWL_TREE = [-133, -131.8], OWL_AT = { x: -130, z: -124 }, OWL_SIT = 1.3;
+const OWL_PERCHES = [[-131.6, 7.2, -131.55], [-140.5, 2.4, -122.4], [-120.5, 2.4, -121.6]];
 const inPoly = (poly, x, z) => P2.polyInside(poly)(x, z);
 const inEll = (x, z, cx, cz, rx, rz, m = 0) => ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 < 1;
 const onDock = (x, z) => x > DOCK.x0 - 3 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.half;
@@ -1194,6 +1200,115 @@ Object.assign(K, {
     g.fillStyle = ink('#efe4c6', 'print'); D.rect(g, -0.01, 0, 0.03, 1.4, 0.01); g.fillStyle = ink('#2a1a10', 'print'); for (const y of [0.5, 0.8, 1.1]) D.rect(g, -0.16, y, 0.32, 0.04, 0.02);
   }, { w: 0.5, h: 1.6, name: 'feather' }),
 });
+// ---- the snow plateau's bird tale: the mother crane by her reed nest, her four fluffy chicks lost in the snow, the
+// great snowy owl on her dead pine. The crane facing right: long grey legs, a white body with a black bustle of
+// tail plumes, a long black neck, a white head with a red crown and a long pale beak
+const cranePiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#6e7076'); D.rect(g, -0.26, 0, 0.09, 1.7, 0.03); D.rect(g, 0.12, 0, 0.09, 1.7, 0.03);
+  D.poly(g, [[-0.5, 0], [-0.1, 0], [-0.18, 0.08], [-0.42, 0.08]]); D.poly(g, [[-0.04, 0], [0.42, 0], [0.34, 0.08], [0.02, 0.08]]);
+  g.fillStyle = ink('#222428'); D.poly(g, [[-0.5, 2.3], [-1.34, 1.82], [-1.42, 1.5], [-1.1, 1.56], [-1.3, 1.3], [-0.9, 1.44], [-0.6, 1.7]]);
+  g.fillStyle = ink('#f7f7f3'); D.ell(g, -0.06, 2.22, 0.78, 0.56);
+  g.fillStyle = ink('#222428'); D.poly(g, [[0.42, 2.32], [0.66, 2.5], [0.66, 3.62], [0.46, 3.66], [0.36, 2.6]]);
+  g.fillStyle = ink('#f7f7f3'); D.ell(g, 0.6, 3.78, 0.24, 0.22);
+  g.fillStyle = ink('#cfc7a8'); D.poly(g, [[0.76, 3.84], [1.34, 3.7], [0.78, 3.66]]);
+  g.fillStyle = ink('#d23a2e', 'print'); D.ell(g, 0.54, 3.94, 0.12, 0.07);
+  g.fillStyle = ink('#222428', 'print'); D.ell(g, 0.68, 3.8, 0.04, 0.045); D.poly(g, [[0.4, 3.62], [0.5, 3.86], [0.36, 3.86]]);
+  g.fillStyle = ink('#d8d8d2', 'print'); for (let i = 0; i < 4; i++) D.ell(g, -0.5 + i * 0.26, 2.12 - (i % 2) * 0.1, 0.2, 0.07);
+  g.fillStyle = ink('#3a3c42', 'print'); for (let i = 0; i < 4; i++) D.rect(g, -1.26 + i * 0.16, 1.5 + i * 0.07, 0.05, 0.3, 0.02);
+}, { w: 2.9, h: 4.1, name: 'crane' });
+// a chick: a round puff of tawny down, a paler breast, a little dark beak, two thin legs
+const chickPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#7a6248'); D.rect(g, -0.14, 0, 0.05, 0.22, 0.02); D.rect(g, 0.08, 0, 0.05, 0.22, 0.02);
+  g.fillStyle = ink('#c79a6a'); D.ell(g, 0, 0.5, 0.36, 0.32); D.ell(g, 0.12, 0.86, 0.24, 0.22);
+  for (const [x, y] of [[-0.3, 0.68], [-0.36, 0.46], [0.02, 1.06], [-0.1, 1.04]]) D.ell(g, x, y, 0.08, 0.06);
+  g.fillStyle = ink('#efe0c4', 'print'); D.ell(g, 0.12, 0.44, 0.2, 0.18);
+  g.fillStyle = ink('#3a2a1a'); D.poly(g, [[0.32, 0.9], [0.48, 0.86], [0.32, 0.82]]);
+  g.fillStyle = ink('#1e1408', 'print'); D.ell(g, 0.2, 0.92, 0.04, 0.045);
+  g.fillStyle = ink('#e8a8a0', 'print'); D.ell(g, 0.24, 0.82, 0.05, 0.03);
+}, { w: 1.0, h: 1.2, name: 'chick' });
+// the snowy owl on a branch, facing right: a great round white body flecked with dark bars, a round head with two
+// short tufts, huge yellow eyes, a little black hooked beak, feathered feet with dark talons
+const owlPerchPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#f5f3ec'); D.ell(g, 0, 1.6, 1.1, 1.36);
+  g.fillStyle = ink('#e4e2da'); D.poly(g, [[-0.9, 2.2], [-1.3, 0.6], [-0.9, 0.2], [-0.3, 0.9]]);
+  g.fillStyle = ink('#f7f6f0'); D.ell(g, 0.18, 3.18, 0.86, 0.74);
+  D.poly(g, [[-0.5, 3.6], [-0.66, 4.08], [-0.24, 3.78]]); D.poly(g, [[0.78, 3.62], [0.96, 4.1], [0.54, 3.82]]);
+  g.fillStyle = ink('#3a3a40'); for (const x of [-0.36, 0.0, 0.36]) D.poly(g, [[x - 0.1, 0.18], [x + 0.14, 0.18], [x + 0.18, 0], [x + 0.08, 0.08], [x - 0.02, 0]]);
+  g.fillStyle = ink('#ece9df'); D.ell(g, 0, 0.3, 0.6, 0.22);
+  g.fillStyle = ink('#f2c23a', 'print'); D.ell(g, -0.12, 3.24, 0.22, 0.22); D.ell(g, 0.5, 3.24, 0.22, 0.22);
+  g.fillStyle = ink('#14100c', 'print'); D.ell(g, -0.08, 3.24, 0.11, 0.12); D.ell(g, 0.54, 3.24, 0.11, 0.12);
+  g.fillStyle = ink('#ffffff', 'print'); D.ell(g, -0.04, 3.3, 0.04, 0.04); D.ell(g, 0.58, 3.3, 0.04, 0.04);
+  g.fillStyle = ink('#2a2622'); D.poly(g, [[0.12, 3.1], [0.32, 3.1], [0.22, 2.84]]);
+  g.fillStyle = ink('#c8c6be', 'print'); D.ell(g, 0.2, 3.36, 0.62, 0.1);
+  g.fillStyle = ink('#4a4640', 'print'); for (let i = 0; i < 18; i++) { const x = -0.8 + (i % 6) * 0.3 + ((i / 6) | 0) * 0.08, y = 0.8 + ((i / 6) | 0) * 0.5; D.poly(g, [[x, y], [x + 0.16, y + 0.03], [x + 0.08, y + 0.08]]); }
+  for (const [x, y] of [[-0.9, 1.4], [-1.0, 1.0], [-0.8, 1.8], [-1.1, 0.7]]) D.rect(g, x, y, 0.22, 0.04, 0.02);
+}, { w: 2.7, h: 4.3, name: 'owlPerch' });
+// the owl in flight, seen from the front: a round white body, a round face with its yellow eyes, the tail spread
+const owlBodyPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#e8e6de'); D.poly(g, [[-0.5, 0.9], [-0.8, 0.12], [-0.3, 0], [0, 0.1], [0.3, 0], [0.8, 0.12], [0.5, 0.9]]);
+  g.fillStyle = ink('#f5f3ec'); D.ell(g, 0, 1.56, 0.84, 0.9);
+  g.fillStyle = ink('#f7f6f0'); D.ell(g, 0, 2.66, 0.7, 0.6); D.poly(g, [[-0.52, 3.0], [-0.62, 3.4], [-0.3, 3.16]]); D.poly(g, [[0.52, 3.0], [0.62, 3.4], [0.3, 3.16]]);
+  g.fillStyle = ink('#3a3a40'); for (const x of [-0.24, 0.24]) D.poly(g, [[x - 0.14, 0.86], [x + 0.14, 0.86], [x + 0.1, 0.62], [x, 0.7], [x - 0.1, 0.62]]);
+  g.fillStyle = ink('#f2c23a', 'print'); D.ell(g, -0.26, 2.72, 0.18, 0.18); D.ell(g, 0.26, 2.72, 0.18, 0.18);
+  g.fillStyle = ink('#14100c', 'print'); D.ell(g, -0.26, 2.72, 0.09, 0.1); D.ell(g, 0.26, 2.72, 0.09, 0.1);
+  g.fillStyle = ink('#2a2622'); D.poly(g, [[-0.08, 2.58], [0.08, 2.58], [0, 2.36]]);
+  g.fillStyle = ink('#4a4640', 'print'); for (let i = 0; i < 12; i++) { const x = -0.6 + (i % 4) * 0.34 + ((i / 4) | 0) * 0.08, y = 1.0 + ((i / 4) | 0) * 0.36; D.poly(g, [[x, y], [x + 0.14, y + 0.03], [x + 0.07, y + 0.07]]); }
+  g.fillStyle = ink('#c8c6be', 'print'); D.rect(g, -0.7, 0.18, 1.4, 0.05, 0.02); D.rect(g, -0.6, 0.4, 1.2, 0.05, 0.02);
+}, { w: 1.9, h: 3.6, name: 'owlBody' });
+// one broad rounded wing, the shoulder at its right end, white with dark bars and fingered tips
+const owlWingPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#eceae2'); D.poly(g, [[2.0, 1.8], [0.6, 2.2], [-1.0, 2.2], [-1.9, 2.0], [-2.3, 1.74], [-2.0, 1.56], [-2.36, 1.36], [-1.96, 1.2], [-2.24, 1.0], [-1.82, 0.9], [-1.96, 0.66], [-1.5, 0.66],
+    [-1.2, 0.42], [-0.86, 0.6], [-0.5, 0.34], [-0.2, 0.58], [0.14, 0.32], [0.44, 0.6], [0.8, 0.4], [1.1, 0.7], [1.5, 0.6], [2.0, 1.0]]);
+  g.fillStyle = ink('#f8f7f2'); D.poly(g, [[2.0, 1.8], [0.6, 2.16], [-0.9, 2.14], [-1.0, 1.66], [0.0, 1.4], [1.2, 1.3], [2.0, 1.16]]);
+  g.fillStyle = ink('#4a4640', 'print'); for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) { const x = -1.8 + i * 0.5 + r * 0.16, y = 0.86 + r * 0.32; D.rect(g, x, y, 0.26, 0.05, 0.02); }
+  g.fillStyle = ink('#3a3630', 'print'); for (const [x, y] of [[-2.2, 1.72], [-2.24, 1.34], [-2.1, 0.98], [-1.84, 0.7]]) D.rect(g, x, y, 0.26, 0.06, 0.02);
+}, { w: 4.7, h: 2.4, name: 'owlWing' });
+Object.assign(K, {
+  // the owl's tree: a dead pine, bare and silver, snow on its broken limbs, a dark hollow, a broad limb at the top
+  owlTree: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#7c7468'); D.poly(g, [[-0.9, 0], [0.9, 0], [0.5, 0.6], [0.42, 6.4], [0.2, 7.6], [-0.2, 7.6], [-0.42, 6.2], [-0.5, 0.6]]);
+    D.poly(g, [[0.3, 6.6], [2.4, 7.2], [2.5, 7.0], [0.4, 6.2]]); D.poly(g, [[-0.3, 4.8], [-2.0, 5.6], [-2.1, 5.4], [-0.36, 4.4]]); D.poly(g, [[0.3, 3.4], [1.7, 4.0], [1.76, 3.8], [0.36, 3.0]]);
+    D.poly(g, [[-0.3, 6.9], [-1.4, 7.6], [-1.44, 7.44], [-0.32, 6.6]]); D.poly(g, [[-0.4, 2.4], [-1.3, 2.7], [-1.32, 2.56], [-0.42, 2.2]]);
+    g.fillStyle = ink('#ffffff'); D.ell(g, 1.5, 7.18, 1.1, 0.16); D.ell(g, -1.2, 5.5, 0.8, 0.14); D.ell(g, 1.1, 3.9, 0.6, 0.12); D.ell(g, -0.9, 7.42, 0.5, 0.1); D.ell(g, 0, 7.62, 0.26, 0.1);
+    D.poly(g, [[-1.6, 0], [1.7, 0], [1.2, 0.36], [0.4, 0.5], [-0.6, 0.48], [-1.3, 0.3]]);
+    g.fillStyle = ink('#241e18', 'print'); D.ell(g, 0.04, 4.2, 0.22, 0.32);
+    g.fillStyle = ink('#9a9284', 'print'); for (const x of [-0.3, -0.1, 0.14, 0.3]) D.rect(g, x, 0.6, 0.04, 5.6, 0.02);
+    g.fillStyle = ink('#5a544a', 'print'); for (const y of [1.2, 2.0, 2.9, 5.2, 6.0]) D.rect(g, -0.4, y, 0.5, 0.04, 0.02);
+    g.fillStyle = ink('#dfe8ee', 'print'); D.ell(g, 1.3, 7.12, 0.8, 0.05);
+  }, { w: 5.2, h: 8.0, name: 'owlTree' }),
+  // the crane's nest: a ring of dry reeds round a hollow of down, tufts of reed standing out of the snow about it
+  craneNest: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#b89a62'); for (const [x, h] of [[-1.6, 1.4], [-1.36, 1.8], [-1.1, 1.2], [1.2, 1.6], [1.44, 1.2], [1.66, 1.5]]) D.poly(g, [[x - 0.05, 0], [x + 0.05, 0], [x + 0.02, h], [x - 0.02, h]]);
+    g.fillStyle = ink('#8a6a3a'); D.ell(g, 0, 0.36, 1.3, 0.36);
+    g.fillStyle = ink('#c9a876'); D.ell(g, 0, 0.5, 1.0, 0.2);
+    g.fillStyle = ink('#f3efe4'); D.ell(g, 0, 0.52, 0.7, 0.12);
+    g.fillStyle = ink('#ffffff'); D.poly(g, [[-2.0, 0], [2.0, 0], [1.4, 0.16], [-1.4, 0.16]]);
+    g.fillStyle = ink('#6b5130', 'print'); for (let i = 0; i < 9; i++) D.rect(g, -1.2 + i * 0.27, 0.2 + (i % 3) * 0.08, 0.36, 0.035, 0.02);
+    g.fillStyle = ink('#7a5a2a', 'print'); for (const [x, h] of [[-1.6, 1.4], [-1.36, 1.8], [1.2, 1.6], [1.66, 1.5]]) D.ell(g, x, h - 0.12, 0.06, 0.18);
+  }, { w: 4.2, h: 2.0, name: 'craneNest' }),
+  // a heap of drift snow a chick hides behind
+  snowHeap: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#f6f8fa'); for (const [x, y, r] of [[-0.8, 0.4, 0.7], [0.5, 0.42, 0.8], [-0.1, 0.8, 0.7], [0.9, 0.3, 0.5]]) D.ell(g, x, y, r, r * 0.8);
+    D.rect(g, -1.5, 0, 3.0, 0.4, 0.1);
+    g.fillStyle = ink('#d6e0e8', 'print'); D.ell(g, 0.3, 0.3, 0.7, 0.16); D.ell(g, -0.8, 0.2, 0.5, 0.12);
+  }, { w: 3.2, h: 1.6, name: 'snowHeap' }),
+  // a snowball (the owl's gust drives them along the ground)
+  snowball: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#f7f9fb'); D.ell(g, 0, 0.34, 0.36, 0.34);
+    g.fillStyle = ink('#cfdbe4', 'print'); D.ell(g, 0.1, 0.22, 0.2, 0.1); g.fillStyle = ink('#ffffff', 'print'); D.ell(g, -0.12, 0.46, 0.08, 0.06);
+  }, { w: 0.8, h: 0.75, name: 'snowball' }),
+});
+// a crane in flight, side on, facing right: the long neck and beak forward, legs trailing, both wings raised
+const craneFlyPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#6e7076'); D.poly(g, [[-0.6, 0.9], [-2.0, 0.66], [-2.0, 0.58], [-0.6, 0.8]]);
+  g.fillStyle = ink('#222428'); D.poly(g, [[-0.3, 1.0], [-1.0, 2.6], [-0.6, 2.7], [0.3, 1.2]]); D.poly(g, [[-0.7, 0.9], [-1.2, 0.7], [-1.24, 0.98]]);
+  g.fillStyle = ink('#f7f7f3'); D.poly(g, [[-0.2, 1.0], [0.2, 3.0], [0.7, 3.1], [0.5, 1.1]]); D.ell(g, 0, 0.98, 0.8, 0.26);
+  g.fillStyle = ink('#222428'); D.poly(g, [[0.6, 1.02], [1.5, 1.2], [1.5, 1.08], [0.6, 0.9]]);
+  g.fillStyle = ink('#f7f7f3'); D.ell(g, 1.62, 1.16, 0.16, 0.12);
+  g.fillStyle = ink('#cfc7a8'); D.poly(g, [[1.74, 1.18], [2.3, 1.12], [1.74, 1.08]]);
+  g.fillStyle = ink('#d23a2e', 'print'); D.ell(g, 1.58, 1.26, 0.08, 0.04);
+  g.fillStyle = ink('#222428', 'print'); D.ell(g, 1.7, 1.18, 0.03, 0.03); D.poly(g, [[0.4, 2.8], [0.7, 3.1], [0.5, 2.7]]);
+}, { w: 4.6, h: 3.3, name: 'craneFly' });
 const stamps = new Map();
 function stamp(key, n, make, opts = {}) {
   if (!stamps.has(key)) { const save = rnd; rnd = P2.rng(key.length * 977 + n * 31 + key.charCodeAt(0)); const list = []; for (let i = 0; i < n; i++) { const [pts, paint] = make(i); const mat = H.printed(pts, paint, opts); for (const m of mat) m.userData.shared = true; list.push({ pts, mat }); } stamps.set(key, list); rnd = save; }
@@ -1948,6 +2063,7 @@ function buildFarCountry() {
   for (const [cx, cz, n] of [[-4, -82, 3], [18, -90, 4], [-24, -92, 3], [-2, -126, 4], [22, -110, 3], [-26, -140, 3], [8, -146, 3], [-50, -96, 3], [-52, -126, 3], [26, -138, 2]]) scatter(cx, cz, 6, 5, n, (x, z) => { shroom(x, z, between(0.75, 1.15)); mark(x, z, 2.6); });
   for (const [cx, cz, n] of [[-36, -78, 2], [24, -78, 2], [-30, -112, 2], [12, -100, 2], [-6, -140, 2], [-56, -110, 2]]) scatter(cx, cz, 6, 5, n, (x, z) => { (rnd() < 0.5 ? (a, b, c) => fruitTree('dark', a, b, { fruit: false, scale: c }) : pine)(x, z, between(0.9, 1.1)); mark(x, z, 3.2); });
   // ---- the snow plateau: snowy pines, snow-capped boulders, drifts, a snowman by the frozen pond
+  for (const [x, z, r] of [[CRANE_AT[0], CRANE_AT[1] - 1, 7], [CRANE_AT[0], CRANE_AT[1] + 5, 4], [OWL_AT.x, OWL_AT.z - 2, 11.5], [OWL_AT.x, OWL_AT.z + 8, 5], [CHICK_HEAP[0], CHICK_HEAP[1], 3], [CHICK_SPOTS[3][0], CHICK_SPOTS[3][1] + 3, 3]]) mark(x, z, r);
   rnd = P2.rng(613);
   for (const [cx, cz, n] of [[-80, -76, 3], [-120, -72, 3], [-138, -96, 4], [-86, -110, 3], [-122, -132, 4], [-78, -144, 3], [-108, -150, 3], [-140, -140, 2], [-72, -126, 2]]) scatter(cx, cz, 7, 5, n, (x, z) => { snowPine(x, z, between(0.85, 1.12)); mark(x, z, 3); });
   for (const [x, z] of [[-92, -96], [-128, -86], [-110, -136], [-78, -100], [-136, -120]]) if (free(x, z, 1)) { for (let k = 0; k < 3; k++) snowRock(x + (k - 1) * 1.9, z + (k % 2) * 0.8, between(0.8, 1.15)); mark(x, z, 3.6); }
@@ -2173,6 +2289,40 @@ function buildWoodTale() {
   npcs.push(eagleNpc);
 }
 
+// the snow plateau's bird tale: the mother crane at her reed nest, four chicks in their hiding places (a card each, out
+// of sight until the tale asks for them), the owl's dead pine and two snowy rocks she lands on, the owl itself (a flying
+// rig of a body and two wings beating at the shoulders, and a sitting card), three cranes the whistle calls
+let craneH = null, craneNpc = null, owlRig = null, owlNpc = null;
+const chicks = [], callCranes = [];
+function buildSnowTale() {
+  card('craneNest', 1, K.craneNest, CRANE_NEST[0], CRANE_NEST[1], { solid: 0.9 });
+  const [pts, paint] = cranePiece(); craneH = popup(pts, paint, { x: CRANE_AT[0], z: CRANE_AT[1], scale: 1.25, yaw: 0 });
+  craneH.group.children[0].children[0].name = 'crane';
+  craneNpc = { id: 'crane', x: CRANE_AT[0], z: CRANE_AT[1] + 1.2, r: 5, rig: true, who: '두루미 어멈', can: () => craneAt('meet') };
+  npcs.push(craneNpc);
+  card('snowHeap', 1, K.snowHeap, CHICK_HEAP[0], CHICK_HEAP[1], { solid: 0.9 });
+  const [cp, cpaint] = chickPiece(), cmat = H.printed(cp, cpaint, {});
+  CHICK_SPOTS.forEach(([x, z], i) => {
+    const h = popup(cp, null, { materials: cmat, x, z, scale: 1.2, yaw: 0 }); h.group.visible = false;
+    chicks.push({ i, h, spot: [x, z], state: 'hide', hop: Math.random() * 6, flip: 1, peep: 1 + Math.random() * 3, home: null });
+  });
+  card('owlTree', 1, K.owlTree, OWL_TREE[0], OWL_TREE[1], { solid: 1.1 });
+  for (const [x, , z] of OWL_PERCHES.slice(1)) card('snowrock', 3, () => [ROCK()[0], paintSnowRock], x, z + 0.3, { cross: 'half', scale: 1.15, solid: 1.3 });
+  const mk = ([p, pt], seed) => { const m = makeCard(p, { paint: pt, paper: H.paper, thickness: 0.05, edgeWidth: 0.035, pxPerUnit: 56, folds: [], back: 'mirror', seed }); m.castShadow = true; return m; };
+  const root = new H.THREE.Group(), face = new H.THREE.Group(), fly = new H.THREE.Group(); root.add(face); face.add(fly);
+  const body = mk(owlBodyPiece(), 951); body.position.set(0, -1.8, 0.05); fly.add(body);
+  const wingPc = owlWingPiece();
+  const wings = [-1, 1].map((s) => { const piv = new H.THREE.Group(); piv.position.set(s * 0.5, 0.1, -0.04); const w = mk(wingPc, 952); w.position.set(-2.0, -1.4, 0); piv.add(w); piv.scale.x = s < 0 ? 1 : -1; fly.add(piv); return piv; });
+  fly.scale.setScalar(1.35);
+  const perch = mk(owlPerchPiece(), 953); perch.scale.setScalar(OWL_SIT); face.add(perch);
+  root.position.set(...OWL_PERCHES[0]); H.scene.add(root);
+  owlRig = { root, face, fly, wings, perch, lastX: null };
+  owlNpc = { id: 'owl', x: OWL_AT.x, z: OWL_AT.z, r: 5.5, rig: true, who: '하얀 부엉이 서리눈', can: () => craneAt('owlTalk') };
+  npcs.push(owlNpc);
+  const fc = craneFlyPiece();
+  for (let k = 0; k < 3; k++) { const m = mk(fc, 961 + k); m.visible = false; m.scale.setScalar(0.9); H.scene.add(m); callCranes.push({ m, a: 0 }); }
+}
+
 // ---- 11. the world: the hut and its yard, groves, dens, then the fill ---------------------------------------------
 function buildWorld() {
   // the hut, a door scene, a fence run along the yard
@@ -2256,7 +2406,7 @@ function buildWorld() {
   fisher = placeNpc('fisher', fisherPiece, FISHER_AT[0], FISHER_AT[1], 1.1);
   buildFarCountry();
   buildGiantHollow();
-  buildMine(); buildWitch(); buildSpirit(); buildWoodTale();   // the legends' beasts come last (a save keeps its order)
+  buildMine(); buildWitch(); buildSpirit(); buildWoodTale(); buildSnowTale();   // the legends' beasts come last (a save keeps its order)
 
   // the fill: a slow noise decides wild trees (high), groups (middle) and clearings (low), only where the walking
   // camera can show it. Every cell draws from its own seed, so the same pieces stand at the same places.
@@ -2395,8 +2545,8 @@ const BEAST_VOICE = { goblin: ['goblin_giggle', 'goblin_hurt', 1.05], boar: ['bo
   snowwolf: ['wolf_alert', 'wolf_hurt', 0.86], tusker: ['boar_alert', 'boar_hurt', 0.8], silverfox: ['fox_alert', 'fox_hurt', 1.1], bat: ['bat_screech', 'bat_hurt', 1],
   spider: ['spider_hiss', 'spider_hurt', 1], spiderking: ['spider_hiss', 'spider_hurt', 0.7], cavebat: ['bat_screech', 'bat_hurt', 1.12] };
 function sfxAt(name, q, { vol = 1, rate = 1 } = {}) {
-  const p = hero(), d = Math.hypot(q.x - p.x, q.z - p.z);
-  AU.sfx(name, { vol: vol * Math.max(0.12, 1 - d / 28), rate, pan: Math.max(-0.7, Math.min(0.7, (q.x - p.x) / 14)) });
+  const p = hero(), qx = q.x ?? q[0], qz = q.z ?? q[1], d = Math.hypot(qx - p.x, qz - p.z);   // a point or an [x, z]
+  AU.sfx(name, { vol: vol * Math.max(0.12, 1 - d / 28), rate, pan: Math.max(-0.7, Math.min(0.7, (qx - p.x) / 14)) });
 }
 const of = (kind) => beasts.filter((b) => b.kind === kind);
 const beaten = (kind) => of(kind).filter((b) => b.dead).length;
@@ -2455,7 +2605,8 @@ ledger.innerHTML = `<div class="title">들판 일지<span class="region" id="reg
   <div class="side giant" id="side2"><span class="stag">거인</span><span class="stitle" id="stitle2"></span><span class="sprog" id="sprog2"></span></div>
   <div class="side mine" id="side3"><span class="stag">광산</span><span class="stitle" id="stitle3"></span><span class="sprog" id="sprog3"></span></div>
   <div class="side tale" id="side4"><span class="stag">전설</span><span class="stitle" id="stitle4"></span><span class="sprog" id="sprog4"></span></div>
-  <div class="side wood" id="side5"><span class="stag">숲</span><span class="stitle" id="stitle5"></span><span class="sprog" id="sprog5"></span></div></div>`;
+  <div class="side wood" id="side5"><span class="stag">숲</span><span class="stitle" id="stitle5"></span><span class="sprog" id="sprog5"></span></div>
+  <div class="side snow" id="side6"><span class="stag">고원</span><span class="stitle" id="stitle6"></span><span class="sprog" id="sprog6"></span></div></div>`;
 const sheet = document.createElement('div'); sheet.className = 'sheet';
 const talkEl = document.createElement('div'); talkEl.className = 'talk';
 const noteEl = document.createElement('div'); noteEl.className = 'note';
@@ -2468,9 +2619,10 @@ function ui(bump = null) {
   hearts.querySelectorAll('svg').forEach((s, i) => s.classList.toggle('lost', i >= G.hp));
   for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', (G.quest === 'fruit' && NEED[k] > G.bag[k]) || (G.quest === 'apple' && k === 'apple' && G.bag.apple < NEED_APPLE)); }
   const q = QUEST[G.quest]; $('qtitle').textContent = q.title; $('qprog').textContent = q.prog();
-  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털'].filter(Boolean).join(' · ');
+  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리'].filter(Boolean).join(' · ');
   { const mq = MQUEST[G.mine] || MQUEST.none, el = $('side3'); el.style.display = mineLive() ? '' : 'none'; $('stitle3').textContent = mq.title; $('sprog3').textContent = mq.prog(); }
   { const wq = WQUEST[G.gob] || WQUEST.none, el = $('side5'); el.style.display = gobLive() ? '' : 'none'; $('stitle5').textContent = wq.title; $('sprog5').textContent = wq.prog(); }
+  { const cq = CQUEST[G.crane] || CQUEST.none, el = $('side6'); el.style.display = craneLive() ? '' : 'none'; $('stitle6').textContent = cq.title; $('sprog6').textContent = cq.prog(); }
   { const tq = TQUEST[G.tale] || TQUEST.none, el = $('side4'); el.style.display = taleLive() ? '' : 'none'; $('stitle4').textContent = tq.title; $('sprog4').textContent = tq.prog(); }
   $('region').textContent = REGION_NAME[G.region] || '';
   { const gq = GQUEST[G.giant], el = $('side2'); el.style.display = giantLive() ? '' : 'none'; $('stitle2').textContent = gq.title; $('sprog2').textContent = gq.prog(); }
@@ -3342,7 +3494,7 @@ function applyLegendStage() {
     clearSpiritFx(); SS.hp = SPIRIT_MAX(); SS.broken = [false, false, false]; SS.bare = 0;
     SS.mode = taleAt('spiritTalk') ? 'calm' : 'hidden'; spiritRig.root.visible = SS.mode !== 'hidden'; spiritRig.root.scale.setScalar(1); spiritFaces();
   }
-  applyWoodStage();
+  applyWoodStage(); applySnowStage();
 }
 // the witch's and the spirit's lines
 const spiderWhere = () => (G.mine !== 'none' ? '거미들은 <b>바우의 수정 광산</b> 깊은 방에 숨어 있을 거야. 돌거미 대장이 지키는 보물 더미를 찾아보렴.'
@@ -3694,7 +3846,7 @@ function applyWoodStage() {
   ES.mode = gobAt('eagleTalk') ? 'home' : G.gob === 'egg' ? 'perch' : 'sky'; ES.landAt = [...EAGLE_LAND]; eagleNpc.x = EAGLE_LAND[0]; eagleNpc.z = EAGLE_LAND[1] + 1.6;
 }
 // the chief's and the eagle's lines; the eagle's rides
-const EAGLE_TRIPS = () => [['과수원 할머니 오두막', HERO_AT], ['안개 늪 마녀의 집', [WITCH.x + 2.5, WITCH.z + 3.5]], ['눈꽃 고원 얼어붙은 연못', [SPIRIT.x, SPIRIT.z + 13.5]], ['거인의 골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ['버섯 숲 도깨비 소굴', [GOB_CAMP.x, GOB_CAMP.z + 7]]];
+const EAGLE_TRIPS = () => [['과수원 할머니 오두막', HERO_AT], ['안개 늪 마녀의 집', [WITCH.x + 2.5, WITCH.z + 3.5]], ['눈꽃 고원 얼어붙은 연못', [SPIRIT.x, SPIRIT.z + 13.5]], ['거인의 골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ['버섯 숲 도깨비 소굴', [GOB_CAMP.x, GOB_CAMP.z + 7]], ['눈꽃 고원 두루미 둥지', [CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.6]]];
 function eagleFly(i) {
   const dest = EAGLE_TRIPS()[i];
   if (!dest) { note('<small>큰 독수리 바람깃</small>언제든 오너라!', 2.2); return; }
@@ -3729,23 +3881,355 @@ const SAY_EAGLE = {
       note('<small>큰 독수리 바람깃의 선물</small>독수리 깃털 · 최대 마음 +1 · 매바위에서 하늘길 여행', 4.8); } }),
   done: () => ({ lines: ['어디로 데려다줄까, 작은 이여?'], choices: [...EAGLE_TRIPS().map(([n]) => n), '괜찮아요'], sel: 0, pick: (i) => eagleFly(i) }),
 };
+// ---- the snow plateau's bird tale (a sixth line in the ledger: '고원'). The mother crane by her reed nest has lost
+// her four chicks in a blizzard; each hides in the snow (by the snowman, behind rocks, in a drift) and peeps as she
+// nears. Found, a chick toddles after her, one behind the other; a blow to her sends the last one in the line running
+// back to its hiding place. Home, they tell of the great white owl who chased them, on her dead pine at the plateau's
+// west edge. The owl swoops low along a blue line (a swing as she passes knocks her into the snow, and then she can be
+// beaten) and beats up a gust of snow that drives her back. Calmed, she owns that her eyes, dazzled by the endless snow,
+// took the chicks for snow hares; she flies to the nest to say sorry, and the crane gives a reed whistle that calls
+// her kin: three cranes sweep round and daze the beasts near (Q).
+const CRANE_ORDER = ['none', 'meet', 'chicks', 'owl', 'owlFight', 'owlTalk', 'back', 'done'];
+const craneAt = (s) => CRANE_ORDER.indexOf(G.crane) >= CRANE_ORDER.indexOf(s);
+Object.assign(G, { crane: 'none', chicks: [0, 0, 0, 0], scarf: false, whistle: false, toldChick: false, whistleT: 0 });
+const OWL_MAX = () => Math.ceil(18 * DF().beastHp);
+const chicksHome = () => G.chicks.filter(Boolean).length, followers = () => chicks.filter((c) => c.state === 'follow');
+const craneSpot = () => ({ x: craneNpc.x, z: craneNpc.z }), owlSpot = () => ({ x: owlNpc.x, z: owlNpc.z });
+const OS = { mode: 'roost', t: 0, hp: 0, x: 0, y: 0, z: 0, at: 0, flap: 0, cool: 2, n: 0, half: false, hurt: 0, flip: 1, bank: 0, path: null, hitDone: false, hits: 0, again: false, balls: [], dir: [0, 1], told: false, toldGust: false, from: null, to: null, landAt: null };
+const CQUEST = {
+  none: { title: '', prog: () => '', to: () => null },
+  meet: { title: '구슬피 우는 두루미 찾아가기', prog: () => '고원 동쪽 · 갈대 둥지', to: craneSpot },
+  chicks: { title: '길 잃은 아기 두루미 데려오기', prog: () => (chicksHome() === 4 ? '모두 돌아왔다! 두루미 어멈에게 말을 걸어요' : `둥지에 ${chicksHome()}/4 · 따라오는 아기 ${followers().length}${followers().length ? ' · 둥지로 데려가요' : ' · 삐약 소리를 따라가요'}`),
+    to: () => { const hid = chicks.filter((c) => c.state === 'hide' && !G.chicks[c.i]), f = followers().length; return chicksHome() === 4 || !hid.length || f >= 2 ? craneSpot() : nearAt(hid.map((c) => ({ x: c.spot[0], z: c.spot[1] }))); } },
+  owl: { title: '마른 소나무의 하얀 부엉이 찾아가기', prog: () => '고원 서쪽 끝 · 눈 쌓인 마른 소나무', to: () => ({ x: OWL_AT.x, z: OWL_AT.z }) },
+  owlFight: { title: '하얀 부엉이 진정시키기', prog: () => (OS.mode === 'tumble' ? `지금이에요! 부엉이 기운 ${Math.max(0, OS.hp)}/${OWL_MAX()}` : `파란 줄 곁에서 기다렸다가 지나갈 때 휘둘러요 · 기운 ${Math.max(0, OS.hp)}/${OWL_MAX()}`), to: () => ({ x: OWL_AT.x, z: OWL_AT.z }) },
+  owlTalk: { title: '하얀 부엉이에게 말 걸기', prog: () => '부엉이가 눈밭에 털썩 주저앉았다', to: owlSpot },
+  back: { title: '두루미 어멈에게 알리기', prog: () => '부엉이가 먼저 둥지로 날아갔어요', to: craneSpot },
+  done: { title: '', prog: () => '', to: () => null },
+};
+const craneLive = () => G.crane !== 'none' && G.crane !== 'done';
+function setCrane(id, announce = true) {
+  G.crane = id; ui('stitle6'); save.soon();
+  if (announce && CQUEST[id].title) { note(`<small>눈꽃 고원의 두루미</small>${CQUEST[id].title}`); AU.jingle('quest'); }
+}
+// the chicks: out of sight until the tale asks for them; peeping in their hiding places; a line of them after her
+const chickAt = (c) => c.h.group.position;
+function showChicks() {
+  for (const c of chicks) {
+    const q = chickAt(c);
+    if (G.chicks[c.i]) { c.state = 'home'; c.home = nestSlot(c.i); q.x = c.home[0]; q.z = c.home[1]; c.h.group.visible = true; }
+    else if (G.crane === 'chicks') { if (c.state !== 'follow') { c.state = 'hide'; q.x = c.spot[0]; q.z = c.spot[1]; } c.h.group.visible = true; }
+    else { c.state = 'hide'; q.x = c.spot[0]; q.z = c.spot[1]; c.h.group.visible = false; }
+  }
+}
+const nestSlot = (i) => [CRANE_NEST[0] - 2.4 + i * 1.5 + (i > 1 ? 0.8 : 0), CRANE_NEST[1] + 2.2 + (i % 2) * 0.5];
+function chickFound(c) {
+  c.state = 'follow'; c.hop = 0; const q = chickAt(c);
+  sfxAt('chick_peep', q, { vol: 0.9, rate: 1 + Math.random() * 0.15 }); burst(q.x, 0.8, q.z, ['#ffffff', '#e4ecf0', '#c79a6a'], 12, 0.8);
+  if (!G.toldChick) { G.toldChick = true; note('<small>삐약! 아기 두루미가 눈 속에서 뛰쳐나왔다</small>졸졸 따라와요 · 다치면 놀라서 다시 숨어 버려요', 4.2); }
+  else note(`<small>삐약!</small>아기 두루미를 찾았다 · 따라오는 아기 ${followers().length}`, 2.4);
+  ui('sprog6');
+}
+function chickScared() {   // a blow to her: the last chick in the line runs back to hide
+  const f = followers(); if (!f.length) return;
+  const c = f[f.length - 1]; c.state = 'run'; sfxAt('chick_peep', chickAt(c), { vol: 1, rate: 1.4 });
+  note('<small>삐익!</small>아기 두루미가 놀라서 다시 숨으러 달아났다', 2.6); ui('sprog6');
+}
+function chicksScatter() { for (const c of chicks) if (c.state === 'follow' || c.state === 'run') { c.state = 'hide'; const q = chickAt(c); q.x = c.spot[0]; q.z = c.spot[1]; } }
+function chicksStep(t, dt, p, alive) {
+  if (!craneH) return;
+  const cam = H.camera.position;
+  let lead = { x: p.x, z: p.z };
+  for (const c of chicks) {
+    if (!c.h.group.visible) continue;
+    const q = chickAt(c); let tx = q.x, tz = q.z, sp = 0;
+    if (c.state === 'hide') {
+      const d = Math.hypot(p.x - q.x, p.z - q.z);
+      c.peep -= dt; if (c.peep <= 0) { c.peep = 2.2 + Math.random() * 2.6; if (d < 22) { sfxAt('chick_peep', q, { vol: 0.55 }); c.hop = 0.01; } }
+      if (alive && G.armed && G.crane === 'chicks' && d < 3.2) chickFound(c);
+    } else if (c.state === 'follow') {
+      const dx = lead.x - q.x, dz = lead.z - q.z, d = Math.hypot(dx, dz), gap = 1.5;
+      if (d > gap) { sp = Math.min(9, (d - gap) * 5); tx = q.x + dx / d * sp * dt; tz = q.z + dz / d * sp * dt; }
+      if (d > 30) { tx = lead.x - dx / d * gap; tz = lead.z - dz / d * gap; }   // a jump (a ride, a wake): it keeps up
+      lead = { x: q.x, z: q.z };
+      if (Math.hypot(CRANE_AT[0] - q.x, CRANE_AT[1] - q.z) < 5.5) {   // home: to its place by the nest
+        c.state = 'homing'; G.chicks[c.i] = 1; c.home = nestSlot(c.i); save.now();
+        sfxAt('crane_call', CRANE_AT, { vol: 0.8, rate: 1.1 }); sfxAt('chick_peep', q, { vol: 0.9 }); burst(q.x, 1, q.z, ['#ffffff', '#f3e7cb', '#d23a2e'], 14, 0.9);
+        const n = chicksHome(); note(n === 4 ? '<small>네 마리 모두 어멈 품으로!</small>두루미 어멈에게 말을 걸어 보자' : `<small>아기 두루미가 어멈 품으로</small>둥지에 ${n}/4`, n === 4 ? 4 : 2.6);
+        if (n === 4) { AU.jingle('quest'); setTimeout(() => { if (G.crane === 'chicks' && !G.talk && !G.dead && Math.hypot(hero().x - CRANE_AT[0], hero().z - CRANE_AT[1]) < 9) startTalk(craneNpc); }, 1500); }
+        ui('sprog6');
+      }
+    } else if (c.state === 'run' || c.state === 'homing') {
+      const [hx, hz] = c.state === 'run' ? c.spot : c.home, dx = hx - q.x, dz = hz - q.z, d = Math.hypot(dx, dz);
+      if (d < 0.2 || d > 60) { tx = hx; tz = hz; c.state = c.state === 'run' ? 'hide' : 'home'; }
+      else { sp = c.state === 'run' ? 8 : 4; tx = q.x + dx / d * Math.min(d, sp * dt); tz = q.z + dz / d * Math.min(d, sp * dt); }
+    } else if (c.state === 'home') { c.peep -= dt; if (c.peep <= 0) { c.peep = 3 + Math.random() * 5; c.hop = 0.01; } }
+    if (Math.abs(tx - q.x) > 0.01) c.flip = Math.sign(tx - q.x);
+    q.x = tx; q.z = tz;
+    if (sp > 0.3 || c.hop > 0) { c.hop += dt * 11; if (sp <= 0.3 && c.hop > Math.PI) c.hop = 0; }
+    q.y = Math.abs(Math.sin(c.hop)) * 0.22;
+    c.h.pivot.scale.x += (c.flip - c.h.pivot.scale.x) * (1 - Math.exp(-dt * 14)); if (Math.abs(c.h.pivot.scale.x) < 0.3) c.h.pivot.scale.x = 0.3 * c.flip;
+    c.h.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), c.state === 'hide' ? Math.sin(t * 3 + c.i) * 0.06 : Math.sin(c.hop) * 0.08);
+  }
+}
+// the crane: faces her, dips her head as she talks, calls now and then until her chicks are home
+function craneStep(t, dt, p, alive) {
+  if (!craneH) return;
+  const cam = H.camera.position, q = craneH.group.position;
+  if (G.crane === 'none' && G.mode === 'play' && G.started && alive && G.region === 'snow' && G.power >= 2 && G.quest !== 'meet') {
+    setCrane('meet', false); AU.jingle('quest'); setTimeout(() => sfxAt('crane_call', CRANE_AT, { vol: 0.9 }), 300);
+    note('<small>뚜루루… 어디선가 구슬픈 두루미 울음소리</small>고원 동쪽의 두루미에게 가 보자', 4.6);
+  }
+  if ((G.crane === 'meet' || G.crane === 'chicks') && chicksHome() < 4 && Math.random() < dt * 0.06 && Math.hypot(p.x - q.x, p.z - q.z) < 40) sfxAt('crane_call', q, { vol: 0.6, rate: 0.95 + Math.random() * 0.1 });
+  const want = p.x >= q.x ? 1 : -1; craneH.pivot.scale.x += (want - craneH.pivot.scale.x) * (1 - Math.exp(-dt * 6)); if (Math.abs(craneH.pivot.scale.x) < 0.3) craneH.pivot.scale.x = 0.3 * want;
+  const talking = G.talk && talkWho === craneNpc;
+  craneH.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), talking ? Math.sin(t * 5) * 0.04 : Math.sin(t * 0.9) * 0.02);
+  chicksStep(t, dt, p, alive);
+}
+// the owl's fight. A blue band on the snow where she will swoop (from her perch down to that band, low along it, up to
+// another perch); a swing as she passes knocks her into the snow. From a perch she may beat her wings instead: a pale
+// fan on the snow, then a gust along it that drives her back, and snowballs rolling down it.
+const owlLine = decal(new THREE.PlaneGeometry(1, 1), '#3a78b8', 0.3);
+const owlFan = decal((() => { const s = new THREE.Shape(), a = 0.42, L = 1; s.moveTo(0, 0); for (let i = 0; i <= 16; i++) { const u = -a + 2 * a * i / 16; s.lineTo(Math.cos(u) * L, Math.sin(u) * L); } s.lineTo(0, 0); return new THREE.ShapeGeometry(s); })(), '#e8f2fa', 0.35);
+const owlShadow = decal(SHADOW_GEO, '#3a4a5a', 0.2);
+const ballMesh = fxPool(() => { const [pts, paint] = K.snowball(); return makeCard(pts, { paint, paper: H.paper, thickness: 0.04, edgeWidth: 0.03, pxPerUnit: 70, folds: [], back: 'mirror', seed: 955 }); });
+const groundAng = (dx, dz) => Math.atan2(-dz, dx);   // a flat decal's turn about the up axis, for a direction on the page
+const owlPerchAt = (i) => ({ x: OWL_PERCHES[i][0], y: OWL_PERCHES[i][1], z: OWL_PERCHES[i][2] });
+function owlAppear() {
+  OS.mode = 'wake'; OS.t = 0; OS.hp = OWL_MAX(); OS.half = false; OS.n = 0; OS.cool = 1.2; OS.at = 0;
+  G.crane = 'owlFight'; ui('stitle6'); save.soon();
+  sfxAt('owl_hoot', OWL_TREE, { vol: 1 }); AU.jingle('wake'); setTimeout(() => sfxAt('owl_hoot', OWL_TREE, { vol: 0.9, rate: 0.9 }), 1500);
+  note('<small>부엉… 부엉… 마른 소나무 위에서 커다란 두 눈이 번쩍</small>하얀 부엉이가 날아오른다! 파란 줄을 조심해요', 4.8);
+  closeShot('boss', bossShot({ x: OWL_TREE[0], z: OWL_TREE[1] }, 7.0, 19, 3.0, owlRig.root), 2.8);
+}
+function clearOwlFx() { owlLine.visible = false; owlFan.visible = false; H.heroWind = null; for (const b of OS.balls) H.scene.remove(b.m); OS.balls.length = 0; }
+function owlAim(p) {   // the swoop: from where she is down to a band through her, low along it, then up to another perch
+  const lx = p.x + GS.vx * 0.35, lz = p.z + GS.vz * 0.35;
+  let dx = lx - OS.x, dz = lz - OS.z; const dd = Math.hypot(dx, dz) || 1; dx /= dd; dz /= dd;
+  const A = { x: lx - dx * 7, z: lz - dz * 7 }, B = { x: lx + dx * 7, z: lz + dz * 7 };
+  OS.path = { A, B, dx, dz }; OS.mode = 'aim'; OS.t = 0;
+  owlLine.visible = true; owlLine.position.set(lx, 0.06, lz); owlLine.rotation.z = groundAng(dx, dz); owlLine.scale.set(15, 2.6, 1);
+  sfxAt('owl_hoot', OS, { vol: 0.8, rate: 1.15 });
+}
+function owlGustAim(p) {
+  let dx = p.x - OS.x, dz = p.z - OS.z; const dd = Math.hypot(dx, dz) || 1; dx /= dd; dz /= dd; OS.dir = [dx, dz];
+  OS.mode = 'gustAim'; OS.t = 0; owlFan.visible = true; owlFan.position.set(OS.x, 0.06, OS.z); owlFan.rotation.z = groundAng(dx, dz); owlFan.scale.setScalar(19);
+  sfxAt('wing_whoosh', OS, { vol: 0.6, rate: 0.7 });
+  if (!OS.toldGust) { OS.toldGust = true; note('<small>부엉이가 커다란 날개를 활짝 편다</small>하얀 부채꼴 밖으로 비켜요!', 2.8); }
+}
+function owlCalms() {
+  const q = { x: OS.x, z: OS.z }; OS.mode = 'calm'; OS.t = 0; clearOwlFx();
+  owlNpc.x = q.x; owlNpc.z = q.z + 1.4;
+  G.crane = 'owlTalk'; ui('stitle6'); AU.jingle('quest'); save.now();
+  sfxAt('owl_hurt', q, { vol: 1, rate: 0.8 }); burst(q.x, 2.4, q.z, ['#ffffff', '#e4ecf0', '#f2c23a'], 36, 1.8);
+  note('<small>부엉이가 눈밭에 털썩 주저앉아 눈을 끔뻑인다</small>하얀 부엉이에게 말을 걸어 보자', 4.2);
+  setTimeout(() => { if (G.crane === 'owlTalk' && !G.talk && !G.dead) startTalk(owlNpc); }, 2000);
+}
+function strikeOwl(p) {
+  if (G.crane !== 'owlFight') return 0;
+  const d = Math.hypot(p.x - OS.x, p.z - OS.z);
+  if (OS.mode === 'swoop' && OS.low && d < 3.9) {   // caught as she passes: down into the snow she goes
+    OS.mode = 'tumble'; OS.t = 0; OS.knocks = 0; OS.from = { x: OS.x, y: OS.y, z: OS.z }; owlLine.visible = false;
+    shake(0.3, 0.18); sfxAt('owl_hurt', OS, { vol: 1 }); burst(OS.x, OS.y, OS.z, ['#ffffff', '#e4ecf0', '#cfdbe4'], 26, 1.4);
+    if (!OS.told) { OS.told = true; note('<small>퍽! 부엉이가 눈밭에 처박혔다</small>지금이에요, 어지러워할 때 때려요', 2.8); }
+  } else if (OS.mode !== 'tumble' || d > 4.4) return 0;
+  else if (++OS.knocks >= 3) OS.t = Math.max(OS.t, 2.6 * DF().cool);   // the third blow on the ground: she shakes it off and is up
+  OS.hp -= G.power; OS.hurt = 0.3; ui('sprog6'); save.soon();
+  AU.sfx('hit', { vol: 0.9 }); sfxAt('owl_hurt', OS, { vol: 0.8, rate: 1.1 }); burst(OS.x, 1.6, OS.z, ['#ffffff', '#e4ecf0', '#f2c23a'], 12);
+  if (OS.hp <= 0) { owlCalms(); return 1; }
+  if (!OS.half && OS.hp <= OWL_MAX() / 2) { OS.half = true; note('<small>부우엉!</small>눈보라가 거세진다! 부엉이가 두 번씩 내리꽂혀요', 3.4); }
+  return 1;
+}
+const nextPerch = (x, z, not) => { let best = 0, bd = -1; OWL_PERCHES.forEach(([px, , pz], i) => { if (i === not) return; const d = -Math.hypot(px - x, pz - z) + Math.random() * 4; if (bd === -1 || d > bd) { bd = d; best = i; } }); return best; };
+function owlStep(t, dt, p, alive) {
+  if (!owlRig) return;
+  const R = owlRig, cam = H.camera.position;
+  OS.t += dt; if (OS.hurt > 0) OS.hurt -= dt;
+  let fly = true, flapAmp = 0.5, flapRate = 7, bank = 0, lean = 0;
+  const sitOn = (i) => { const s = owlPerchAt(i); OS.x = s.x; OS.y = s.y; OS.z = s.z; };
+  if (OS.mode === 'roost' || OS.mode === 'wake') {
+    fly = false; sitOn(0); lean = OS.mode === 'wake' ? Math.sin(OS.t * 10) * 0.07 : Math.sin(t * 0.7) * 0.02;
+    if (OS.mode === 'roost' && G.crane === 'owl' && alive && Math.hypot(p.x - OWL_AT.x, p.z - OWL_AT.z) < 12.5) owlAppear();
+    if (OS.mode === 'roost' && G.region === 'snow' && !craneAt('owlTalk') && Math.random() < dt * 0.03) sfxAt('owl_hoot', OS, { vol: 0.45 });
+    if (OS.mode === 'wake' && OS.t > 1.6) { OS.mode = 'perch'; OS.t = 0; OS.cool = 0.6; }
+  } else if (OS.mode === 'perch') {
+    fly = false; sitOn(OS.at); lean = Math.sin(t * 1.4) * 0.03;
+    OS.cool -= dt;
+    if (OS.cool <= 0 && alive && G.armed && Math.hypot(p.x - OWL_AT.x, p.z - OWL_AT.z) < 30) { if (OS.n++ % 3 === 1) owlGustAim(p); else owlAim(p); }
+  } else if (OS.mode === 'aim') {
+    if (OS.at >= 0) { fly = false; sitOn(OS.at); lean = 0.22 + Math.sin(OS.t * 18) * 0.04; }
+    else { flapAmp = 0.8; flapRate = 11; OS.y += (4.5 - OS.y) * (1 - Math.exp(-dt * 3)); }   // turning in the air for a second pass
+    owlLine.material.opacity = 0.22 + 0.16 * (0.5 + 0.5 * Math.sin(OS.t * 12));
+    if (OS.t > 1.15 / DF().speed) { OS.mode = 'swoop'; OS.t = 0; OS.from = { x: OS.x, y: OS.y, z: OS.z }; OS.hitDone = false; OS.low = false; sfxAt('wing_whoosh', OS, { vol: 1 }); }
+  } else if (OS.mode === 'swoop') {
+    const { A, B } = OS.path, D1 = 0.55, D2 = 1.25 / DF().speed;
+    if (OS.t < D1) { const k = OS.t / D1, e = k * k; OS.x = OS.from.x + (A.x - OS.from.x) * e; OS.z = OS.from.z + (A.z - OS.from.z) * e; OS.y = OS.from.y + (1.5 - OS.from.y) * Math.sqrt(k); flapAmp = 0.1; lean = 0.4; }
+    else {
+      const k = Math.min(1, (OS.t - D1) / D2); OS.low = true; flapAmp = 0.25; flapRate = 12; lean = 0.15;
+      OS.x = A.x + (B.x - A.x) * k; OS.z = A.z + (B.z - A.z) * k; OS.y = 1.5 + Math.sin(k * Math.PI) * 0.15;
+      if (!OS.hitDone && alive && Math.hypot(p.x - OS.x, p.z - OS.z) < 1.5) { OS.hitDone = true; hurtHero({ B: { dmg: OS.half ? 2 : 1 } }); }
+      if (k >= 1) {
+        OS.low = false; owlLine.visible = false;
+        if (OS.half && !OS.again && alive) { OS.again = true; OS.at = -1; owlAim(p); OS.mode = 'aim'; OS.t = 0.5; }   // half beaten: straight round for another pass
+        else { OS.again = false; OS.mode = 'climb'; OS.t = 0; OS.from = { x: OS.x, y: OS.y, z: OS.z }; OS.at = nextPerch(OS.x, OS.z, -1); }
+      }
+    }
+  } else if (OS.mode === 'tumble') {
+    fly = false; const k = Math.min(1, OS.t / 0.3); OS.y = OS.from.y * (1 - k); lean = -0.5 + Math.sin(OS.t * 7) * 0.18;
+    if ((OS.starT = (OS.starT || 0) - dt) <= 0) { OS.starT = 0.45; burst(OS.x, 5.6, OS.z, ['#ffe25a', '#fff2b8'], 6, 0.6); }
+    if (OS.t > 2.6 * DF().cool + 0.3) { OS.mode = 'climb'; OS.t = 0; OS.from = { x: OS.x, y: OS.y, z: OS.z }; OS.at = nextPerch(OS.x, OS.z, -1); sfxAt('wing_whoosh', OS, { vol: 0.8, rate: 1.2 }); ui('sprog6'); }
+  } else if (OS.mode === 'climb') {
+    const s = owlPerchAt(OS.at), k = Math.min(1, OS.t / 1.3), e = ease(k); flapAmp = 0.75; flapRate = 11;
+    OS.x = OS.from.x + (s.x - OS.from.x) * e; OS.z = OS.from.z + (s.z - OS.from.z) * e; OS.y = OS.from.y + (s.y - OS.from.y) * e + Math.sin(k * Math.PI) * 2.2;
+    if (k >= 1) { OS.mode = 'perch'; OS.t = 0; OS.cool = (OS.half ? 0.9 : 1.4) * DF().cool; }
+  } else if (OS.mode === 'gustAim' || OS.mode === 'gust') {
+    sitOn(OS.at); flapAmp = 0.9; flapRate = OS.mode === 'gust' ? 15 : 5; fly = OS.mode === 'gust'; if (!fly) lean = -0.12;
+    const [dx, dz] = OS.dir;
+    owlFan.material.opacity = OS.mode === 'gustAim' ? 0.2 + 0.18 * (0.5 + 0.5 * Math.sin(OS.t * 12)) : 0.42;
+    if (OS.mode === 'gustAim' && OS.t > 1.0 / DF().speed) {
+      OS.mode = 'gust'; OS.t = 0; OS.spawn = 0; sfxAt('snow_gust', OS, { vol: 1 }); sfxAt('owl_hoot', OS, { vol: 0.7, rate: 1.2 });
+    }
+    if (OS.mode === 'gust') {
+      const LEN = OS.half ? 2.6 : 1.8, rx = p.x - OS.x, rz = p.z - OS.z, rd = Math.hypot(rx, rz) || 1, inFan = rd < 19.5 && (rx * dx + rz * dz) / rd > Math.cos(0.42);
+      H.heroWind = alive && inFan ? { x: dx * 7.5, z: dz * 7.5 } : null;
+      OS.spawn -= dt;
+      if (OS.spawn <= 0) {
+        OS.spawn = OS.half ? 0.3 : 0.45; const u = (Math.random() - 0.5) * 0.7, bx = dx * Math.cos(u) - dz * Math.sin(u), bz = dx * Math.sin(u) + dz * Math.cos(u);
+        const m = ballMesh(); m.scale.setScalar(1.6); H.scene.add(m); OS.balls.push({ m, x: OS.x + bx * 1.5, z: OS.z + bz * 1.5, vx: bx * 10, vz: bz * 10, t: 0, hit: false });
+      }
+      for (let i = 0; i < 24 && Math.random() < dt * 30; i++) burst(OS.x + dx * (3 + Math.random() * 14) + (Math.random() - 0.5) * 4, 0.6 + Math.random() * 1.5, OS.z + dz * (3 + Math.random() * 14) + (Math.random() - 0.5) * 4, ['#ffffff', '#e8f2fa'], 2, 0.5);
+      if (OS.t > LEN) { OS.mode = 'perch'; OS.t = 0; OS.cool = (OS.half ? 1.0 : 1.5) * DF().cool; owlFan.visible = false; H.heroWind = null; }
+    }
+  } else if (OS.mode === 'calm') { fly = false; OS.y = Math.max(0, OS.y - dt * 6); lean = Math.sin(t * 1.2) * 0.03; }
+  else if (OS.mode === 'toNest') {
+    const k = Math.min(1, OS.t / 3.2), e = ease(k); flapAmp = 0.6; flapRate = 8;
+    OS.x = OS.from.x + (OWL_NEST[0] - OS.from.x) * e; OS.z = OS.from.z + (OWL_NEST[1] - OS.from.z) * e; OS.y = OS.from.y * (1 - e) + Math.sin(k * Math.PI) * 9;
+    if (k >= 1) OS.mode = 'nest';
+  } else if (OS.mode === 'nest') { fly = false; OS.x = OWL_NEST[0]; OS.y = 0; OS.z = OWL_NEST[1]; lean = Math.sin(t * 1.0) * 0.025; }
+  // snowballs roll down the fan, a hit where one meets her
+  for (let i = OS.balls.length - 1; i >= 0; i--) {
+    const b = OS.balls[i]; b.t += dt; b.x += b.vx * dt; b.z += b.vz * dt;
+    b.m.position.set(b.x, 0.02, b.z); b.m.rotation.set(0, Math.atan2(cam.x - b.x, cam.z - b.z), -b.t * 9 * Math.sign(b.vx || 1));
+    if (!b.hit && alive && Math.hypot(p.x - b.x, p.z - b.z) < 1.05) { b.hit = true; hurtHero({ B: { dmg: 1 } }); b.t = 9; }
+    if (b.t > 1.9) { H.scene.remove(b.m); OS.balls.splice(i, 1); burst(b.x, 0.5, b.z, ['#ffffff', '#e4ecf0'], 8, 0.7); }
+  }
+  // the rig: the flying cards face the lens, wings beat at the shoulders, a bank on the turn; the sitting card faces her
+  R.root.position.set(OS.x, OS.y, OS.z);
+  R.face.rotation.y = Math.atan2(cam.x - OS.x, cam.z - OS.z);
+  R.fly.visible = fly; R.perch.visible = !fly;
+  OS.flap += dt * flapRate; const a = 0.14 + Math.sin(OS.flap) * flapAmp;
+  R.wings[0].rotation.z = -a; R.wings[1].rotation.z = a;
+  const vx = OS.x - (R.lastX ?? OS.x); R.lastX = OS.x;
+  OS.bank += ((fly ? Math.max(-1, Math.min(1, vx / (dt * 8 || 1))) * 0.18 : 0) - OS.bank) * (1 - Math.exp(-dt * 4)); R.fly.rotation.z = -OS.bank;
+  R.fly.rotation.x = fly ? lean * 0.6 : 0;
+  const wantF = p.x >= OS.x ? 1 : -1; OS.flip += (wantF - OS.flip) * (1 - Math.exp(-dt * 6)); if (Math.abs(OS.flip) < 0.3) OS.flip = 0.3 * Math.sign(wantF);
+  R.perch.scale.set(OWL_SIT * OS.flip, OWL_SIT, OWL_SIT); R.perch.rotation.z = fly ? 0 : lean * Math.sign(OS.flip) + (OS.hurt > 0 ? 0.15 : 0);
+  const showSh = fly || OS.y > 0.5;
+  owlShadow.visible = showSh;
+  if (showSh) { const h = Math.max(0, OS.y); owlShadow.position.set(OS.x, 0.05, OS.z); owlShadow.scale.set(2.4 + h * 0.14, 1.1 + h * 0.05, 1); owlShadow.material.opacity = Math.max(0.08, 0.3 - h * 0.02); }
+  // the blizzard over the owl's field while she is fierce: drifting flakes round her
+  if (G.crane === 'owlFight' && OS.half && Math.hypot(p.x - OWL_AT.x, p.z - OWL_AT.z) < 30 && Math.random() < dt * 14) burst(p.x + (Math.random() - 0.5) * 18, 4 + Math.random() * 4, p.z + (Math.random() - 0.5) * 12, ['#ffffff', '#e8f2fa'], 3, 0.6);
+}
+function resetOwlFight() {
+  chicksScatter();
+  if (G.crane !== 'owlFight') return;
+  clearOwlFx(); OS.hp = OWL_MAX(); OS.half = false; OS.n = 0; OS.again = false; OS.mode = 'perch'; OS.at = 0; OS.cool = 2;
+}
+// the stage as the save says (and after the page opens)
+function applySnowStage() {
+  if (!craneH) return;
+  clearOwlFx(); OS.hp = OWL_MAX(); OS.half = false; OS.t = 0; OS.at = 0; OS.again = false;
+  OS.mode = G.crane === 'owlTalk' ? 'calm' : craneAt('back') ? 'nest' : 'roost';
+  if (G.crane === 'owlTalk') { OS.x = OWL_AT.x; OS.y = 0; OS.z = OWL_AT.z; owlNpc.x = OS.x; owlNpc.z = OS.z + 1.4; }
+  else if (craneAt('back')) { owlNpc.x = OWL_NEST[0]; owlNpc.z = OWL_NEST[1] + 1.4; }
+  else { const s = owlPerchAt(0); OS.x = s.x; OS.y = s.y; OS.z = s.z; owlNpc.x = OWL_AT.x; owlNpc.z = OWL_AT.z; }
+  for (const c of chicks) if (c.state === 'homing') c.state = 'home';
+  showChicks();
+}
+// the whistle (Q): three cranes sweep in round her and daze the beasts near her for a while
+const WHISTLE_COOL = 20;
+function blowWhistle() {
+  if (!G.whistle || G.dead || G.won || G.talk || G.busy || G.cine) return;
+  if (G.whistleT > 0) { note(`<small>두루미 피리</small>숨을 고르는 중… ${Math.ceil(G.whistleT)}초`, 1.4); AU.sfx('click', { vol: 0.4 }); return; }
+  const p = hero(); G.whistleT = WHISTLE_COOL; G.calls = 1.6;
+  AU.sfx('bird_whistle', { vol: 0.9 }); setTimeout(() => sfxAt('crane_call', p, { vol: 0.85 }), 450);
+  callCranes.forEach((c, k) => { c.a = k * 2.094; c.m.visible = true; });
+  let n = 0;
+  setTimeout(() => {
+    const q = hero();
+    for (const b of beasts) {
+      if (b.dead || b.dormant) continue;
+      const o = b.h.group.position; if (Math.hypot(o.x - q.x, o.z - q.z) > 9.5) continue;
+      b.daze = b.B.scale > 1.6 ? 2.2 : 4.5; b.wind = -1; b.alert = true; n++;
+      burst(o.x, 2.2, o.z, ['#ffffff', '#f7f7f3', '#d23a2e'], 10, 0.9);
+    }
+    if (n) note(`<small>두루미들이 날개로 휘휘!</small>짐승 ${n}마리가 어질어질`, 2.2);
+  }, 650);
+}
+function whistleStep(t, dt, p) {
+  if (G.whistleT > 0) G.whistleT -= dt;
+  if (!(G.calls > 0)) { for (const c of callCranes) c.m.visible = false; return; }
+  G.calls -= dt; const cam = H.camera.position, k = 1 - Math.max(0, G.calls) / 1.6;
+  callCranes.forEach((c, i) => {
+    c.a += dt * 4.2; const r = 2.6 + Math.sin(k * Math.PI) * 1.2, y = 1.6 + Math.sin(k * Math.PI) * 1.6 + (k > 0.8 ? (k - 0.8) * 30 : 0);
+    const x = p.x + Math.cos(c.a) * r, z = p.z + Math.sin(c.a) * r * 0.7;
+    c.m.position.set(x, y, z); c.m.rotation.set(0, Math.atan2(cam.x - x, cam.z - z), 0);
+    c.m.scale.set(0.9 * (-Math.sin(c.a) >= 0 ? 1 : -1), 0.9 * (1 + Math.sin(t * 16 + i) * 0.12), 0.9);
+  });
+}
+// the crane's and the owl's lines
+const SAY_CRANE = {
+  meet: () => ({ lines: ['뚜루루… 낯선 이여, 혹시 오다가 작은 솜털 뭉치들을 보지 못했니?',
+    '나는 이 고원에서 겨울을 나는 <b>두루미</b>란다. 며칠 전 눈보라가 몰아치던 밤, <b>하얀 부엉이</b>가 둥지 위로 덮쳐 와서…',
+    '놀란 우리 아기들 <b>네 마리</b>가 사방으로 흩어져 버렸어. 눈 속 어딘가에 숨어서 떨고 있을 거야.',
+    '아기들은 겁이 많아서 낯선 이가 가까이 가야 겨우 고개를 내민단다. <b>삐약 소리</b>를 잘 들어 보렴. 눈사람 곁, 바위 뒤, 눈 더미 속…',
+    '찾으면 너를 졸졸 따라올 거야. 다만 네가 다치면 놀라서 다시 숨어 버리니, 늑대들을 조심하렴.'],
+    then: () => { setCrane('chicks'); showChicks(); } }),
+  chicks: () => (chicksHome() === 4 ? { lines: ['뚜루루루! 우리 아기들이 모두 돌아왔어! 고맙다, 정말 고마워.',
+    '이건 아기들이 깃털을 갈 때 모아 둔 솜털로 짠 <b>솜털 목도리</b>야. 고원의 추위쯤은 거뜬할 거야. <small>솜털 목도리 · 최대 마음 +1</small>',
+    '그런데 아기들 말이, 그 <b>하얀 부엉이</b>가 고원 서쪽 끝 <b>마른 소나무</b>에 산대. 밤마다 커다란 눈을 번뜩이며 고원을 날아다닌다는구나.',
+    '또 아기들을 노릴까 봐 걱정이야… 미안하지만 그 부엉이를 좀 타일러 줄 수 있겠니?',
+    '부엉이는 낮게 휙 내리꽂히며 날아든단다. 눈밭에 <b>파란 줄</b>이 생기면 그 길로 지나갈 거야. 줄 위에 서 있진 말고, 곁에서 기다렸다가 지나갈 때 지팡이를 휘둘러!'],
+    then: () => { G.scarf = true; G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); ui('qstaff'); setCrane('owl', false); AU.jingle('quest'); sfxAt('crane_call', CRANE_AT, { vol: 0.9 });
+      note('<small>두루미 어멈의 선물</small>솜털 목도리 · 최대 마음 +1', 4.2); setTimeout(() => note(`<small>눈꽃 고원의 두루미</small>${CQUEST.owl.title}`, 3.6), 4300); } }
+    : { lines: [`아기들은 아직 ${4 - chicksHome()}마리가 눈 속에 있어. <b>삐약 소리</b>를 따라가 보렴.`, '찾은 아기는 너를 따라오니, 둥지 곁까지 데려와 주면 돼.'] }),
+  owl: () => ({ lines: ['하얀 부엉이는 고원 서쪽 끝 <b>마른 소나무</b>에 산단다.', '눈밭에 <b>파란 줄</b>이 생기면 그 위에서 비켜! 그리고 곁에서 기다렸다가 지나갈 때 휘두르는 거야.', '커다란 날개를 활짝 펴면 바람이 몰아칠 거야. 하얀 부채꼴 밖으로 피하렴.'] }),
+  back: () => ({ lines: ['어머, 하얀 부엉이가 날아와서 우리에게 고개를 숙이지 뭐니. 눈이 부셔서 아기들을 눈토끼로 잘못 봤다고…',
+    '사과를 받았으니 이제 됐어. 앞으로는 부엉이가 밤마다 우리 둥지를 지켜 주겠대. 호호.',
+    '너에게는 이걸 주고 싶구나. 갈대를 깎아 만든 <b>두루미 피리</b>야. 불면 어디에 있든 우리 일가가 날아갈게. <small>두루미 피리 · Q 키 · 곁의 짐승들을 한동안 어지럽게 해요 (20초마다)</small>'],
+    then: () => { G.whistle = true; ui('qstaff'); setCrane('done', false); AU.jingle('win'); AU.sfx('bird_whistle', { vol: 0.9 }); setTimeout(() => sfxAt('crane_call', CRANE_AT, { vol: 0.9 }), 500); save.now();
+      burst(CRANE_AT[0], 3.2, CRANE_AT[1], ['#ffffff', '#f3e7cb', '#d23a2e'], 30, 1.4); note('<small>두루미 어멈의 선물</small>두루미 피리 · Q 키를 눌러 불어요', 4.8); } }),
+  done: () => ({ lines: ['아기들이 부엉이 아줌마 날개 밑에서 낮잠을 잔단다. 세상에!', '피리를 불면 언제든 날아갈게. 뚜루루!'] }),
+};
+SAY_CRANE.owlFight = SAY_CRANE.owlTalk = SAY_CRANE.owl;
+const SAY_OWL = {
+  owlTalk: () => ({ lines: ['부엉… 부엉… 아이고, 눈앞이 빙빙 도는구나. 그만하자, 작은 이여.',
+    '나는 이 고원의 밤을 지키는 <b>서리눈</b>이란다. 요 몇 해 서리가 끝도 없이 내리고 눈밭이 하얗게 번쩍여서, 내 눈이 그만 흐려지고 말았지.',
+    '눈보라 치던 그 밤, 둥지 곁에서 꼬물거리는 하얀 솜털을 보고… <b>눈토끼</b>인 줄 알았단다. 두루미네 아기들이었다니. 부끄럽구나.',
+    '내가 먼저 날아가서 두루미에게 사과하마. 앞으로는 밤마다 그 둥지를 지켜 주겠다고 약속하지.',
+    '두루미에게 가 보렴. 분명 너에게도 고맙다고 할 거야.'],
+    then: () => { setCrane('back'); OS.from = { x: OS.x, y: OS.y, z: OS.z }; OS.mode = 'toNest'; OS.t = 0; owlNpc.x = OWL_NEST[0]; owlNpc.z = OWL_NEST[1] + 1.4; sfxAt('wing_whoosh', OS, { vol: 0.8 }); sfxAt('owl_hoot', OS, { vol: 0.7 }); } }),
+  back: () => ({ lines: ['두루미에게 미안하다고 했단다. 이제 네가 가서 이야기해 보렴.'] }),
+  done: () => ({ lines: ['부엉… 밤에는 내가 아기들을 지킨단다. 눈이 흐려도 귀는 밝거든.', '낮엔 졸려서 말이야… 하아암.'] }),
+};
 // the music and the light of the legends' fights
 const legendBattle = () => {
   const p = hero(), king = spiderKing();
   return (G.tale === 'witchFight' && WS.mode !== 'hidden' && Math.hypot(p.x - witchAt().x, p.z - witchAt().z) < 36) || (G.tale === 'spiritFight' && Math.hypot(p.x - SPIRIT.x, p.z - SPIRIT.z) < 36)
     || (inMine(p) && king && !king.dead && !king.dormant)
-    || (G.gob === 'gobFight' && CB.mode !== 'hidden' && Math.hypot(p.x - GOB_CAMP.x, p.z - GOB_CAMP.z) < 34) || (G.gob === 'eagleFight' && Math.hypot(p.x - EAGLE_AT.x, p.z - EAGLE_AT.z) < 40);
+    || (G.gob === 'gobFight' && CB.mode !== 'hidden' && Math.hypot(p.x - GOB_CAMP.x, p.z - GOB_CAMP.z) < 34) || (G.gob === 'eagleFight' && Math.hypot(p.x - EAGLE_AT.x, p.z - EAGLE_AT.z) < 40)
+    || (G.crane === 'owlFight' && Math.hypot(p.x - OWL_AT.x, p.z - OWL_AT.z) < 36);
 };
-function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); }
+function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); craneStep(t, dt, p, alive); owlStep(t, dt, p, alive); whistleStep(t, dt, p); }
 
 let talkWho = null;
 function startTalk(who = nearestNpc()) {
   if (!who) return;
-  const s = who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
+  const s = who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who; if (who === giantNpc) who.who = GNAME();
   G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who));
 }
-const VOICE = (who) => (who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
+const VOICE = (who) => (who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
 const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
 function showTalk() {
   const ch = choosing() ? `<div class="choices">${G.talk.choices.map((c, i) => `<div class="ch${i === G.talk.sel ? ' on' : ''}">${c}</div>`).join('')}</div>` : '';
@@ -3907,7 +4391,7 @@ function drawMap(t) {
     const pr = (out ? 4.5 : 6) * (1 + 0.2 * Math.sin(t * 4 + 1)); g.strokeStyle = '#4f7d36'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#6f9a45', out ? 0.75 : 0.3); g.fill();
   }
   // the mine's errand (teal) and the legend's (plum)
-  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e'], [gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, '#4f6d2a', '#8ab35a']]) {
+  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e'], [gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, '#4f6d2a', '#8ab35a'], [craneLive() ? CQUEST[G.crane].to?.() : null, '#3a6a8a', '#7fb0d0']]) {
     if (!to) continue;
     let tx = MX(to.x), tz = MZ(to.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
     tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
@@ -3949,6 +4433,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) space(); }
   else if (e.code === 'KeyE' && !e.repeat) eat();
   else if (e.code === 'KeyM' && !e.repeat) setMapSize((mapSize + 1) % 3);
+  else if (e.code === 'KeyQ' && !e.repeat) blowWhistle();
   else if (e.code === 'KeyR' && !e.repeat && G.won) { store.del(SAVE_KEY); location.href = location.pathname; }
 });
 function space() {
@@ -3982,7 +4467,7 @@ function strike() {
     sound(0.3, false); AU.sfx('hit', { vol: 0.9 }); const [, ouch, r] = BEAST_VOICE[b.kind]; sfxAt(ouch, q, { vol: b.hp <= 0 ? 0.9 : 0.7, rate: r });
     if (b.hp <= 0) defeat(b);
   }
-  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p);
+  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p);
   if (hit && (G.quest === 'chief' || G.quest === 'bear')) ui();
   if (!hit) pickFrom(p);
 }
@@ -4022,6 +4507,7 @@ function hurtHero(b) {
   G.hp = Math.max(0, G.hp - (b.B.dmg || 1)); G.taken++; G.invuln = 1.1; G.flinch = 0.45;
   const p = hero(); burst(p.x, 2.2, p.z, ['#bf5236', C.cream, '#2f6272'], 10);
   sound(0.3, false); AU.sfx('hurt', { vol: 0.9 }); ui('hearts');
+  if (G.hp > 0 && followers().length) chickScared();
   if (b.B.steals && G.hp > 0 && !(b.kind === 'silverfox' && taleAt('spirit')) && !(b.kind === 'goblin' && gobAt('gobTalk'))) steal(b);
   if (G.hp <= 0) faint();
 }
@@ -4042,7 +4528,7 @@ function faint() {
 }
 // she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
 const WAKE_AT = () => { const p = hero(); if (inMine(p)) return [MINE_DOOR[0], MINE_DOOR[1], '광산 입구'];
-  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x + 2.5, WITCH.z + 3.5, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
+  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x + 2.5, WITCH.z + 3.5, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
     ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8, '농부 아저씨']] : []), ...(ranger && !['none', 'rumor'].includes(G.giant) ? [[RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6, '산지기 아주머니']] : [])];
   return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
 function revive() {
@@ -4050,7 +4536,7 @@ function revive() {
   const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]); if (lazy) stream(true);
   H.fold(H.hero, true, 0);
   for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
-  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight();
+  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight(); resetOwlFight();
   ui();
 }
 const moveBeast = (b, dx, dz) => {
@@ -4061,8 +4547,8 @@ const moveBeast = (b, dx, dz) => {
 // the errand arrow: from her to the goal as the camera sees it, turned in the ledger
 function pointArrow() {
   const gTo = giantLive() ? GQUEST[G.giant].to?.() : null, fTo = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
-  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null;
-  const to = (G.region === 'mine' && mTo) || ((G.region === 'marsh' || G.region === 'snow') && tTo) || (G.region === 'wood' && wTo) || (G.region === 'giant' && gTo) || QUEST[G.quest].to?.() || gTo || tTo || wTo || mTo || fTo;
+  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, cTo = craneLive() ? CQUEST[G.crane].to?.() : null;
+  const to = (G.region === 'mine' && mTo) || ((G.region === 'marsh' || G.region === 'snow') && tTo) || (G.region === 'snow' && cTo) || (G.region === 'wood' && wTo) || (G.region === 'giant' && gTo) || QUEST[G.quest].to?.() || gTo || tTo || wTo || cTo || mTo || fTo;
   if (!to || !arrowEl) { if (arrowEl) arrowEl.style.opacity = 0; return; }
   const p = hero(); _a.set(p.x, p.y + 1, p.z).project(H.camera); _b.set(to.x, 1, to.z).project(H.camera);
   const ang = Math.atan2((_b.x - _a.x) * H.camera.aspect, _b.y - _a.y), d = Math.hypot(to.x - p.x, to.z - p.z);
@@ -4120,6 +4606,9 @@ H.onStep((t, dt) => {
     } else if (b.hurt > 0) {
       b.hurt -= dt; moveBeast(b, b.kx * dt, b.kz * dt); b.kx *= Math.exp(-dt * 9); b.kz *= Math.exp(-dt * 9);
       b.tilt = -0.3 * Math.sign(b.kx || 1) * (b.hurt / 0.32);
+    } else if (b.daze > 0) {                               // the cranes' wings: it reels a while, stars round its head
+      b.daze -= dt; b.wind = -1; b.tilt = Math.sin(t * 7 + b.home[0]) * 0.2;
+      if ((b.starT = (b.starT || 0) - dt) <= 0) { b.starT = 0.5; burst(q.x, 2.4 * b.B.scale, q.z, ['#ffe25a', '#fff2b8'], 4, 0.5); }
     } else if (alive && G.armed && t > 2.5 && d < b.B.aggro && homeD < b.B.aggro + 10) {
       if (!b.alert) { b.alert = true; const [grr, , r] = BEAST_VOICE[b.kind]; sfxAt(grr, q, { vol: 0.8, rate: r }); }
       if (b.wind >= 0) {                                     // the lunge: a crouch, then a short dash at her
@@ -4184,7 +4673,7 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 const save = (() => {
   let soonT = -1, tickT = 0;
   const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, crane: G.crane, chicks: [...G.chicks], scarf: G.scarf, whistle: G.whistle, toldChick: G.toldChick, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
@@ -4208,6 +4697,8 @@ function applySave(d) {
   G.lantern = !!d.lantern || G.mine !== 'none'; G.charm = !!d.charm; G.heart = !!d.heart; G.light = +d.light || 1; G.chests = [0, 1, 2, 3].map((i) => (d.chests?.[i] ? 1 : 0));
   G.gob = WQUEST[d.gob] ? d.gob : 'none'; if (G.gob === 'gobFight') G.gob = 'camp'; if (G.gob === 'eagleFight') G.gob = 'egg';
   G.egg = !!d.egg || G.gob === 'egg'; G.pouch = !!d.pouch || gobAt('egg'); G.ride = !!d.ride || G.gob === 'done'; G.toldGob = !!d.toldGob;
+  G.crane = CQUEST[d.crane] ? d.crane : 'none'; if (G.crane === 'owlFight') G.crane = 'owl'; G.chicks = [0, 1, 2, 3].map((i) => (d.chicks?.[i] || craneAt('owl') ? 1 : 0));
+  G.scarf = !!d.scarf || craneAt('owl'); G.whistle = !!d.whistle || G.crane === 'done'; G.toldChick = !!d.toldChick; G.whistleT = 0;
   applyGiantStage(); applyLegendStage();
   ui();
 }
@@ -4439,7 +4930,7 @@ front.innerHTML = `
     <div class="row"><span>난이도</span>${seg('diff', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']])}</div>
     <details class="help"><summary>조작법</summary><ul>
       <li><b>방향키</b> 걷기</li><li><b>M</b> 지도 크게 · 작게 · 숨기기 (지도를 눌러도 커져요)</li><li><b>스페이스</b> 말 걸기 · 지팡이 휘두르기 · 열매 따기</li>
-      <li><b>E</b> 산딸기 먹기 (마음 1칸)</li><li><b>Esc</b> 잠깐 쉬기 메뉴</li><li><b>드래그</b> 둘러보기</li></ul></details>
+      <li><b>E</b> 산딸기 먹기 (마음 1칸)</li><li><b>Q</b> 두루미 피리 불기 (받은 뒤)</li><li><b>Esc</b> 잠깐 쉬기 메뉴</li><li><b>드래그</b> 둘러보기</li></ul></details>
     <nav class="menu row-menu"><button type="button" class="opt" data-act="back">돌아가기</button></nav>
   </section>
   <section class="panel dress-card" id="p-dress">
@@ -4587,7 +5078,8 @@ if (capture || Q.has('play') || flags.TEST) {
   holdCamera(); syncPanels();
   if (goNew) setMode('story'); else setMode('title');
 }
-window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave,
+window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, hurtHero, QUEST, act2, look, rebuildHero, save, applySave, readSave,
+  OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers,
   CB, ES, WQUEST, setGob, checkGob, applyWoodStage, applySave, saveNow: () => save.now(), readSave, eagleFly, gobLurkers, gobCrew, gobStumps, gobNpc: () => gobNpc, eagleNpc: () => eagleNpc, gobH: () => gobH, eagleRig: () => eagleRig, campEgg: () => campEgg, nestEgg: () => nestEgg,
   MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
 

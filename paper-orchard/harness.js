@@ -854,6 +854,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       yawRate += (dh / Math.max(dt, 1e-4) - yawRate) * (1 - Math.exp(-20 * dt));
       const x0 = heroPos.x, z0 = heroPos.z;
       if (sp > 1e-4) { walk.move(heroPos, vel.x * dt, vel.z * dt); if (vel.x) facing = Math.sign(vel.x); }
+      const wnd = H.heroWind; if (wnd && (wnd.x || wnd.z)) walk.move(heroPos, wnd.x * dt, wnd.z * dt);   // H.heroWind: a gust the scene drives him with (blocked by what blocks him)
       const d = Math.hypot(heroPos.x - x0, heroPos.z - z0); walked += d;
       if (sp > 1e-4 && dt > 0 && d < sp * dt * 0.98) vel.set((heroPos.x - x0) / dt, 0, (heroPos.z - z0) / dt);   // blocked or sliding: keep only what the obstacle allowed
       gait += ((d > 1e-4 ? 1 : 0) - gait) * (1 - Math.exp(-dt * 10));
