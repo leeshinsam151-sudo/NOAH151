@@ -61,21 +61,22 @@ const TRACK = P2.pathLine([[20, 22], [13, 8], [9, 1], [3, -5], [-5, -7], [-11, -
 const WEST_TRACK = P2.pathLine([[-11, -13], [-19, -11], [-27, -8], [-33, -6.2], [-37.6, -5.8], [-42, -5.6], [-48, -7], [-54, -12], [-58, -20], [-63, -28], [-72, -32], [-86, -28], [-100, -22], [-114, -20], [-128, -26], [-142, -34], [-160, -36]]);
 const EAST_TRACK = P2.pathLine([[13, 8], [22, 6], [32, 1], [44, -3], [56, -6], [66, -10], [78, -12], [92, -10], [104, -6], [124, -2]]);
 const LAKE_TRACK = P2.pathLine([[66, -10], [70, -24], [66, -40], [57, -54], [51, -70], [48, -88], [45, -104], [33, -116], [17, -119], [3, -114], [-12, -110]]);
+const GIANT_TRACK = P2.pathLine([[45, -104], [49, -114], [56, -122], [64, -128], [72, -132]]);
 const SNOW_TRACK = P2.pathLine([[-100, -22], [-104, -40], [-100, -58], [-106, -76], [-116, -92], [-112, -110], [-121, -128], [-132, -162]]);
 const STREAM = P2.pathLine([[-56, -170], [-48, -140], [-40, -122], [-32, -104], [-30, -84], [-33, -64], [-38, -50], [-36, -36], [-39, -21], [-37.6, -5.8], [-40, 8], [-44, 26]]);
-const TRACKS = [TRACK, WEST_TRACK, EAST_TRACK, LAKE_TRACK, SNOW_TRACK];
+const TRACKS = [TRACK, WEST_TRACK, EAST_TRACK, LAKE_TRACK, SNOW_TRACK, GIANT_TRACK];
 const BRIDGE = { x: -37.6, z: -5.8, half: 3.6 };   // the plank bridge: the one dry way across the brook
 const HERO_AT = [10.4, 1.2];
 const HUT = { x: 18.5, z: -3.5, yaw: -0.32 };
 const MILL = { x: -54.5, z: -0.5, yaw: 0.28 };      // the fisher's hut on the far bank
 const WALK = { x0: -150, x1: 110, z0: -150, z1: 9 };
 const REGION = (x, z) => {
-  if (x > 30) return z < -48 ? 'lake' : 'farm';
+  if (x > 30) return z < -119 && x > 38 ? 'giant' : z < -48 ? 'lake' : 'farm';
   if (z < -70) return x < -64 ? 'snow' : 'wood';
   if (x < -66) return z < -62 ? 'snow' : 'marsh';
   return x < -38.5 + (z > -6 ? -1.5 : 0) ? 'brook' : z < -38 ? 'ridge' : 'orchard';
 };
-const REGION_NAME = { orchard: '할머니의 과수원', brook: '서쪽 갈대 개울', ridge: '북쪽 솔바람 능선', farm: '동쪽 햇살 당근밭', lake: '거울 호수', wood: '버섯 숲', snow: '눈꽃 고원', marsh: '안개 늪' };
+const REGION_NAME = { orchard: '할머니의 과수원', brook: '서쪽 갈대 개울', ridge: '북쪽 솔바람 능선', farm: '동쪽 햇살 당근밭', lake: '거울 호수', wood: '버섯 숲', snow: '눈꽃 고원', marsh: '안개 늪', giant: '거인의 골짜기' };
 // the far country's places
 const FARM = { x: 76, z: -1.5, yaw: -0.12 }, FARMER_AT = [70.5, 3], HENYARD = { x: 55, z: 1.5, w: 11, d: 7 }, HENHOUSE = { x: 55, z: -3.4, yaw: 0.05 };
 const CARROTS = { x0: 83, x1: 101, z0: -27, z1: -15 }, WHEAT = { x0: 38, x1: 58, z0: -38, z1: -24 };
@@ -83,6 +84,7 @@ const LAKE = { x: 84, z: -98, rx: 23, rz: 16 }, DOCK = { x0: 59.5, x1: 70, z: -9
 const lakeOutline = Array.from({ length: 40 }, (_, i) => { const a = i / 40 * 6.283; const w = 1 + 0.09 * Math.sin(a * 3 + 1) + 0.06 * Math.sin(a * 5 + 2); return [LAKE.x + Math.cos(a) * LAKE.rx * w, LAKE.z + Math.sin(a) * LAKE.rz * w]; });
 const PONDS = [[-90, -8, 7, 5], [-122, -45, 8, 5], [-137, -6, 6, 4], [-80, -49, 5, 3.6], [-116, 2, 4.5, 3]];
 const ICE = { x: -100, z: -120, rx: 10, rz: 6.5 };
+const HOLLOW = { x: 74, z: -138, rx: 25, rz: 13 }, GIANT_HOME = [74, -146.6], RANGER_AT = [53.8, -113.4];   // the giant's hollow, his stand, the ranger
 const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 const inEll = (x, z, cx, cz, rx, rz, m = 0) => ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 < 1;
 const onDock = (x, z) => x > DOCK.x0 - 3 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.half;
@@ -192,6 +194,24 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water, v
       g.fillStyle = rgba('#6f8f4a', 0.9); g.beginPath(); g.moveTo(X(x), Z(z)); g.arc(X(x), Z(z), r, s0, s0 + 5.6); g.closePath(); g.fill(); }
   }
   water(blob(ICE.x, ICE.z, ICE.rx, ICE.rz, 30), { colors: ['#c9dde4', '#a9c6d2'], rim: '#ffffff', marks: 'cracks', markColor: 'rgba(255,255,255,0.85)', density: 0.8 });
+  // the giant's hollow: a grey stone floor before the cave, darker under the cliff, his great footprints
+  torn(blob(HOLLOW.x, HOLLOW.z, HOLLOW.rx, HOLLOW.rz, 44), rgba('#a39a88', 0.82), 'rgba(250,242,222,0.4)');
+  torn(blob(HOLLOW.x, -148.6, 15, 4.6, 30), rgba('#7a7064', 0.7));
+  torn(blob(HOLLOW.x, -150.6, 7.4, 2.0, 24), rgba('#3a2f28', 0.8));
+  for (let k = 0; k < 420; k++) {
+    const a = rnd() * 6.283, d = Math.sqrt(rnd()), x = HOLLOW.x + Math.cos(a) * HOLLOW.rx * d, z = HOLLOW.z + Math.sin(a) * HOLLOW.rz * d, r = (0.08 + rnd() * 0.16) * ppu, c = rnd();
+    if (!vis(x, z, 1)) continue;
+    g.fillStyle = c < 0.5 ? rgba('#6c6256', 0.55) : rgba('#e4ddcc', 0.6); g.beginPath(); g.ellipse(X(x), Z(z), r * 1.3, r, a, 0, 7); g.fill();
+  }
+  for (let k = 0; k < 14; k++) {
+    const x0 = HOLLOW.x + (rnd() - 0.5) * 40, z0 = HOLLOW.z + (rnd() - 0.5) * 20, a = rnd() * 6.283, n = 3 + Math.floor(rnd() * 3), pts = [[x0, z0]];
+    for (let i = 0; i < n; i++) { const [px, pz] = pts[pts.length - 1]; pts.push([px + Math.cos(a + (rnd() - 0.5)) * 1.2, pz + Math.sin(a + (rnd() - 0.5)) * 1.2]); }
+    line(pts, 0.07, rgba('#4a4038', 0.5));
+  }
+  for (const [x, z, a] of [[79.5, -142.5, 0.2], [76.6, -138.2, -0.1], [81.2, -133.6, 0.25], [77.8, -129.2, 0]]) {
+    g.fillStyle = rgba('#6c6256', 0.55); g.beginPath(); g.ellipse(X(x), Z(z), 1.0 * ppu, 1.7 * ppu, a, 0, 7); g.fill();
+    for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(X(x + (i - 2) * 0.42 + Math.sin(a) * 1.9), Z(z - 2.05 + Math.abs(i - 2) * 0.16), (0.3 - Math.abs(i - 2) * 0.04) * ppu, 0, 7); g.fill(); }
+  }
   // a beaten earth yard before the hut, another before the fisher's
   torn(blob(HUT.x - 4, HUT.z + 3.5, 5.5, 3.2), rgba(C.track, 0.85));
   torn(blob(MILL.x + 3.5, MILL.z + 3.2, 4.8, 3), rgba(C.track, 0.8));
@@ -547,7 +567,7 @@ const henPiece = (body = '#f4efe4', wing = '#ddd2bd') => P2.drawnPiece((g, ink) 
 const eggPiece = () => P2.drawnPiece((g, ink) => { g.fillStyle = ink('#f6ead2'); D.ell(g, 0, 0.3, 0.22, 0.3); g.fillStyle = ink('#fffaf0', 'print'); D.ell(g, -0.07, 0.4, 0.05, 0.08); g.fillStyle = ink('#d9c29a', 'print'); D.ell(g, 0.06, 0.18, 0.03, 0.03); }, { w: 0.6, h: 0.7, name: 'egg' });
 // a carrot still in the ground: feathery tops and an orange shoulder; and the pulled carrot that flies to her bag
 const sproutPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#e3762a'); D.ell(g, 0, 0.06, 0.24, 0.14);
+  g.fillStyle = ink('#e3762a'); D.ell(g, 0, 0.16, 0.24, 0.14);
   g.fillStyle = ink('#5e8a3a'); for (const [a, l] of [[-0.5, 0.9], [-0.2, 1.1], [0.15, 1.05], [0.45, 0.85]]) D.poly(g, [[-0.04, 0.1], [0.04, 0.1], [Math.sin(a) * l + 0.04, Math.cos(a) * l], [Math.sin(a) * l - 0.04, Math.cos(a) * l]]);
   g.fillStyle = ink('#7aa64a'); for (const [a, l] of [[-0.5, 0.9], [-0.2, 1.1], [0.15, 1.05], [0.45, 0.85]]) { const x = Math.sin(a) * l, y = Math.cos(a) * l; D.ell(g, x, y - 0.1, 0.16, 0.13); D.ell(g, x * 0.7, y * 0.7 - 0.05, 0.13, 0.1); }
 }, { w: 1.5, h: 1.45, name: 'sprout' });
@@ -560,6 +580,188 @@ const grainPiece = () => P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#c9b48a'); D.rect(g, -0.4, 0, 0.8, 0.8, 0.22); g.fillStyle = ink('#8a6a3a'); D.rect(g, -0.22, 0.72, 0.44, 0.12, 0.05);
   g.fillStyle = ink('#e3c068', 'print'); D.ell(g, 0, 0.86, 0.18, 0.06);
 }, { w: 1.0, h: 1.0, name: 'grain' });
+
+// ---- the giant's hollow: the cave cliff and its crags, crystals, a stone spire, the giant's pot; the ranger's camp ----
+// Every drawing is fixed: what varies (slabs, moss, roots) is drawn from a seeded list made before the drawing.
+const GC = { skin: '#d1a17c', skinDark: '#a8785a', hair: '#5a3a28', beard: '#9a7f66', beardLight: '#bba387', tunic: '#7d7a48', tunicDark: '#5d5a34',
+  trousers: '#6a5040', rope: '#c9a65e', patchA: '#a8603a', patchB: '#5b78b0', cap: '#b8503a' };
+const cliffBits = (() => {
+  const r = P2.rng(4417), slabs = [], moss = [], roots = [], cracks = [];
+  for (let row = 0; row < 4; row++) for (let i = 0; i < 9; i++) {
+    const x = -17 + i * 4 + (row % 2) * 2 + (r() - 0.5) * 1.2, y = 0.6 + row * 2.6 + (r() - 0.5) * 0.6, w = 2.6 + r() * 1.6, h = 1.6 + r() * 0.9;
+    if (Math.abs(x) < 7.4 && y < 9.6) continue;                         // not over the mouth
+    slabs.push([x, y, w, h, r() < 0.5 ? 0.06 : -0.04, (r() - 0.5) * 0.3]);
+  }
+  for (let i = 0; i < 26; i++) moss.push([-16.4 + i * 1.31 + (r() - 0.5) * 0.6, r() * 0.5, 0.7 + r() * 0.6, 0.28 + r() * 0.2]);
+  for (let i = 0; i < 7; i++) roots.push([-4.2 + i * 1.35 + (r() - 0.5) * 0.4, 1.2 + r() * 1.6, (r() - 0.5) * 0.5]);
+  for (let i = 0; i < 9; i++) cracks.push([(r() < 0.5 ? -1 : 1) * (8 + r() * 9), 1 + r() * 8, 1.2 + r() * 1.6, (r() - 0.5) * 1.2]);
+  return { slabs, moss, roots, cracks };
+})();
+const CLIFF_TOP = [[-18, 0], [-18, 6.5], [-16.5, 8.2], [-14.6, 8.0], [-13, 10.2], [-10.8, 10.6], [-9.2, 12.2], [-6.8, 12.6], [-4.5, 11.9], [-2.2, 12.9], [0.6, 12.7], [2.8, 12.0], [5.0, 12.8], [7.6, 12.4], [9.4, 11.2], [11.6, 11.6], [13.4, 9.6], [15.4, 9.3], [16.8, 7.4], [18, 6.2], [18, 0]];
+const MOUTH = [[-6.4, 0], [-6.2, 3.5], [-5.3, 6.4], [-3.6, 8.4], [-1.4, 9.4], [1.2, 9.4], [3.4, 8.5], [5.1, 6.6], [6.1, 3.8], [6.4, 0]];
+const scalePts = (pts, k, dy = 0) => pts.map(([x, y]) => [x * k, y * k + dy]);
+const topAt = (x) => { for (let i = 1; i < CLIFF_TOP.length; i++) { const [x0, y0] = CLIFF_TOP[i - 1], [x1, y1] = CLIFF_TOP[i]; if (x >= Math.min(x0, x1) && x <= Math.max(x0, x1) && x1 !== x0) return y0 + (y1 - y0) * (x - x0) / (x1 - x0); } return 8; };
+Object.assign(K, {
+  cliff: () => P2.drawnPiece((g, ink) => {
+    const { slabs, moss, roots, cracks } = cliffBits;
+    g.fillStyle = ink(shade(C.stone, -0.2)); D.poly(g, CLIFF_TOP);
+    for (const [x, y, w, h, t, sk] of slabs) { if (Math.abs(x) + w / 2 > 17.4 || y + h > Math.min(topAt(x - w / 2), topAt(x + w / 2)) - 0.4) continue; g.fillStyle = ink(shade(C.stone, t)); D.poly(g, [[x - w / 2, y], [x + w / 2, y + sk], [x + w / 2 - 0.3, y + h], [x - w / 2 + 0.2, y + h + sk]]); }
+    g.fillStyle = ink(C.moss); for (const [x, dy, rx, ry] of moss) D.ell(g, x, topAt(x) - 0.35 - dy, rx, ry);
+    g.fillStyle = ink(shade(C.stone, 0.1)); for (let i = 0; i <= 12; i++) { const [x, y] = MOUTH[Math.min(MOUTH.length - 1, Math.round(i / 12 * (MOUTH.length - 1)))]; D.ell(g, x * 1.08, Math.max(0.7, y * 1.05 + 0.15), 0.9, 0.62); }
+    g.fillStyle = ink('#3a2c22'); D.poly(g, MOUTH);
+    g.fillStyle = ink('#1f1610'); D.poly(g, scalePts(MOUTH, 0.84));
+    g.fillStyle = ink(shade(C.stone, -0.06)); for (let i = 0; i < 6; i++) { const x = -3.2 + i * 1.3; D.poly(g, [[x - 0.32, 9.2 - Math.abs(x) * 0.3], [x + 0.32, 9.2 - Math.abs(x) * 0.3], [x, 8.0 - Math.abs(x) * 0.3 - (i % 2) * 0.5]]); }
+    g.fillStyle = ink('#b9a6d6'); D.poly(g, [[-7.9, 0], [-7.4, 1.6], [-7.0, 0]]); D.poly(g, [[-7.1, 0], [-6.7, 2.2], [-6.4, 0]]); D.poly(g, [[6.6, 0], [7.0, 1.9], [7.4, 0]]);
+    g.fillStyle = ink('#d9e4ea', 'print'); D.poly(g, [[-6.9, 0.2], [-6.7, 1.9], [-6.6, 0.2]]); D.poly(g, [[6.9, 0.2], [7.0, 1.6], [7.1, 0.2]]);
+    g.fillStyle = ink('#5a4632', 'print'); for (const [x, len, bend] of roots) D.poly(g, [[x - 0.05, 9.4 - Math.abs(x) * 0.3], [x + 0.05, 9.4 - Math.abs(x) * 0.3], [x + bend + 0.03, 9.4 - Math.abs(x) * 0.3 - len], [x + bend - 0.03, 9.4 - Math.abs(x) * 0.3 - len]]);
+    g.fillStyle = ink(shade(C.stone, -0.42), 'print'); for (const [x, y, len, a] of cracks) D.poly(g, [[x, y], [x + Math.cos(a) * len * 0.5 + 0.06, y + Math.sin(a) * len * 0.5 - 0.3], [x + Math.cos(a) * len + 0.04, y + Math.sin(a) * len], [x + Math.cos(a) * len * 0.5, y + Math.sin(a) * len * 0.5 - 0.24]]);
+  }, { w: 37, h: 13.6, name: 'cliff' }),
+  // a crag: the hollow's side walls are stepped crags facing the page, darker as they go back
+  crag: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink(shade(C.stone, -0.14)); D.poly(g, [[-5, 0], [-4.9, 3.8], [-4.0, 5.6], [-2.6, 6.2], [-1.4, 7.6], [0.4, 7.4], [1.6, 6.2], [3.0, 6.0], [4.1, 4.4], [4.9, 2.4], [5, 0]]);
+    g.fillStyle = ink(shade(C.stone, 0.04)); D.poly(g, [[-4.6, 0.2], [-4.4, 3.4], [-3.4, 4.9], [-1.9, 5.1], [-0.6, 3.6], [-0.9, 0.2]]); D.poly(g, [[0.4, 0.2], [0.6, 3.6], [1.9, 4.9], [3.6, 4.0], [4.4, 2.2], [4.5, 0.2]]);
+    g.fillStyle = ink(shade(C.stone, 0.12)); D.poly(g, [[-2.8, 4.9], [-1.5, 6.6], [0.2, 6.6], [0.7, 5.5], [-0.8, 4.2]]);
+    g.fillStyle = ink(C.moss); for (const [x, y, rx] of [[-3.8, 5.5, 0.8], [-2.1, 6.2, 0.7], [-0.6, 7.3, 0.9], [1.2, 6.4, 0.6], [2.8, 6.0, 0.7], [4.2, 4.5, 0.5]]) D.ell(g, x, y, rx, 0.32);
+    g.fillStyle = ink(shade(C.stone, -0.4), 'print'); D.rect(g, -2.6, 1.2, 1.6, 0.06, 0.02); D.rect(g, 1.4, 2.6, 1.9, 0.06, 0.02); D.rect(g, -0.4, 4.4, 0.06, 1.3, 0.02); D.rect(g, 2.6, 0.8, 0.06, 1.0, 0.02);
+  }, { w: 10.2, h: 7.9, name: 'crag' }),
+  crystal: () => P2.drawnPiece((g, ink) => {
+    for (const [x, h, w, lean, col] of [[-0.7, 1.4, 0.5, -0.3, '#a995c9'], [0.6, 1.6, 0.5, 0.35, '#8fb8c0'], [0, 2.3, 0.62, 0.05, '#b9a6d6'], [-0.25, 1.0, 0.42, -0.5, '#c9d8e2'], [0.35, 1.1, 0.4, 0.5, '#b9a6d6']]) {
+      g.fillStyle = ink(col); D.poly(g, [[x - w / 2, 0], [x + w / 2, 0], [x + w / 2 + lean * 0.6, h * 0.8], [x + lean, h], [x - w / 2 + lean * 0.6, h * 0.8]]);
+      g.fillStyle = ink(shade(col, -0.18), 'print'); D.poly(g, [[x, 0], [x + w / 2, 0], [x + w / 2 + lean * 0.6, h * 0.8], [x + lean, h]]);
+      g.fillStyle = ink('#f4f0fa', 'print'); D.poly(g, [[x - w * 0.3, 0.2], [x - w * 0.18, 0.2], [x - w * 0.12 + lean * 0.5, h * 0.7], [x - w * 0.24 + lean * 0.5, h * 0.66]]);
+    }
+    g.fillStyle = ink(shade(C.stone, -0.1)); D.ell(g, 0, 0.22, 1.1, 0.2);
+  }, { w: 3.0, h: 2.8, name: 'crystal' }),
+  spire: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink(shade(C.stone, -0.08)); D.poly(g, [[-0.8, 0], [-0.6, 1.4], [-0.4, 2.6], [-0.12, 3.9], [0.1, 4.0], [0.36, 2.8], [0.6, 1.5], [0.8, 0]]);
+    g.fillStyle = ink(shade(C.stone, 0.1)); D.poly(g, [[-0.62, 0.1], [-0.45, 1.4], [-0.25, 2.6], [-0.05, 3.7], [-0.05, 0.1]]);
+    g.fillStyle = ink(shade(C.stone, -0.35), 'print'); for (let i = 0; i < 5; i++) D.rect(g, -0.5 + i * 0.06, 0.5 + i * 0.7, 0.5 - i * 0.07, 0.05, 0.02);
+  }, { w: 1.8, h: 4.2, name: 'spire' }),
+  // the giant's soup pot on its hearth stones, a wooden spoon as long as she is tall
+  pot: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink(C.stone); for (const x of [-1.7, -0.6, 0.6, 1.7]) D.ell(g, x, 0.38, 0.6, 0.34);
+    g.fillStyle = ink('#c49a66'); D.poly(g, [[0.9, 2.2], [1.1, 2.2], [2.1, 4.1], [1.86, 4.2]]); D.ell(g, 2.1, 4.2, 0.3, 0.2, 0.5);
+    g.fillStyle = ink('#3e3a38'); D.ell(g, 0, 1.55, 2.1, 1.25); D.rect(g, -2.0, 1.5, 4.0, 0.9, 0.1);
+    g.fillStyle = ink('#55504c'); D.ell(g, 0, 2.42, 2.2, 0.3);
+    g.fillStyle = ink('#8a7a4a'); D.ell(g, 0, 2.42, 1.85, 0.18);
+    g.fillStyle = ink('#6f6964', 'print'); D.ell(g, -1.1, 1.5, 0.4, 0.7); for (const x of [-2.2, 2.2]) D.ell(g, x, 2.0, 0.18, 0.28);
+  }, { w: 5.6, h: 4.9, name: 'pot' }),
+  tent: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#8a5f36'); D.rect(g, -0.06, 0, 0.12, 3.0, 0.03);
+    g.fillStyle = ink('#d8c49a'); D.poly(g, [[-2.1, 0], [0, 2.85], [2.1, 0]]);
+    g.fillStyle = ink('#b89a68'); D.poly(g, [[-2.1, 0], [-1.4, 0.95], [1.4, 0.95], [2.1, 0]]);
+    g.fillStyle = ink('#4a3a2a'); D.poly(g, [[-0.62, 0], [0, 1.9], [0.62, 0]]);
+    g.fillStyle = ink('#c9b080'); D.poly(g, [[0, 1.9], [0.62, 0], [0.98, 0], [0.12, 1.92]]);
+    g.fillStyle = ink('#a8603a', 'print'); for (const x of [-1.4, 1.2]) D.rect(g, x, 0.4, 0.3, 0.06, 0.02);
+    g.fillStyle = ink('#c9a65e', 'print'); D.poly(g, [[-0.02, 2.8], [0.04, 2.8], [-2.0, 0.04], [-2.08, 0.04]]);
+  }, { w: 4.4, h: 3.1, name: 'tent' }),
+  campfire: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink(C.stone); for (const x of [-0.7, -0.25, 0.25, 0.7]) D.ell(g, x, 0.14, 0.24, 0.15);
+    g.fillStyle = ink('#6b4329'); D.poly(g, [[-0.8, 0.1], [-0.65, 0.0], [0.7, 0.5], [0.6, 0.62]]); D.poly(g, [[0.8, 0.1], [0.65, 0.0], [-0.7, 0.5], [-0.6, 0.62]]);
+    g.fillStyle = ink('#e3883a'); D.poly(g, [[-0.45, 0.35], [-0.3, 0.9], [-0.1, 0.7], [0.0, 1.3], [0.15, 0.75], [0.32, 1.0], [0.45, 0.35]]);
+    g.fillStyle = ink('#e9c34a'); D.poly(g, [[-0.22, 0.38], [-0.08, 0.8], [0.04, 0.62], [0.14, 0.92], [0.24, 0.38]]);
+  }, { w: 2.0, h: 1.6, name: 'campfire' }),
+  zee: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#f3e7cb'); D.poly(g, [[-0.4, 1], [0.4, 1], [0.4, 0.82], [-0.12, 0.18], [0.4, 0.18], [0.4, 0], [-0.4, 0], [-0.4, 0.18], [0.12, 0.82], [-0.4, 0.82]]);
+  }, { w: 0.95, h: 1.05, name: 'zee' }),
+  star: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#e9c34a'); D.poly(g, Array.from({ length: 10 }, (_, i) => { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.17 : 0.42; return [Math.cos(a) * r, 0.42 + Math.sin(a) * r]; }));
+  }, { w: 0.9, h: 0.9, name: 'star' }),
+});
+// the cave bat: a soot-violet bat facing right, wings spread, round ears, yellow eyes
+const batPiece = () => P2.drawnPiece((g, ink) => {
+  const wing = (s) => [[0, 0.95], [s * 0.5, 1.35], [s * 1.0, 1.55], [s * 1.5, 1.45], [s * 1.38, 1.05], [s * 1.12, 1.18], [s * 0.95, 0.82], [s * 0.7, 0.98], [s * 0.5, 0.7]];
+  g.fillStyle = ink('#6a5670'); D.poly(g, wing(-1)); D.poly(g, wing(1));
+  g.fillStyle = ink('#4a3a4e'); D.ell(g, 0, 0.88, 0.42, 0.4); D.ell(g, 0.42, 1.08, 0.3, 0.27);
+  D.poly(g, [[0.24, 1.25], [0.28, 1.6], [0.44, 1.3]]); D.poly(g, [[0.46, 1.3], [0.62, 1.6], [0.64, 1.24]]);
+  g.fillStyle = ink('#3a2c3e', 'print'); for (const s of [-1, 1]) for (const k of [0.55, 0.95, 1.3]) D.poly(g, [[s * 0.2, 1.0], [s * k, 1.45 - k * 0.15], [s * (k + 0.04), 1.43 - k * 0.15], [s * 0.22, 0.96]]);
+  g.fillStyle = ink('#e9c34a', 'print'); D.ell(g, 0.55, 1.12, 0.06, 0.06);
+  g.fillStyle = ink('#f3e7cb', 'print'); D.poly(g, [[0.6, 0.9], [0.66, 0.9], [0.63, 0.8]]);
+  g.fillStyle = ink('#4a3a4e'); D.rect(g, -0.12, 0.38, 0.06, 0.2, 0.02); D.rect(g, 0.06, 0.38, 0.06, 0.2, 0.02);
+}, { w: 3.2, h: 1.7, name: 'bat' });
+// the valley's ranger: a tall woman in a green cloak and a felt hat with a red feather, a horn on her hip, facing right
+const rangerPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#3a2a1a'); D.ell(g, -0.28, 0.12, 0.26, 0.12); D.ell(g, 0.3, 0.12, 0.26, 0.12);
+  g.fillStyle = ink('#5a4a32'); D.rect(g, -0.42, 0.14, 0.32, 1.1, 0.08); D.rect(g, 0.08, 0.14, 0.32, 1.1, 0.08);
+  g.fillStyle = ink('#3f5a3c'); D.poly(g, [[-0.9, 0.5], [-0.5, 2.6], [0.1, 2.7], [-0.1, 0.4]]);
+  g.fillStyle = ink('#b88a5a'); D.poly(g, [[-0.5, 1.1], [0.55, 1.1], [0.45, 2.5], [-0.42, 2.5]]);
+  g.fillStyle = ink('#6b4329'); D.rect(g, -0.5, 1.35, 1.05, 0.16, 0.04);
+  g.fillStyle = ink('#f3e7cb'); D.poly(g, [[0.3, 1.0], [0.62, 0.86], [0.78, 1.2], [0.5, 1.28]]);
+  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.1, 2.85, 0.3, 0.32);
+  g.fillStyle = ink('#a8542f'); D.ell(g, -0.16, 2.78, 0.2, 0.3); D.poly(g, [[-0.3, 2.6], [-0.1, 2.6], [-0.3, 1.9], [-0.42, 1.95]]);
+  g.fillStyle = ink('#4f6e4a'); D.ell(g, 0.06, 3.08, 0.8, 0.12); D.poly(g, [[-0.34, 3.08], [0.42, 3.08], [0.3, 3.5], [-0.22, 3.5]]);
+  g.fillStyle = ink('#c8432f'); D.poly(g, [[-0.2, 3.3], [-0.68, 3.82], [-0.56, 3.86], [-0.1, 3.42]]);
+  g.fillStyle = ink('#3f5a3c'); D.poly(g, [[0.35, 2.4], [0.58, 2.46], [0.82, 1.7], [0.6, 1.62]]);
+  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.74, 1.62, 0.11, 0.1);
+  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.28, 2.9, 0.04, 0.045);
+  g.fillStyle = ink('#d98a78', 'print'); D.ell(g, 0.24, 2.74, 0.06, 0.05);
+}, { w: 2.0, h: 3.9, name: 'ranger' });
+// ---- the giant: a papertoy of six cards on joints (legs, body, arms, head) so he can stomp, throw, sit and nod.
+// Drawn facing the page; his right foot carries the thorn that started it all.
+const giantHead = (mood) => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(GC.hair); D.ell(g, 0, 2.3, 1.95, 1.55); for (const [x, y, a] of [[-1.5, 3.3, 0.5], [-0.6, 3.75, 0.1], [0.5, 3.75, -0.1], [1.4, 3.35, -0.5]]) D.ell(g, x, y, 0.5, 0.3, a);
+  g.fillStyle = ink(GC.skin); D.ell(g, -1.42, 1.95, 0.32, 0.45); D.ell(g, 1.42, 1.95, 0.32, 0.45); D.ell(g, 0, 2.0, 1.32, 1.45);
+  g.fillStyle = ink(GC.hair); D.poly(g, [[-1.3, 2.9], [-0.9, 3.35], [-0.3, 3.1], [0.2, 3.38], [0.75, 3.05], [1.3, 3.0], [1.1, 3.5], [0, 3.62], [-1.1, 3.5]]);
+  g.fillStyle = ink(GC.beard); D.poly(g, [[-1.42, 1.75], [-1.3, 0.9], [-0.8, 0.35], [0, 0.05], [0.8, 0.35], [1.3, 0.9], [1.42, 1.75], [0.9, 1.35], [0, 1.22], [-0.9, 1.35]]);
+  g.fillStyle = ink(GC.beardLight); D.ell(g, -0.44, 1.42, 0.52, 0.2, 0.22); D.ell(g, 0.44, 1.42, 0.52, 0.2, -0.22);
+  g.fillStyle = ink(GC.skinDark); D.ell(g, 0, 1.75, 0.34, 0.3);
+  g.fillStyle = ink('#d98a78', 'print'); D.ell(g, -0.78, 1.72, 0.24, 0.14); D.ell(g, 0.78, 1.72, 0.24, 0.14);
+  g.fillStyle = ink('#2a1608', 'print');
+  if (mood === 'angry') {
+    D.ell(g, -0.52, 2.2, 0.11, 0.12); D.ell(g, 0.52, 2.2, 0.11, 0.12);
+    g.fillStyle = ink(GC.hair); D.poly(g, [[-1.05, 2.62], [-0.18, 2.34], [-0.16, 2.48], [-1.0, 2.8]]); D.poly(g, [[1.05, 2.62], [0.18, 2.34], [0.16, 2.48], [1.0, 2.8]]);
+    g.fillStyle = ink('#3a1a10', 'print'); D.ell(g, 0, 1.08, 0.36, 0.15);
+    g.fillStyle = ink('#f3e7cb', 'print'); D.rect(g, -0.24, 1.1, 0.48, 0.07, 0.02);
+  } else {
+    D.rect(g, -0.68, 2.2, 0.32, 0.07, 0.03); D.rect(g, 0.36, 2.2, 0.32, 0.07, 0.03);
+    g.fillStyle = ink(GC.hair); D.poly(g, [[-1.0, 2.5], [-0.62, 2.68], [-0.2, 2.56], [-0.2, 2.66], [-0.62, 2.8], [-1.0, 2.62]]); D.poly(g, [[1.0, 2.5], [0.62, 2.68], [0.2, 2.56], [0.2, 2.66], [0.62, 2.8], [1.0, 2.62]]);
+    g.fillStyle = ink('#3a1a10', 'print'); D.poly(g, [[-0.34, 1.16], [0.34, 1.16], [0.2, 0.98], [0, 0.94], [-0.2, 0.98]]);
+  }
+}, { w: 4.6, h: 4.3, name: 'giant-head-' + mood });
+const giantTorso = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(GC.tunic); D.ell(g, 0, 2.75, 2.65, 2.1); D.rect(g, -2.45, 0.35, 4.9, 2.6, 0.5);
+  g.fillStyle = ink(GC.tunicDark); D.poly(g, [[-2.45, 0.6], [-2.45, 0.1], [-1.9, 0.38], [-1.3, 0.05], [-0.65, 0.38], [0, 0.02], [0.65, 0.38], [1.3, 0.05], [1.9, 0.38], [2.45, 0.1], [2.45, 0.6]]);
+  g.fillStyle = ink(GC.skin); D.poly(g, [[-0.6, 4.8], [0.6, 4.8], [0, 3.9]]);
+  g.fillStyle = ink(GC.patchA); D.rect(g, -1.7, 2.6, 0.85, 0.75, 0.06);
+  g.fillStyle = ink(GC.patchB); D.rect(g, 1.0, 0.75, 0.75, 0.62, 0.06);
+  g.fillStyle = ink(GC.rope); D.rect(g, -2.5, 1.38, 5.0, 0.36, 0.12); D.ell(g, 0.6, 1.55, 0.26, 0.22); D.poly(g, [[0.55, 1.4], [0.68, 1.4], [0.5, 0.8], [0.4, 0.84]]); D.poly(g, [[0.7, 1.4], [0.82, 1.38], [0.92, 0.86], [0.8, 0.84]]);
+  g.fillStyle = ink('#8a5a34'); D.ell(g, -1.3, 1.0, 0.46, 0.5);
+  g.fillStyle = ink('#f3e7cb', 'print'); for (const [x, y, w] of [[-1.7, 2.64, 0.85], [-1.7, 3.28, 0.85], [1.0, 0.78, 0.75], [1.0, 1.3, 0.75]]) for (let i = 0; i < 5; i++) D.rect(g, x + 0.06 + i * w / 5, y, w / 10, 0.04, 0.01);
+  g.fillStyle = ink(shade(GC.tunic, -0.25), 'print'); for (let i = 0; i < 6; i++) D.rect(g, -2.0 + i * 0.8, 2.0 + (i % 2) * 0.4, 0.05, 0.5, 0.02);
+}, { w: 5.6, h: 4.9, name: 'giant-torso' });
+const giantArm = (s) => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(GC.tunic); D.poly(g, [[-0.82, 4.9], [0.82, 4.9], [0.76, 3.5], [-0.76, 3.5]]);
+  g.fillStyle = ink(GC.tunicDark); D.rect(g, -0.8, 3.3, 1.6, 0.36, 0.1);
+  g.fillStyle = ink(GC.skin); D.rect(g, -0.5, 1.2, 1.0, 2.3, 0.4); D.ell(g, 0, 0.82, 0.82, 0.78);
+  g.fillStyle = ink(GC.skinDark); D.ell(g, -s * 0.55, 1.08, 0.3, 0.36);
+  g.fillStyle = ink(shade(GC.skin, -0.3), 'print'); for (let i = 0; i < 3; i++) D.rect(g, -0.42 + i * 0.3, 0.3, 0.04, 0.32, 0.02);
+}, { w: 2.0, h: 5.0, name: 'giant-arm' });
+const giantLeg = (s) => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(GC.trousers); D.rect(g, -0.66, 2.0, 1.32, 2.9, 0.2);
+  g.fillStyle = ink(shade(GC.trousers, 0.14)); D.rect(g, -0.74, 1.9, 1.48, 0.36, 0.1);
+  g.fillStyle = ink(GC.skin); D.rect(g, -0.45, 0.5, 0.9, 1.6, 0.3); D.ell(g, s * 0.22, 0.38, 1.02, 0.4);
+  g.fillStyle = ink(GC.skinDark); for (let i = 0; i < 4; i++) D.ell(g, s * (0.55 + i * 0.2) - s * 0.1, 0.12, 0.13, 0.11);
+  g.fillStyle = ink(shade(GC.trousers, -0.3), 'print'); D.rect(g, -0.3, 3.0, 0.5, 0.05, 0.02); D.rect(g, -0.3, 3.4, 0.05, 0.4, 0.02);
+}, { w: 2.6, h: 4.9, name: 'giant-leg' });
+const giantThorn = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#5a3a22'); D.poly(g, [[-0.2, 0], [0.2, 0], [0.12, 1.2], [0.06, 1.95], [-0.04, 2.0], [-0.08, 1.2]]);
+  g.fillStyle = ink('#8a6a44', 'print'); D.poly(g, [[0.0, 0.1], [0.08, 0.1], [0.04, 1.6], [0.0, 1.6]]);
+  g.fillStyle = ink('#3a2414', 'print'); D.rect(g, -0.16, 0.6, 0.1, 0.05, 0.02); D.rect(g, 0.06, 1.0, 0.1, 0.05, 0.02);
+}, { w: 0.6, h: 2.1, name: 'thorn' });
+// the giant asleep in his cave mouth: his head on his crossed arms, a long striped nightcap, a beard over his sleeves
+const giantSleep = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(GC.tunic); D.ell(g, -2.0, 0.9, 2.3, 0.85); D.ell(g, 2.0, 0.9, 2.3, 0.85);
+  g.fillStyle = ink(GC.skin); D.ell(g, -3.7, 0.95, 0.75, 0.7); D.ell(g, 3.7, 0.95, 0.75, 0.7);
+  g.fillStyle = ink(GC.hair); D.ell(g, 0.1, 2.5, 1.9, 1.4);
+  g.fillStyle = ink(GC.skin); D.ell(g, 0, 2.3, 1.3, 1.25);
+  g.fillStyle = ink(GC.beard); D.poly(g, [[-1.4, 2.1], [-1.2, 1.1], [-0.4, 0.4], [0.2, 0.15], [0.9, 0.5], [1.4, 1.3], [1.45, 2.1], [0.6, 1.8], [-0.6, 1.8]]);
+  g.fillStyle = ink(GC.beardLight); D.ell(g, -0.42, 1.85, 0.5, 0.18, 0.25); D.ell(g, 0.46, 1.85, 0.5, 0.18, -0.25);
+  g.fillStyle = ink(GC.skinDark); D.ell(g, 0, 2.15, 0.34, 0.28);
+  g.fillStyle = ink(GC.cap); D.poly(g, [[-1.55, 2.9], [1.5, 3.0], [1.1, 3.8], [2.6, 4.0], [3.3, 3.2], [3.6, 3.5], [3.0, 4.4], [0.6, 4.4], [-1.2, 3.8]]);
+  g.fillStyle = ink(C.cream); D.rect(g, -1.6, 2.82, 3.15, 0.32, 0.12); D.ell(g, 3.45, 3.25, 0.32, 0.3); D.poly(g, [[0.2, 4.3], [0.6, 3.4], [0.9, 3.4], [0.55, 4.35]]); D.poly(g, [[1.6, 4.2], [1.8, 3.6], [2.1, 3.7], [1.95, 4.2]]);
+  g.fillStyle = ink('#2a1608', 'print'); D.poly(g, [[-0.75, 2.5], [-0.3, 2.5], [-0.36, 2.42], [-0.69, 2.42]]); D.poly(g, [[0.3, 2.5], [0.75, 2.5], [0.69, 2.42], [0.36, 2.42]]);
+  g.fillStyle = ink('#d98a78', 'print'); D.ell(g, -0.8, 2.1, 0.24, 0.14); D.ell(g, 0.8, 2.1, 0.24, 0.14);
+}, { w: 9.2, h: 4.6, name: 'giant-sleep' });
 
 // ---- stamps: one print, many cards (a grove of thirty trees from a dozen prints) -------------------------------------
 const stamps = new Map();
@@ -1152,6 +1354,8 @@ const BEAST = {
   snowwolf: { piece: () => wolfPiece({ body: '#e8ebee', dark: '#aab4bf', belly: '#ffffff', eye: '#4f86c6', name: 'snowwolf' }), hp: 5, speed: 5.6, aggro: 15, reach: 2.9, windup: 0.3, cool: 1.1, scale: 1.25, colors: ['#e8ebee', '#aab4bf', '#ffffff'] },
   tusker: { piece: boarPiece, swap: { boar: '#5a4652', boarDark: '#33262e' }, hp: 7, speed: 4.6, aggro: 13, reach: 2.8, windup: 0.45, cool: 1.3, scale: 1.4, colors: ['#5a4652', '#33262e', C.cream] },
   silverfox: { piece: foxPiece, swap: { fox: '#a3a6ad', foxDark: '#5e6169' }, hp: 3, speed: 6.6, aggro: 15, reach: 2.5, windup: 0.24, cool: 1.0, scale: 1.08, steals: true, colors: ['#a3a6ad', '#5e6169', C.cream] },
+  // the cave bats at the giant's door: they fly, swoop and scratch
+  bat: { piece: batPiece, hp: 2, speed: 6.2, aggro: 13, reach: 2.4, windup: 0.22, cool: 1.05, scale: 1.0, fly: true, colors: ['#4a3a4e', '#6a5670', '#e9c34a'] },
 };
 const beastMat = {};
 const beasts = [];
@@ -1215,7 +1419,7 @@ function placeNpc(id, piece, x, z, scale) {
   const [pts, paint] = piece();
   const h = popup(pts, null, { materials: H.printed(pts, paint), x, z, scale, yaw: 0, solid: 0.6 });
   h.group.children[0].children[0].name = id;
-  const o = { id, h, x, z, face: -1, flipS: -1, bob: 0, y0: h.group.position.y, who: id === 'granny' ? '과수원 할머니' : id === 'fisher' ? '개울가 어부 할아버지' : '당근밭 농부 아저씨' };
+  const o = { id, h, x, z, face: -1, flipS: -1, bob: 0, y0: h.group.position.y, who: id === 'granny' ? '과수원 할머니' : id === 'fisher' ? '개울가 어부 할아버지' : id === 'ranger' ? '골짜기 산지기 아주머니' : '당근밭 농부 아저씨' };
   npcs.push(o); return o;
 }
 function placeGranny(x, z) { npc = placeNpc('granny', grannyPiece, x, z, 1.15); }
@@ -1344,6 +1548,61 @@ K.snowman = () => P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#2a1608', 'print'); D.ell(g, -0.12, 2.38, 0.04, 0.04); D.ell(g, 0.12, 2.38, 0.04, 0.04); for (const y of [1.3, 1.5, 0.8]) D.ell(g, 0, y, 0.05, 0.05);
 }, { w: 2.6, h: 3.2, name: 'snowman' });
 
+// ---- 11c. the giant's hollow: a stone floor under a cave cliff at the page's north-east edge, stepped crags down both
+// sides, crystals and spires, his soup pot; the ranger's camp at the gate by the lake. The giant himself is a papertoy of
+// six cards on joints (built once, always standing by), and a seventh card of him asleep in the cave mouth.
+const GIANT_CRAGS = [[55.5, -150, 1.0], [52, -143.5, 0.9], [51.2, -136.5, 0.78], [53.2, -130, 0.6], [92.5, -150, 1.0], [96, -143.5, 0.9], [96.8, -136.5, 0.78], [94.8, -130, 0.6]];
+const GIANT_DENS = [[[64, -129], ['bat', 'bat']], [[85, -131], ['bat', 'bat']]];
+let ranger = null, rig = null, sleepH = null, giantNpc = null;
+function buildGiantHollow() {
+  later(HOLLOW.x, -152.6, () => card('cliff', 1, K.cliff, HOLLOW.x, -152.6, {}));
+  walk.wall(55, -151.3, 93, -151.3, { r: 0.6, name: 'cliff' });
+  mark(HOLLOW.x, -156, 19); mark(HOLLOW.x, -141, 15); mark(60, -139, 7); mark(88, -139, 7); mark(HOLLOW.x, -128, 6);
+  for (const [x, z, s] of GIANT_CRAGS) {
+    later(x, z, () => card('crag', 3, K.crag, x, z, { scale: s, yaw: x < HOLLOW.x ? 0.14 : -0.14 }));
+    walk.wall(x - 4.7 * s, z, x + 4.7 * s, z, { r: 0.7, name: 'crag' }); mark(x, z, 5.6 * s);
+  }
+  for (const [x, z, s] of [[63, -149.3, 1.2], [66.2, -149.9, 0.8], [83, -149.6, 1.1], [86.4, -149.1, 0.9], [57.6, -145.2, 1.0], [90.6, -145.4, 1.1], [59.5, -133, 0.8], [89, -134, 0.9], [70.5, -125.5, 0.6], [77.8, -125, 0.7]])
+    later(x, z, () => card('crystal', 3, K.crystal, x, z, { scale: s, solid: 0.6 * s }));
+  for (const [x, z, s] of [[60.4, -140.5, 1.0], [88.6, -140, 1.15], [57.8, -127.2, 0.9], [90.4, -126.6, 1.0], [66.4, -124.6, 0.75], [82.4, -124.2, 0.85]])
+    later(x, z, () => card('spire', 2, K.spire, x, z, { scale: s, solid: 0.6 }));
+  later(64.4, -147.4, () => card('pot', 1, K.pot, 64.4, -147.4, { solid: 2.0 }));
+  later(60.2, -145.6, () => card('logs', 2, K.logs, 60.2, -145.6, { scale: 1.7, solid: 1.0 }));
+  for (const [x, z, s] of [[58.5, -137.2, 1.5], [91.5, -137.6, 1.4], [68.2, -126.8, 1.2], [81, -127.4, 1.0]]) rock(x, z, s);
+  // the ranger's camp at the gate, between the lake and the hollow
+  ranger = placeNpc('ranger', rangerPiece, RANGER_AT[0], RANGER_AT[1], 1.12);
+  mark(RANGER_AT[0], RANGER_AT[1], 6); mark(56, -109.6, 7.5);
+  later(58.6, -110.6, () => card('tent', 1, K.tent, 58.6, -110.6, { yaw: -0.25, solid: 1.9 }));
+  later(55.6, -109.4, () => card('campfire', 1, K.campfire, 55.6, -109.4, { solid: 0.6 }));
+  later(52.2, -109.6, () => card('logs', 2, K.logs, 52.2, -109.6, { scale: 0.8, solid: 0.6 }));
+  prop('sign', 1, 47.6, -119.4, { yaw: 0.2, solid: 0.4 });
+  // the bats at the cave's gate
+  for (const [[x, z], kinds] of GIANT_DENS) kinds.forEach((k, i) => beast(k, x + i * 2.6 - (kinds.length - 1) * 1.3, z + i * 0.8));
+  // the giant: asleep in his cave mouth (a card on a hinge); awake, a rig of six cards that stands before it
+  { const [pts, paint] = giantSleep(); sleepH = popup(pts, paint, { x: HOLLOW.x, z: -151.05, scale: 1 }); }
+  buildGiantRig();
+  walk.solid(GIANT_HOME[0], GIANT_HOME[1], 2.3);
+  giantNpc = { id: 'giant', x: GIANT_HOME[0], z: GIANT_HOME[1] + 2.6, r: 7.6, rig: true, who: '동굴 거인', can: () => ['thorn', 'freed', 'feast', 'done'].includes(G.giant) };
+  npcs.push(giantNpc);
+}
+function buildGiantRig() {
+  const mk = ([pts, paint], seed) => { const m = makeCard(pts, { paint, paper: H.paper, thickness: 0.09, edgeWidth: 0.06, pxPerUnit: 44, folds: [], back: 'mirror', seed }); m.castShadow = true; return m; };
+  const root = new H.THREE.Group(), body = new H.THREE.Group(); root.add(body);
+  const joint = (x, y, z, mesh, dy) => { const j = new H.THREE.Group(); j.position.set(x, y, z); mesh.position.y = -dy; j.add(mesh); body.add(j); return j; };
+  const legL = joint(-1.05, 4.4, -0.14, mk(giantLeg(-1), 701), 4.4), legR = joint(1.05, 4.4, -0.14, mk(giantLeg(1), 702), 4.4);
+  const torso = mk(giantTorso(), 703); torso.position.set(0, 3.55, 0); body.add(torso);
+  const armL = joint(-2.3, 8.05, 0.12, mk(giantArm(-1), 704), 4.55), armR = joint(2.3, 8.05, 0.12, mk(giantArm(1), 705), 4.55);
+  const head = new H.THREE.Group(); head.position.set(0, 8.1, 0.2); body.add(head);
+  const angry = mk(giantHead('angry'), 706), kind = mk(giantHead('kind'), 707);
+  for (const m of [angry, kind]) { m.position.y = -0.45; head.add(m); }
+  kind.visible = false;
+  const thorn = mk(giantThorn(), 708); thorn.position.set(0.62, -4.3, 0.3); thorn.rotation.z = -0.55; thorn.scale.setScalar(1.6); legR.add(thorn);
+  const stars = [0, 1, 2].map((i) => { const m = mk(K.star(), 709 + i); m.scale.setScalar(1.4); m.visible = false; head.add(m); return m; });
+  const rock = mk(ROCK(), 712); rock.scale.setScalar(0.45); rock.position.set(-0.9, -4.2, 0.5); rock.visible = false; armR.add(rock);
+  root.position.set(GIANT_HOME[0], 0, GIANT_HOME[1]); root.visible = false; H.scene.add(root);
+  rig = { root, body, legL, legR, armL, armR, head, angry, kind, thorn, thorn0: thorn.position.clone(), stars, rock, mk };
+}
+
 // ---- 11. the world: the hut and its yard, groves, dens, then the fill ---------------------------------------------
 function buildWorld() {
   // the hut, a door scene, a fence run along the yard
@@ -1426,6 +1685,7 @@ function buildWorld() {
   placeGranny(NPC_AT[0], NPC_AT[1]);
   fisher = placeNpc('fisher', fisherPiece, FISHER_AT[0], FISHER_AT[1], 1.1);
   buildFarCountry();
+  buildGiantHollow();
 
   // the fill: a slow noise decides wild trees (high), groups (middle) and clearings (low), only where the walking
   // camera can show it. Every cell draws from its own seed, so the same pieces stand at the same places.
@@ -1442,17 +1702,19 @@ function buildWorld() {
     wood: ['mushrooms', 'mushrooms', 'stump', 'logs', 'bush', 'tuft', 'shroomS', 'shroomS'],
     snow: ['snowrock', 'drift', 'drift', 'snowrock', 'stump'],
     marsh: ['reeds', 'reeds', 'hummock', 'mushrooms', 'tuft', 'stump'],
+    giant: ['rock', 'rock', 'spireS', 'crystalS', 'tuft', 'stump', 'logs'],
   };
   DRESS.brook = DRESS.ridge = DRESS.orchard;
-  const SMALL = { orchard: ['tuft', 'flowers', 'tuft', 'mushrooms'], farm: ['tuft', 'flowers', 'wheat', 'flowers'], lake: ['tuft', 'reeds', 'flowers', 'tuft'], wood: ['mushrooms', 'tuft', 'mushrooms', 'stump'], snow: ['drift', null, null, 'drift'], marsh: ['reeds', 'hummock', 'tuft', 'tuft'] };
+  const SMALL = { orchard: ['tuft', 'flowers', 'tuft', 'mushrooms'], farm: ['tuft', 'flowers', 'wheat', 'flowers'], lake: ['tuft', 'reeds', 'flowers', 'tuft'], wood: ['mushrooms', 'tuft', 'mushrooms', 'stump'], snow: ['drift', null, null, 'drift'], marsh: ['reeds', 'hummock', 'tuft', 'tuft'], giant: ['tuft', null, 'tuft', null] };
   SMALL.brook = SMALL.ridge = SMALL.orchard;
   const kindsFor = (n, R) => { const D0 = DRESS[R], out = []; for (let guard = 0; out.length < n && guard < 60; guard++) { const k = D0[Math.floor(rnd() * D0.length)]; if (!out.includes(k)) out.push(k); } return out; };
-  const ORDER = ['bush', 'berry', 'haystack', 'shroomS', 'rock', 'snowrock', 'drift', 'hummock', 'logs', 'stump', 'reeds', 'wheat', 'flowers', 'tuft', 'mushrooms'];
+  const ORDER = ['bush', 'berry', 'haystack', 'shroomS', 'spireS', 'crystalS', 'rock', 'snowrock', 'drift', 'hummock', 'logs', 'stump', 'reeds', 'wheat', 'flowers', 'tuft', 'mushrooms'];
   const piece = (k, px, pz, size) => {
     if (k === 'bush' || k === 'berry') bush(px, pz, { berries: k === 'berry', scale: size * between(0.8, 1.0) });
     else if (k === 'rock') rock(px, pz, size * between(0.75, 1));
     else if (k === 'snowrock') snowRock(px, pz, size * between(0.75, 1));
     else if (k === 'shroomS') shroom(px, pz, size * between(0.45, 0.65));
+    else if (k === 'spireS' || k === 'crystalS') { const sc = size * between(0.55, 0.85); later(px, pz, () => card(k === 'spireS' ? 'spire' : 'crystal', 2, K[k === 'spireS' ? 'spire' : 'crystal'], px, pz, { scale: sc, solid: 0.5 })); }
     else {
       const sway = ['tuft', 'flowers', 'reeds', 'wheat'].includes(k) ? 0.6 : 0, solid = ['logs', 'stump'].includes(k) ? 0.5 : k === 'haystack' ? 1.3 : k === 'hummock' || k === 'drift' ? 0.9 : 0;
       later(px, pz, () => card(k, ['tuft', 'flowers', 'reeds', 'wheat', 'drift'].includes(k) ? 3 : 2, K[k], px, pz, { scale: size * between(0.85, 1.1), sway, solid, ...(k === 'reeds' || k === 'wheat' ? { edge: 0.03 } : {}) }));
@@ -1473,6 +1735,7 @@ function buildWorld() {
     if (R === 'snow') snowPine(x, z, s);
     else if (R === 'wood') { const k = rnd(); if (k < 0.4) shroom(x, z, s); else if (k < 0.7) pine(x, z, s); else fruitTree('dark', x, z, { fruit: false, scale: s }); }
     else if (R === 'lake') { if (rnd() < 0.6) willow(x, z, s); else poplar(x, z, s); }
+    else if (R === 'giant') { if (rnd() < 0.6) pine(x, z, s); else { const sc = s * 1.5; later(x, z, () => card('spire', 2, K.spire, x, z, { scale: sc, solid: 0.8 })); } }
     else if (R === 'marsh') { const k = rnd(); if (k < 0.5) snag(x, z, s); else if (k < 0.75) poplar(x, z, s); else fruitTree('wild', x, z, { fruit: false, scale: s }); }
     else if (R === 'farm') { if (rnd() < 0.5) poplar(x, z, s); else fruitTree('wild', x, z, { fruit: false, scale: s }); }
     else if (z < -40) pine(x, z, s); else if (rnd() < 0.45) poplar(x, z, s); else fruitTree('wild', x, z, { fruit: false, scale: s });
@@ -1535,7 +1798,7 @@ H.onRestart(() => life.reset(H.target));
 const NEED = { plum: 3, apricot: 3, pear: 2 }, NEED_APPLE = 4;
 const NAME = { plum: '자두', apricot: '살구', pear: '배', apple: '돌사과', berry: '산딸기', carrot: '당근', grain: '모이', egg: '달걀' };
 const FARM_ITEMS = ['carrot', 'grain', 'egg'], ITEM_COLOR = { carrot: '#e3762a', grain: '#e3c068', egg: '#f6ead2' };
-const G = { hp: 5, maxHp: 5, bonusHp: 0, power: 1, boots: false, region: 'orchard', regionT: 0, bag: { plum: 0, apricot: 0, pear: 0, apple: 0, berry: 0, carrot: 0, grain: 0, egg: 0 }, farm: 'meet', picked: 0, taken: 0, invuln: 0, atk: -1, atkHit: false,
+const G = { hp: 5, maxHp: 5, bonusHp: 0, power: 1, boots: false, region: 'orchard', regionT: 0, bag: { plum: 0, apricot: 0, pear: 0, apple: 0, berry: 0, carrot: 0, grain: 0, egg: 0 }, farm: 'meet', giant: 'none', picked: 0, taken: 0, invuln: 0, atk: -1, atkHit: false,
   dead: false, deadT: 0, won: false, armed: false, flights: [], flinch: 0, t: 0, playT: 0, quest: 'meet', talk: null,
   mode: 'title', started: false, name: '채집꾼' };
 // settings: sound, the camera's height and distance, the lens, difficulty (kept between visits when storage allows)
@@ -1558,7 +1821,7 @@ const AU = createAudio(H);
 addEventListener('keydown', () => AU.boot()); addEventListener('pointerdown', () => AU.boot());
 const BEAST_VOICE = { boar: ['boar_alert', 'boar_hurt', 1], wolf: ['wolf_alert', 'wolf_hurt', 1], chief: ['wolf_alert', 'wolf_hurt', 0.72],
   fox: ['fox_alert', 'fox_hurt', 1], badger: ['badger_alert', 'badger_hurt', 1], bear: ['bear_roar', 'bear_hurt', 1],
-  snowwolf: ['wolf_alert', 'wolf_hurt', 0.86], tusker: ['boar_alert', 'boar_hurt', 0.8], silverfox: ['fox_alert', 'fox_hurt', 1.1] };
+  snowwolf: ['wolf_alert', 'wolf_hurt', 0.86], tusker: ['boar_alert', 'boar_hurt', 0.8], silverfox: ['fox_alert', 'fox_hurt', 1.1], bat: ['bat_screech', 'bat_hurt', 1] };
 function sfxAt(name, q, { vol = 1, rate = 1 } = {}) {
   const p = hero(), d = Math.hypot(q.x - p.x, q.z - p.z);
   AU.sfx(name, { vol: vol * Math.max(0.12, 1 - d / 28), rate, pan: Math.max(-0.7, Math.min(0.7, (q.x - p.x) / 14)) });
@@ -1616,7 +1879,8 @@ const ledger = document.createElement('div'); ledger.className = 'ledger';
 ledger.innerHTML = `<div class="title">들판 일지<span class="region" id="region"></span></div><div class="hearts" id="hearts"></div><div class="rule"></div>
   <div class="bag">${Object.keys(NAME).map((k) => `<span class="item" title="${NAME[k]}">${fruitIcon(k)}<b id="n-${k}">0</b></span>`).join('')}</div><div class="rule"></div>
   <div class="quest"><div class="qhead">${arrowSVG}<span>할 일</span><span class="qstaff" id="qstaff"></span></div><div class="qtitle" id="qtitle"></div><div class="qprog" id="qprog"></div>
-  <div class="side" id="side"><span class="stag">농장</span><span class="stitle" id="stitle"></span><span class="sprog" id="sprog"></span></div></div>`;
+  <div class="side" id="side"><span class="stag">농장</span><span class="stitle" id="stitle"></span><span class="sprog" id="sprog"></span></div>
+  <div class="side giant" id="side2"><span class="stag">거인</span><span class="stitle" id="stitle2"></span><span class="sprog" id="sprog2"></span></div></div>`;
 const sheet = document.createElement('div'); sheet.className = 'sheet';
 const talkEl = document.createElement('div'); talkEl.className = 'talk';
 const noteEl = document.createElement('div'); noteEl.className = 'note';
@@ -1629,8 +1893,9 @@ function ui(bump = null) {
   hearts.querySelectorAll('svg').forEach((s, i) => s.classList.toggle('lost', i >= G.hp));
   for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', (G.quest === 'fruit' && NEED[k] > G.bag[k]) || (G.quest === 'apple' && k === 'apple' && G.bag.apple < NEED_APPLE)); }
   const q = QUEST[G.quest]; $('qtitle').textContent = q.title; $('qprog').textContent = q.prog();
-  $('qstaff').textContent = [G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화'].filter(Boolean).join(' · ');
+  $('qstaff').textContent = [G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화'].filter(Boolean).join(' · ');
   $('region').textContent = REGION_NAME[G.region] || '';
+  { const gq = GQUEST[G.giant], el = $('side2'); el.style.display = giantLive() ? '' : 'none'; $('stitle2').textContent = gq.title; $('sprog2').textContent = gq.prog(); }
   { const fq = FQUEST[G.farm], el = $('side'); el.style.display = G.farm === 'done' || !G.seen?.farm ? 'none' : ''; $('stitle').textContent = fq.title; $('sprog').textContent = fq.prog(); }
   for (const k of FARM_ITEMS) $('n-' + k).parentElement.style.display = G.farm === 'meet' && !G.bag[k] ? 'none' : '';
   if (bump) { const el = $(bump)?.closest('.item, .quest, .hearts'); if (el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
@@ -1867,20 +2132,307 @@ function critterStep(t, dt, p, alive) {
   if (alive) for (const e of eggs.slice()) if (Math.hypot(e.x - p.x, e.z - p.z) < 1.0) pickEgg(e);
 }
 
+// ---- the giant's tale (a third line beside the keeper's and the farm's): the ground shakes now and then; the ranger at
+// the hollow's gate knows why. Drive off the bats, wake the giant, weather his stomps and boulders until he sits down;
+// then he can say what is wrong: a thorn in his heel. Pull it, bring him a meal, and he carries her anywhere.
+const NEED_GCARROT = 6, NEED_GPEAR = 3, R_STOMP = 7.2;
+const GS = { mode: 'sleep', t: 0, hp: 0, cool: 1, pull: 0, tug: 0, hurt: 0, throws: 0, ring: null, rocks: [], zees: [], zT: 0, snoreT: 0, tremorT: 55, shake: 0, amp: 0, clangT: 0, vx: 0, vz: 0, lp: null, waveT: 4 };
+const GIANT_MAX = () => Math.ceil(24 * DF().beastHp);
+const rangerSpot = () => ranger && { x: ranger.x, z: ranger.z };
+const giantSpot = () => ({ x: GIANT_HOME[0], z: GIANT_HOME[1] + 4 });
+const _gw = new THREE.Vector3();
+const thornSpot = () => { if (!rig) return null; rig.thorn.getWorldPosition(_gw); return { x: _gw.x - H.scene.position.x, z: _gw.z - H.scene.position.z }; };
+const haveFeast = () => G.bag.carrot >= NEED_GCARROT && G.bag.pear >= NEED_GPEAR;
+const GQUEST = {
+  none: { title: '', prog: () => '', to: () => null },
+  rumor: { title: '땅울림의 정체 찾기', prog: () => '거울 호수 북쪽, 골짜기 입구의 산지기에게', to: rangerSpot },
+  ranger: { title: '튼튼한 지팡이 얻어 오기', prog: () => (G.power >= 2 ? '참나무 지팡이를 얻었다! 산지기에게 돌아가자' : '할머니 일을 거들면 참나무 지팡이를 주신대요'), to: () => (G.power >= 2 ? rangerSpot() : null) },
+  bats: { title: '동굴 박쥐 쫓아내기', prog: () => `거인의 골짜기 · 박쥐 ${beaten('bat')}/${of('bat').length}`, to: huntTo('bat') },
+  wake: { title: '동굴의 거인 살펴보기', prog: () => '골짜기 안쪽의 커다란 동굴로', to: () => ({ x: GIANT_HOME[0], z: GIANT_HOME[1] + 7 }) },
+  fight: { title: '성난 거인 진정시키기', prog: () => `거인 기운 ${Math.max(0, GS.hp)}/${GIANT_MAX()} · 발 구를 땐 멀리, 비틀거릴 때 다리를!`, to: giantSpot },
+  thorn: { title: '주저앉은 거인에게 말 걸기', prog: () => '어딘가 아파 보인다', to: giantSpot },
+  pull: { title: '거인의 발에 박힌 가시 뽑기', prog: () => `오른발 곁에서 스페이스를 여러 번 · ${Math.round(GS.pull * 100)}%`, to: thornSpot },
+  freed: { title: '거인에게 말 걸기', prog: () => '가시가 빠졌다!', to: giantSpot },
+  feast: { title: '배고픈 거인에게 먹을 것 가져가기', prog: () => `당근 ${Math.min(G.bag.carrot, NEED_GCARROT)}/${NEED_GCARROT} · 배 ${Math.min(G.bag.pear, NEED_GPEAR)}/${NEED_GPEAR}`,
+    to: () => (haveFeast() ? giantSpot() : G.bag.carrot < NEED_GCARROT ? nearAt(sprouts.filter((s) => !s.pulled)) : fruitTo('pear')) },
+  done: { title: '', prog: () => '', to: () => null },
+};
+const giantLive = () => G.giant !== 'none' && G.giant !== 'done';
+function setGiant(id, announce = true) {
+  G.giant = id; ui('stitle2'); save.soon();
+  if (announce && GQUEST[id].title) { note(`<small>거인 이야기</small>${GQUEST[id].title}`); AU.jingle('quest'); }
+  checkGiant();
+}
+function checkGiant() {
+  if (G.giant === 'bats' && beaten('bat') >= of('bat').length) { G.giant = 'wake'; ui('stitle2'); AU.jingle('quest'); note('<small>박쥐들이 동굴 속으로 달아났다</small>이제 거인을 살펴보러 가자'); save.soon(); }
+  else if (G.giant === 'feast' && haveFeast() && !G.toldFeast) { G.toldFeast = true; AU.jingle('quest'); note('<small>먹을 것을 다 모았다</small>거인에게 가져가자'); }
+}
+const ro = (w) => { const b = (w.charCodeAt(w.length - 1) - 0xac00) % 28; return b === 0 || b === 8 ? '로' : '으로'; };
+const GNAME = () => (['freed', 'feast', 'done'].includes(G.giant) ? '동굴 거인 바우' : '동굴 거인');
+// the ranger's lines
+const SAY_RANGER = {
+  none: () => SAY_RANGER.rumor(),
+  rumor: () => ({ lines: [`어머, 여기까지 왔구나! 난 이 골짜기를 지키는 산지기란다. 반가워, ${NM()}.`, '요즘 땅이 쿵쿵 울리는 거 느꼈니? 저 골짜기 안쪽 동굴엔 <b>백 년째 잠든 거인</b>이 있단다.',
+    '그런데 요새 잠결에 끙끙 앓으며 발을 굴러 대서, 온 산이 흔들리고 바위가 굴러 내려와.',
+    ...(G.power >= 2 ? ['동굴 앞엔 놀라 깬 <b>박쥐</b>들이 들끓어. 그 녀석들부터 쫓아 주겠니? 그래야 거인 곁에 다가갈 수 있어.']
+      : ['동굴 앞엔 놀라 깬 <b>박쥐</b>들이 들끓는단다. 그 가는 지팡이로는 어림없겠구나.', '과수원 할머니 일을 거들고 <b>튼튼한 지팡이</b>를 얻어 오렴. 그때 다시 이야기하자.'])],
+    then: () => setGiant(G.power >= 2 ? 'bats' : 'ranger') }),
+  ranger: () => (G.power >= 2
+    ? { lines: ['오, 참나무 지팡이로구나! 이제 해 볼 만하겠어.', '동굴 앞에 들끓는 <b>박쥐</b>들부터 쫓아 주겠니? 그래야 거인 곁에 다가갈 수 있어.'], then: () => setGiant('bats') }
+    : { lines: ['튼튼한 지팡이를 얻으면 다시 오렴. 과수원 할머니께서 도와주실 거야.'] }),
+  bats: () => ({ lines: [`박쥐가 아직 ${of('bat').length - beaten('bat')}마리 남았어. 날쌔게 내려와 할퀴니 조심하렴.`] }),
+  wake: () => ({ lines: ['박쥐들이 사라졌구나! 이제 동굴로 가서 거인을 살펴보렴. 왜 앓는지 알아내야 해.',
+    '혹시 거인이 성을 내면 잘 들으렴. <b>발을 들어 올리면 멀리 피했다가</b>, 쿵 구르고 <b>비틀거릴 때 다리를 치는 거야.</b>', '멀리 있으면 바위를 던질 거야. 땅에 <b>그림자</b>가 지면 얼른 비키렴.'] }),
+  fight: () => ({ lines: ['거인이 깨어났어! 발을 들면 멀리, 비틀거리면 그때야!'] }),
+  thorn: () => ({ lines: ['거인이 털썩 주저앉았다고? 무언가 할 말이 있는 것 같구나. 곁에 가서 말을 걸어 보렴.'] }),
+  pull: () => ({ lines: ['가시라니! 그래서 그렇게 아파했구나. 얼른 뽑아 주렴.'] }),
+  freed: () => ({ lines: ['가시를 뽑았다고? 장하구나! 거인이 너를 기다리는 것 같아.'] }),
+  feast: () => ({ lines: ['백 년을 굶었다니 얼마나 배가 고플까. 당근은 호수 남쪽 당근밭에, 배는 과수원 북서쪽 배나무에 있단다.'] }),
+};
+const RANGER_IDLE = () => ({ lines: ['이제 밤마다 골짜기에서 콧노래가 들린단다. 다 네 덕이야.', '거인 바우에게 부탁하면 어깨에 태워 먼 곳까지 데려다줄 거야.'] });
+// the giant's lines (once he has sat down)
+const TRAVEL = () => [['과수원 할머니 오두막', HERO_AT], ['개울가 어부 할아버지 집', [FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8]], ['동쪽 당근밭', [FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8]], ['골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]]];
+const SAY_BIG = {
+  thorn: () => ({ lines: ['으으으… 잠깐, 잠깐만… 그만 때리거라, 꼬마야.', '미안하다. 너를 다치게 하려던 게 아니었단다.',
+    '백 년 잠에서 깨어 보니 <b>발뒤꿈치에 커다란 가시</b>가 박혀 있었어. 얼마나 아픈지 저절로 발을 구르게 되더구나.',
+    '내 손가락은 너무 굵어서 뽑을 수가 없어… 네가 뽑아 주겠니? <small>오른발 곁에서 스페이스를 여러 번 눌러요</small>'],
+    then: () => setGiant('pull') }),
+  freed: () => ({ lines: ['아아… 시원하다! 이제야 살 것 같구나!', `내 이름은 <b>바우</b>란다. 고맙다, 작은 친구 ${NM()}.`,
+    '백 년 전엔 이 골짜기에 거인이 여럿 살았지. 다들 먼 산 너머로 떠나고, 나만 남아 깊은 잠이 들었단다.',
+    `그런데… 백 년을 굶었더니 배가 너무 고프구나. <b>당근 ${NEED_GCARROT}개</b>와 <b>배 ${NEED_GPEAR}개</b>만 가져다주겠니?`],
+    then: () => { G.toldFeast = false; setGiant('feast'); } }),
+  feast: () => (haveFeast()
+    ? { lines: ['오오! 이 냄새! 고맙다, 고마워!', '(우적우적… 아삭… 꿀꺽!)', '답례로 동굴 깊은 곳에서 캔 <b>거인의 돌</b>로 네 지팡이 머리를 깎아 주마. <small>공격력 3 · 최대 마음 +1</small>',
+      '그리고 먼 곳에 가고 싶으면 언제든 말하렴. 내 <b>어깨에 태워</b> 성큼성큼 데려다주마!'],
+      then: () => { G.bag.carrot -= NEED_GCARROT; G.bag.pear -= NEED_GPEAR; G.power = Math.max(G.power, 3); G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); ui('qstaff'); setGiant('done', false); AU.jingle('win'); AU.sfx('giant_laugh', { vol: 0.9 }); note('<small>거인 바우의 선물</small>거인의 돌 지팡이 (공격력 3) · 최대 마음 +1', 4.6); } }
+    : { lines: [`배가 고프구나… ${GQUEST.feast.prog()}`, '당근은 동쪽 당근밭에서 뽑고, 배는 과수원 북서쪽 배나무에서 따 오렴.'] }),
+  done: () => ({ lines: [`오, 작은 친구 ${NM()}로구나! 어디로 데려다줄까?`], choices: [...TRAVEL().map(([n]) => n), '괜찮아요'], sel: 0, pick: (i) => travel(i) }),
+};
+function travel(i) {
+  const dest = TRAVEL()[i];
+  if (!dest) { note('<small>거인 바우</small>언제든 말하렴!', 2.2); return; }
+  G.busy = true; AU.sfx('giant_laugh', { vol: 0.8 });
+  showSheet(`<h2>성큼, 성큼…</h2>거인 바우의 어깨에 올라 ${dest[0]}${ro(dest[0])} 가요`);
+  let n = 0; const stomp = () => { if (n++ < 3) { AU.sfx('giant_stomp', { vol: 0.45, rate: 1.1 }); sound(0.5, true); setTimeout(stomp, 430); } }; setTimeout(stomp, 250);
+  setTimeout(() => { window.__papercraft.place(dest[1][0], dest[1][1]); if (lazy) stream(true); hideSheet(); G.busy = false; note(`<small>바우가 손을 흔들며 돌아간다</small>${dest[0]}에 도착!`, 3); save.soon(); }, 1750);
+}
+// shake the page: the whole book jolts (the camera stays put, the scene moves)
+const shake = (secs, amp) => { GS.shake = Math.max(GS.shake, secs); GS.amp = Math.max(GS.shake > 0 ? GS.amp : 0, amp); };
+function tremor() {
+  AU.sfx('rumble', { vol: 0.95 }); shake(1.7, 0.32); sound(0.7, true);
+  if (G.giant === 'none') setTimeout(() => { setGiant('rumor', false); AU.jingle('quest'); note('<small>쿵… 쿠웅…</small>어디선가 땅이 울린다! 거울 호수 북쪽 골짜기 쪽인가?', 4.6); }, 900);
+  else if (G.giant === 'rumor' || G.giant === 'ranger') setTimeout(() => note('<small>쿠웅…</small>또 땅이 울린다', 2.4), 700);
+}
+// a decal on the ground: the stomp's warning ring and its wave, a boulder's shadow
+const decal = (geo, col, a) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: a, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); m.rotation.x = -Math.PI / 2; m.position.y = 0.05; m.renderOrder = 3; m.visible = false; H.scene.add(m); return m; };
+const warnRing = decal(new THREE.RingGeometry(0.95, 1, 72), '#8a3020', 0.4), waveRing = decal(new THREE.RingGeometry(0.8, 1, 72), '#5a3a22', 0.55);
+const SHADOW_GEO = new THREE.CircleGeometry(1, 36);
+const zeeMesh = (() => { let base = null; return () => { if (!base) { const [pts, paint] = K.zee(); base = makeCard(pts, { paint, paper: H.paper, thickness: 0.04, edgeWidth: 0.03, pxPerUnit: 60, folds: [], back: 'mirror', seed: 77 }); } return base.clone(); }; })();
+const ease = (k) => k * k * (3 - 2 * k);
+// the giant's pose, by his stage: asleep in the mouth; standing (angry); sitting with his legs out (thorn in, or out)
+function applyGiantStage() {
+  if (!rig) return;
+  const asleep = ['none', 'rumor', 'ranger', 'bats', 'wake'].includes(G.giant), sit = !asleep && G.giant !== 'fight';
+  rig.root.visible = !asleep; rig.root.scale.setScalar(1);
+  if (sleepH) H.fold(sleepH, asleep, 0);
+  GS.mode = asleep ? 'sleep' : sit ? 'sit' : 'idle'; GS.t = 0; GS.cool = 1.4; GS.hp = GIANT_MAX(); GS.pull = 0;
+  rig.angry.visible = G.giant === 'fight'; rig.kind.visible = !rig.angry.visible;
+  rig.thorn.visible = ['fight', 'thorn', 'pull'].includes(G.giant); rig.thorn.position.copy(rig.thorn0);
+  clearGiantFx(); poseGiant(sit ? 1 : 0, 0);
+}
+function clearGiantFx() {
+  for (const r of GS.rocks) { H.scene.remove(r.m); H.scene.remove(r.sh); } GS.rocks.length = 0;
+  GS.ring = null; warnRing.visible = waveRing.visible = false; rig.rock.visible = false; for (const s of rig.stars) s.visible = false;
+}
+// sit: 0 standing, 1 sitting with legs out (the body drops so his hips rest on the floor)
+function poseGiant(sit, t) {
+  const b = rig.body, br = Math.sin(t * 1.4) * 0.06;
+  b.position.y = -3.0 * sit + br; b.rotation.z = 0;
+  rig.legL.rotation.z = -1.3 * sit; rig.legR.rotation.z = 1.3 * sit;
+  rig.armL.rotation.z = -0.35 * sit + Math.sin(t * 1.1) * 0.04; rig.armR.rotation.z = 0.35 * sit - Math.sin(t * 1.1 + 1) * 0.04 + (rig.thorn.visible ? sit * (1.75 + Math.sin(t * 2.6) * 0.14) : 0); // the thorn still in: he waves that hand, ouch, ouch
+  rig.head.rotation.z = Math.sin(t * 0.7) * 0.05 * (1 + sit);
+}
+function wakeGiant() {
+  GS.mode = 'intro'; GS.t = 0; G.giant = 'fight'; GS.hp = GIANT_MAX(); ui('stitle2'); save.soon();
+  AU.sfx('rumble', { vol: 1 }); shake(1.6, 0.4); AU.jingle('wake');
+  H.fold(sleepH, false, 0.35); sound(0.9, false);
+  note('<small>동굴 속에서 땅이 울린다…</small>거인이 깨어났다!', 4.4);
+  rig.angry.visible = true; rig.kind.visible = false; rig.thorn.visible = true;
+}
+function giantFalls() {
+  GS.mode = 'kneel'; GS.t = 0; clearGiantFx();
+  AU.sfx('giant_groan', { vol: 1 }); shake(0.9, 0.5); sound(0.9, true);
+  const q = rig.root.position; burst(q.x, 1.0, q.z + 1, [C.stone, '#7c7262', C.cream], 40, 2);
+  G.giant = 'thorn'; ui('stitle2'); AU.jingle('quest'); save.now();
+  note('<small>거인이 털썩 주저앉았다</small>어딘가 아파 보인다… 말을 걸어 보자', 4.4);
+}
+// her staff against his shins: only while he reels does it tell
+function strikeGiant(p) {
+  if (G.giant !== 'fight' || !rig?.root.visible || GS.mode === 'intro') return 0;
+  if (Math.hypot(p.x - GIANT_HOME[0], p.z - GIANT_HOME[1]) > 5.4) return 0;
+  const q = rig.root.position;
+  if (GS.mode === 'dizzy') {
+    GS.hp -= G.power; GS.hurt = 0.3; ui('sprog2');
+    burst(p.x + (q.x - p.x) * 0.4, 2.2, p.z + (q.z - p.z) * 0.4, [GC.trousers, GC.skin, C.cream], 12);
+    AU.sfx('hit', { vol: 0.95, rate: 0.8 }); sound(0.3, false); if (Math.random() < 0.5) sfxAt('giant_groan', q, { vol: 0.6, rate: 1.25 });
+    if (GS.hp <= 0) giantFalls();
+  } else {
+    AU.sfx('hit', { vol: 0.7, rate: 0.55 }); burst(p.x + (q.x - p.x) * 0.4, 1.6, p.z + (q.z - p.z) * 0.4, [C.stone, C.cream], 6, 0.7);
+    if (G.t > GS.clangT) { GS.clangT = G.t + 5; note('<small>쿵!</small>단단한 다리에 지팡이가 튕겨 나왔다. 비틀거릴 때를 노리자', 2.6); }
+  }
+  return 1;
+}
+// Space by his right foot pulls at the thorn; the pull slips back if she stops
+function giantAct() {
+  if (G.giant !== 'pull') return false;
+  const s = thornSpot(), p = hero(); if (!s || Math.hypot(s.x - p.x, s.z - p.z) > 4.8) return false;
+  GS.pull = Math.min(1, GS.pull + 0.12); GS.tug = 0.22; ui('sprog2');
+  AU.sfx('swing', { vol: 0.5, rate: 0.75 + GS.pull * 0.4 }); sound(0.1, true);
+  if (Math.random() < 0.3) sfxAt('giant_groan', rig.root.position, { vol: 0.45, rate: 1.3 });
+  if (GS.pull >= 1) pullOut();
+  return true;
+}
+function pullOut() {
+  const s = thornSpot(); rig.thorn.visible = false;
+  const fly = rig.mk(giantThorn(), 720); rig.thorn.getWorldPosition(fly.position); fly.position.sub(H.scene.position); H.scene.add(fly);
+  GS.rocks.push({ m: fly, sh: new THREE.Object3D(), t: 0, dur: 1.1, from: fly.position.clone(), to: new THREE.Vector3(s.x + 5, 0.2, s.z + 3), arc: 5, thorn: true });
+  AU.sfx('thorn_pop', { vol: 1 }); burst(s.x, 1.2, s.z, ['#e9c34a', C.cream, '#d98a78'], 26, 1.4); shake(0.3, 0.2);
+  setTimeout(() => AU.sfx('giant_laugh', { vol: 1 }), 500);
+  G.giant = 'freed'; rig.angry.visible = false; rig.kind.visible = true; GS.waveT = 0; ui('stitle2'); save.now();
+  note('<small>쑥!</small>가시가 빠졌다!', 2.4);
+  setTimeout(() => { if (G.giant === 'freed' && !G.talk && !G.dead) startTalk(giantNpc); }, 1700);
+}
+function startStomp() { GS.mode = 'stomp'; GS.t = 0; }
+function startThrow() { GS.mode = 'throw'; GS.t = 0; rig.rock.visible = true; }
+function giantStep(t, dt, p, alive) {
+  if (!rig) return;
+  const gx = GIANT_HOME[0], gz = GIANT_HOME[1], d = Math.hypot(p.x - gx, p.z - gz), cam = H.camera.position;
+  // the page shakes
+  if (GS.shake > 0) { GS.shake = Math.max(0, GS.shake - dt); const k = GS.amp * Math.min(1, GS.shake * 2); H.scene.position.set((Math.random() - 0.5) * k, (Math.random() - 0.5) * k * 0.4, (Math.random() - 0.5) * k); }
+    else if (H.scene.position.lengthSq()) H.scene.position.set(0, 0, 0);
+  // her speed, for leading a throw
+  if (GS.lp) { const k = 1 - Math.exp(-dt * 6); GS.vx += ((p.x - GS.lp[0]) / Math.max(dt, 1e-3) - GS.vx) * k; GS.vz += ((p.z - GS.lp[1]) / Math.max(dt, 1e-3) - GS.vz) * k; }
+  GS.lp = [p.x, p.z];
+  // the tremors of a sleeper with a thorn in his heel
+  if (G.mode === 'play' && G.started && alive && GS.mode === 'sleep' && G.quest !== 'meet' && ['none', 'rumor', 'ranger'].includes(G.giant)) { GS.tremorT -= dt; if (GS.tremorT <= 0 && d > 40) { GS.tremorT = 80 + Math.random() * 40; tremor(); } }
+  rig.root.rotation.y = Math.atan2(cam.x - rig.root.position.x, cam.z - rig.root.position.z);
+  // near the standing giant the camera steps back and up, so all of him fits on the page
+  { const want = rig.root.visible && d < 30 && G.mode === 'play' ? 1 : 0; GS.camK = (GS.camK || 0) + (want - (GS.camK || 0)) * (1 - Math.exp(-dt * 1.6));
+    const P0 = { low: 27, mid: 34, high: 44 }[S.height] ?? 34, D0 = { near: 34, mid: 40, far: 47 }[S.dist] ?? 40;
+    if (GS.camK > 0.002 || GS.camSet) { H.view.dist = D0 + 18 * GS.camK; H.view.tpitch = P0 + 10 * GS.camK; GS.camSet = GS.camK > 0.002; } }
+  GS.t += dt;
+  // asleep: snores and paper Zs out of the cave mouth; she comes close once the bats are gone, and he wakes
+  if (GS.mode === 'sleep') {
+    if (d < 46) { GS.zT -= dt; if (GS.zT <= 0) { GS.zT = 1.5; const m = zeeMesh(); m.position.set(gx + 0.6, 3.8, gz - 4.2); H.scene.add(m); GS.zees.push({ m, t: 0, x: gx + 0.6 }); } }
+    if (d < 34) { GS.snoreT -= dt; if (GS.snoreT <= 0) { GS.snoreT = 4.4; sfxAt('giant_snore', { x: gx, z: gz - 4 }, { vol: 0.85 }); } }
+    if (G.giant === 'wake' && alive && d < 12.5) wakeGiant();
+  }
+  for (let i = GS.zees.length - 1; i >= 0; i--) {
+    const z = GS.zees[i]; z.t += dt; const u = z.t / 2.8;
+    z.m.position.set(z.x + Math.sin(z.t * 2) * 0.4 + z.t * 0.5, 3.8 + z.t * 1.2, gz - 4.2); z.m.scale.setScalar(0.6 + u * 0.9 * (u > 0.8 ? (1 - u) * 5 : 1));
+    z.m.rotation.set(0, Math.atan2(cam.x - z.m.position.x, cam.z - z.m.position.z), Math.sin(z.t * 3) * 0.2);
+    if (u >= 1 || GS.mode !== 'sleep') { H.scene.remove(z.m); GS.zees.splice(i, 1); }
+  }
+  if (GS.mode === 'sleep') return;
+  // waking: he rises out of the cave like a page turning up, then roars
+  if (GS.mode === 'intro') {
+    const k = Math.max(0, GS.t - 0.6) / 0.9, s = k <= 0 ? 0.001 : k < 0.6 ? (k / 0.6) * 1.08 : k < 1 ? 1.08 - 0.08 * Math.sin((k - 0.6) / 0.4 * Math.PI / 2) : 1;
+    rig.root.visible = GS.t > 0.6; rig.root.scale.setScalar(Math.max(0.001, s)); poseGiant(0, t);
+    if (GS.t > 1.5 && !GS.roared) { GS.roared = true; sfxAt('giant_roar', rig.root.position, { vol: 1 }); shake(1.0, 0.45); burst(gx, 0.6, gz + 1.5, [C.stone, '#7c7262', C.cream], 30, 1.8); rig.armL.rotation.z = -1.2; rig.armR.rotation.z = 1.2; }
+    if (GS.t > 1.5 && GS.t < 2.5) { rig.armL.rotation.z = -1.2 - Math.sin(GS.t * 20) * 0.1; rig.armR.rotation.z = 1.2 + Math.sin(GS.t * 20) * 0.1; }
+    if (GS.t > 2.7) { GS.mode = 'idle'; GS.t = 0; GS.cool = 1.2; GS.roared = false; }
+    return;
+  }
+  // sitting: breathing, nodding; once he is a friend, now and then a wave
+  if (GS.mode === 'kneel') { const k = Math.min(1, GS.t / 0.9); poseGiant(ease(k), t); if (k >= 1) GS.mode = 'sit'; }
+  if (GS.mode === 'sit') {
+    poseGiant(1, t);
+    if (G.giant === 'pull') { if (!G.talk) GS.pull = Math.max(0, GS.pull - dt * 0.1); GS.tug = Math.max(0, GS.tug - dt); rig.thorn.position.copy(rig.thorn0); rig.thorn.position.x += GS.pull * 0.5; rig.thorn.position.y += GS.pull * 0.9; rig.thorn.rotation.z = -0.55 + Math.sin(GS.tug * 60) * 0.12 * (GS.tug > 0 ? 1 : 0); rig.head.rotation.z += GS.tug > 0 ? 0.08 : 0; }
+    if (['freed', 'feast', 'done'].includes(G.giant)) { GS.waveT -= dt; if (GS.waveT < 0) { const k = -GS.waveT; rig.armR.rotation.z = 0.35 + Math.sin(Math.min(1, k / 0.4) * Math.PI / 2) * 2.2 + Math.sin(k * 9) * 0.25 * (k < 2.2 ? 1 : 0); if (k > 2.6) GS.waveT = 6 + Math.random() * 5; } }
+  }
+  if (G.giant !== 'fight') { stepRocks(dt, p, alive); return; }
+  // the fight
+  const footX = gx + 1.5, footZ = gz + 0.8;
+  if (GS.hurt > 0) GS.hurt -= dt;
+  if (GS.mode === 'idle') {
+    poseGiant(0, t); rig.body.rotation.z = GS.hurt > 0 ? 0.06 : 0;
+    GS.cool -= dt;
+    if (GS.cool <= 0 && alive && G.armed && d < 34) { if (d < R_STOMP) startStomp(); else startThrow(); }
+  } else if (GS.mode === 'stomp') {
+    const TEL = 1.3 / DF().speed, k = Math.min(1, GS.t / TEL), e = ease(k);
+    poseGiant(0, t); rig.legR.rotation.z = 0.95 * e; rig.body.rotation.z = -0.08 * e; rig.armL.rotation.z = -0.6 * e; rig.armR.rotation.z = 0.6 * e; rig.body.position.y = 0.25 * e;
+    warnRing.visible = true; warnRing.position.set(footX, 0.05, footZ); warnRing.scale.setScalar(R_STOMP); warnRing.material.opacity = 0.2 + 0.25 * (0.5 + 0.5 * Math.sin(GS.t * 14));
+    if (k >= 1) {
+      warnRing.visible = false; GS.ring = { x: footX, z: footZ, r: 1.2, hit: false };
+      sfxAt('giant_stomp', { x: footX, z: footZ }, { vol: 1 }); shake(0.6, 0.6); sound(0.9, false);
+      burst(footX, 0.4, footZ, [C.stone, '#7c7262', C.cream], 26, 1.6);
+      GS.mode = 'dizzy'; GS.t = 0;
+    }
+  } else if (GS.mode === 'dizzy') {
+    const DUR = 2.5 * DF().cool, k = GS.t / DUR;
+    poseGiant(0, t); rig.body.position.y = -0.3 * Math.max(0, 1 - GS.t * 3) + Math.sin(GS.t * 6) * 0.05; rig.legR.rotation.z = 0;
+    rig.body.rotation.z = Math.sin(GS.t * 3.2) * 0.07 + (GS.hurt > 0 ? 0.08 : 0); rig.head.rotation.z = Math.sin(GS.t * 4) * 0.18;
+    rig.armL.rotation.z = -0.25 + Math.sin(GS.t * 3) * 0.15; rig.armR.rotation.z = 0.25 - Math.sin(GS.t * 3) * 0.15;
+    rig.stars.forEach((s, i) => { const a = GS.t * 4 + i * 2.09; s.visible = true; s.position.set(Math.cos(a) * 1.7, 3.9 + Math.sin(a * 2) * 0.1, Math.sin(a) * 1.1); });
+    if (k >= 1) { for (const s of rig.stars) s.visible = false; GS.mode = 'idle'; GS.cool = 0.9 * DF().cool; }
+  } else if (GS.mode === 'throw') {
+    const WIND = 1.0 / DF().speed;
+    poseGiant(0, t);
+    if (GS.t < WIND) { const e = ease(GS.t / WIND); rig.armR.rotation.z = -0.4 + 3.0 * e; rig.body.rotation.z = 0.06 * e; }
+    else if (!GS.thrown) {
+      GS.thrown = true; rig.rock.visible = false;
+      const from = new THREE.Vector3(); rig.rock.getWorldPosition(from); from.sub(H.scene.position);
+      let tx = p.x + GS.vx * 0.7, tz = p.z + GS.vz * 0.7; const td = Math.hypot(tx - gx, tz - gz); if (td > 30) { tx = gx + (tx - gx) * 30 / td; tz = gz + (tz - gz) * 30 / td; }
+      const m = rig.mk(ROCK(), 730 + (GS.throws % 4)); m.scale.setScalar(0.45); m.position.copy(from); H.scene.add(m);
+      const sh = new THREE.Mesh(SHADOW_GEO, new THREE.MeshBasicMaterial({ color: '#3b2717', transparent: true, opacity: 0.0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
+      sh.rotation.x = -Math.PI / 2; sh.position.set(tx, 0.05, tz); sh.renderOrder = 3; H.scene.add(sh);
+      GS.rocks.push({ m, sh, t: 0, dur: 1.3 / DF().speed, from, to: new THREE.Vector3(tx, 0.6, tz), arc: 9 });
+      GS.throws++; sfxAt('lunge', rig.root.position, { vol: 0.8, rate: 0.6 });
+    } else { const k = Math.min(1, (GS.t - WIND) / 0.25); rig.armR.rotation.z = 2.6 - 3.2 * ease(k); if (GS.t > WIND + 0.5) { GS.mode = 'idle'; GS.thrown = false; GS.cool = 1.2 * DF().cool; } }
+  }
+  // the stomp's wave runs out over the floor: it catches her if she is on its rim
+  if (GS.ring) {
+    const r = GS.ring; r.r += dt * 14; waveRing.visible = true; waveRing.position.set(r.x, 0.05, r.z); waveRing.scale.setScalar(r.r); waveRing.material.opacity = 0.55 * Math.max(0, 1 - r.r / (R_STOMP + 1));
+    const dr = Math.hypot(p.x - r.x, p.z - r.z);
+    if (!r.hit && alive && Math.abs(dr - r.r) < 1.1) { r.hit = true; hurtHero({ B: { dmg: 2 } }); }
+    if (r.r > R_STOMP + 0.6) { GS.ring = null; waveRing.visible = false; }
+  }
+  stepRocks(dt, p, alive);
+}
+// boulders (and the pulled thorn) on their arcs; a boulder's shadow darkens and grows where it will land
+function stepRocks(dt, p, alive) {
+  for (let i = GS.rocks.length - 1; i >= 0; i--) {
+    const r = GS.rocks[i]; r.t += dt; const u = Math.min(1, r.t / r.dur);
+    r.m.position.lerpVectors(r.from, r.to, u); r.m.position.y += Math.sin(u * Math.PI) * r.arc; r.m.rotation.set(0, r.t * 2, r.t * (r.thorn ? 9 : 4));
+    if (!r.thorn) { r.sh.material.opacity = 0.15 + 0.4 * u; r.sh.scale.setScalar(0.6 + 1.6 * u); }
+    if (u < 1) continue;
+    H.scene.remove(r.m); H.scene.remove(r.sh); GS.rocks.splice(i, 1);
+    if (r.thorn) continue;
+    burst(r.to.x, 0.6, r.to.z, [C.stone, shade(C.stone, -0.2), C.cream], 18, 1.3); sfxAt('rock_crash', r.to, { vol: 1 }); shake(0.3, 0.25);
+    if (alive && Math.hypot(p.x - r.to.x, p.z - r.to.z) < 2.1) hurtHero({ B: { dmg: 1 } });
+  }
+}
+// she falls: the giant settles, his boulders vanish, he gets his strength back
+function resetGiantFight() { if (G.giant !== 'fight') return; clearGiantFx(); GS.mode = 'idle'; GS.cool = 2; GS.hp = GIANT_MAX(); GS.thrown = false; poseGiant(0, 0); }
+
 let talkWho = null;
 function startTalk(who = nearestNpc()) {
   if (!who) return;
-  const s = who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
-  talkWho = who;
-  G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); sound(0.12, true); AU.blips(5, who === fisher ? 58 : who === farmer ? 66 : 74);
+  const s = who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
+  talkWho = who; if (who === giantNpc) who.who = GNAME();
+  G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); sound(0.12, true); AU.blips(5, VOICE(who));
 }
-function showTalk() { talkEl.innerHTML = `<div class="who">${talkWho?.who || '과수원 할머니'}</div><div class="say">${G.talk.lines[G.talk.i]}</div><div class="more">${G.talk.i < G.talk.lines.length - 1 ? '스페이스 ▸' : '스페이스 ✕'}</div>`; talkEl.classList.add('on'); }
+const VOICE = (who) => (who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
+const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
+function showTalk() {
+  const ch = choosing() ? `<div class="choices">${G.talk.choices.map((c, i) => `<div class="ch${i === G.talk.sel ? ' on' : ''}">${c}</div>`).join('')}</div>` : '';
+  talkEl.innerHTML = `<div class="who">${talkWho?.who || '과수원 할머니'}</div><div class="say">${G.talk.lines[G.talk.i]}</div>${ch}<div class="more">${choosing() ? '↑↓ 고르기 · 스페이스' : G.talk.i < G.talk.lines.length - 1 ? '스페이스 ▸' : '스페이스 ✕'}</div>`; talkEl.classList.add('on'); }
 function nextTalk() {
   G.talk.i++;
-  if (G.talk.i < G.talk.lines.length) { showTalk(); AU.blips(4, talkWho === fisher ? 58 : talkWho === farmer ? 66 : 74); return; }
-  const then = G.talk.then; G.talk = null; talkEl.classList.remove('on'); then?.();
+  if (G.talk.i < G.talk.lines.length) { showTalk(); AU.blips(4, VOICE(talkWho)); return; }
+  const then = G.talk.then, pick = G.talk.pick, sel = G.talk.sel; G.talk = null; talkEl.classList.remove('on'); then?.(); pick?.(sel);
 }
-const nearestNpc = () => npcs.find((o) => Math.hypot(hero().x - o.x, hero().z - o.z) < 4.6) || null;
+const nearestNpc = () => npcs.find((o) => (!o.can || o.can()) && Math.hypot(hero().x - o.x, hero().z - o.z) < (o.r || 4.6)) || null;
 const nearNpc = () => !!nearestNpc();
 // the fisher's reed boots: she walks a fifth quicker
 const applyBoots = () => { H.speedMul = G.boots ? 1.2 : 1; };
@@ -1903,7 +2455,7 @@ ui();
 // size and per discovery; her arrow, the keepers, the beasts and the errand's mark are drawn ten times a second. M (or a
 // click) turns it: small, large, hidden. A region stays hatched until she has set foot in it.
 const MAP = { x0: WALK.x0 - 3, x1: WALK.x1 + 3, z0: WALK.z0 - 3, z1: WALK.z1 + 3 }, MAP_K = 8;   // the printed sheet: 8 px a unit
-G.seen = { orchard: true, brook: false, ridge: false, farm: false, lake: false, wood: false, snow: false, marsh: false };
+G.seen = { orchard: true, brook: false, ridge: false, farm: false, lake: false, wood: false, snow: false, marsh: false, giant: false };
 const mapEl = document.createElement('div'); mapEl.className = 'minimap';
 mapEl.innerHTML = '<canvas></canvas><div class="mapkey">M 지도</div>';
 if (!Q.has('capture') || Q.has('ledger')) document.body.append(mapEl);
@@ -1930,6 +2482,10 @@ function drawMapBase() {
   g.fillStyle = '#e3762a'; for (let z = CARROTS.z0; z <= CARROTS.z1; z += 3) g.fillRect(MX(CARROTS.x0), MZ(z) - 0.25 * k, (CARROTS.x1 - CARROTS.x0) * k, 0.5 * k);
   g.fillStyle = '#e0c06a'; g.fillRect(MX(WHEAT.x0), MZ(WHEAT.z0), (WHEAT.x1 - WHEAT.x0) * k, (WHEAT.z1 - WHEAT.z0) * k);
   g.strokeStyle = '#8a5f36'; g.lineWidth = 0.4 * k; g.strokeRect(MX(HENYARD.x - HENYARD.w / 2), MZ(HENYARD.z - HENYARD.d / 2), HENYARD.w * k, HENYARD.d * k);
+  // the giant's hollow: a grey floor, the cliff across its back with the dark cave mouth, the crags down its sides
+  ell(HOLLOW.x, HOLLOW.z, HOLLOW.rx, HOLLOW.rz, '#b5ad9c');
+  g.fillStyle = '#8a8478'; g.fillRect(MX(55), MZ(-153.4), 38 * k, 2.6 * k); for (const [x, z, s] of GIANT_CRAGS) ell(x, z, 4.4 * s, 1.5, '#8a8478');
+  { const px = MX(HOLLOW.x), pz = MZ(-151), r = 3.2 * k; g.fillStyle = '#2a1d14'; g.beginPath(); g.ellipse(px, pz, r * 1.3, r * 0.8, 0, Math.PI, 0); g.fill(); }
   // the brook and its bridge, the tracks
   g.lineCap = 'round'; g.lineJoin = 'round';
   path(STREAM.pts); g.strokeStyle = '#e8e0c8'; g.lineWidth = 5.6 * k; g.stroke(); g.strokeStyle = '#8fabae'; g.lineWidth = 3.8 * k; g.stroke(); g.strokeStyle = rgba('#5f8590', 0.7); g.lineWidth = 1.2 * k; g.stroke();
@@ -1961,7 +2517,7 @@ function drawMapBase() {
   g.restore();
   mapDirty = false;
 }
-const REGION_AT = { orchard: [6, -9], brook: [-52, -24], ridge: [2, -54], farm: [70, -30], lake: [84, -120], wood: [-12, -100], snow: [-106, -96], marsh: [-108, -36] };
+const REGION_AT = { orchard: [6, -9], brook: [-52, -24], ridge: [2, -54], farm: [70, -30], lake: [84, -84], wood: [-12, -100], snow: [-106, -96], marsh: [-108, -36], giant: [74, -132] };
 function drawMap(t) {
   const big = mapSize === 1, dpr = Math.min(2, devicePixelRatio || 1), cw = mapCv.clientWidth, ch = mapCv.clientHeight;
   if (!cw || !ch) return;
@@ -1980,7 +2536,7 @@ function drawMap(t) {
     g.font = `600 ${tx === '?' ? (big ? 34 : 22) : 15}px 'Gowun Batang', Georgia, serif`; g.lineWidth = 3; g.strokeStyle = 'rgba(246,238,216,0.85)'; g.strokeText(tx, MX(x), MZ(z)); g.fillStyle = rgba('#4a2e1a', 0.8); g.fillText(tx, MX(x), MZ(z));
   }
   // the beasts she knows of (in regions she has seen): small dark dots, the errand's quarry in red, a waking boss bigger
-  const want = ['boar', 'wolf', 'chief', 'fox', 'badger', 'bear'].includes(G.quest) ? G.quest : G.farm === 'tusker' ? 'tusker' : null;
+  const want = ['boar', 'wolf', 'chief', 'fox', 'badger', 'bear'].includes(G.quest) ? G.quest : G.giant === 'bats' ? 'bat' : G.farm === 'tusker' ? 'tusker' : null;
   for (const b of beasts) {
     if (b.dead || b.dormant) continue;
     const q = b.h.group.position; if (!G.seen[REGION(q.x, q.z)]) continue;
@@ -1988,13 +2544,21 @@ function drawMap(t) {
     g.fillStyle = b.kind === want ? '#b8433a' : rgba('#3b2717', 0.75); g.beginPath(); g.arc(MX(q.x), MZ(q.z), r, 0, 7); g.fill();
   }
   // the keepers: a cream dot with a ring
-  for (const o of npcs) { if (!G.seen[REGION(o.x, o.z)]) continue; g.fillStyle = '#f3e7cb'; g.strokeStyle = '#4a2e1a'; g.lineWidth = 1.5; g.beginPath(); g.arc(MX(o.x), MZ(o.z), big ? 5.5 : 4.2, 0, 7); g.fill(); g.stroke(); }
+  for (const o of npcs) { if (o.rig || !G.seen[REGION(o.x, o.z)]) continue; g.fillStyle = '#f3e7cb'; g.strokeStyle = '#4a2e1a'; g.lineWidth = 1.5; g.beginPath(); g.arc(MX(o.x), MZ(o.z), big ? 5.5 : 4.2, 0, 7); g.fill(); g.stroke(); }
   // the errand's mark: a pulsing ring (at the sheet's edge, pointing, when it lies outside the small view)
   const to = QUEST[G.quest]?.to?.();
   if (to) {
     let tx = MX(to.x), tz = MZ(to.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
     tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
     const pr = (out ? 5 : 7) * (1 + 0.22 * Math.sin(t * 5)); g.strokeStyle = '#bf5236'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#bf5236', out ? 0.75 : 0.3); g.fill();
+  }
+  // the giant: a big round mark at his cave (dark asleep, red awake and angry, cream once a friend); his tale's ring, violet
+  if (G.seen.giant) { const gx = MX(GIANT_HOME[0]), gz = MZ(GIANT_HOME[1]), r = big ? 8 : 6; g.fillStyle = GS.mode === 'sleep' ? '#6c6256' : G.giant === 'fight' ? '#b8433a' : '#f3e7cb'; g.strokeStyle = '#3b2717'; g.lineWidth = 1.5; g.beginPath(); g.arc(gx, gz, r, 0, 7); g.fill(); g.stroke(); }
+  const gto = giantLive() ? GQUEST[G.giant].to?.() : null;
+  if (gto) {
+    let tx = MX(gto.x), tz = MZ(gto.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
+    tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
+    const pr = (out ? 4.5 : 6) * (1 + 0.2 * Math.sin(t * 4 + 2)); g.strokeStyle = '#6a4a96'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#8a6ab6', out ? 0.75 : 0.3); g.fill();
   }
   // the farm's errand: a green ring, once the farmer has asked for help
   const fto = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
@@ -2030,7 +2594,8 @@ document.addEventListener('keydown', (e) => {
   if (e.target?.tagName === 'INPUT' && e.target.type === 'text') { e.stopPropagation(); return; }   // typing a name
   if (G.mode !== 'play') { if (MOVE.has(e.code)) { e.stopPropagation(); e.preventDefault(); menuKey(e); } return; }
   if (MOVE.has(e.code) || e.code === 'Space') { G.armed = true; hint?.classList.add('gone'); }
-  if (MOVE.has(e.code) && (G.dead || G.won || G.talk)) { e.stopPropagation(); e.preventDefault(); }
+  if (choosing() && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) { const n = G.talk.choices.length; G.talk.sel = (G.talk.sel + (e.code === 'ArrowDown' ? 1 : n - 1)) % n; showTalk(); AU.sfx('click', { vol: 0.5 }); }
+  if (MOVE.has(e.code) && (G.dead || G.won || G.talk || G.busy)) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && !e.repeat) { menuEscape(); return; }
@@ -2043,8 +2608,9 @@ addEventListener('keydown', (e) => {
 function space() {
   if (G.talk) return nextTalk();
   if (G.won && !G.ended && G.wonT > 1.2) return roamOn();
-  if (G.dead || G.won || G.t < 1.6) return;
+  if (G.dead || G.won || G.busy || G.t < 1.6) return;
   if (nearNpc() && G.atk < 0 && !beasts.some((b) => !b.dead && !b.dormant && Math.hypot(b.h.group.position.x - hero().x, b.h.group.position.z - hero().z) < 4)) return startTalk();
+  if (G.atk < 0 && giantAct()) return;
   if (G.atk < 0 && farmAct()) return;
   act();
 }
@@ -2069,6 +2635,7 @@ function strike() {
     sound(0.3, false); AU.sfx('hit', { vol: 0.9 }); const [, ouch, r] = BEAST_VOICE[b.kind]; sfxAt(ouch, q, { vol: b.hp <= 0 ? 0.9 : 0.7, rate: r });
     if (b.hp <= 0) defeat(b);
   }
+  hit += strikeGiant(p);
   if (hit && (G.quest === 'chief' || G.quest === 'bear')) ui();
   if (!hit) pickFrom(p);
 }
@@ -2078,7 +2645,7 @@ function defeat(b) {
   H.fold(b.h, false, 0.12);
   const boss = b.kind === 'chief' || b.kind === 'bear', q = b.h.group.position; burst(q.x, 1.2, q.z, b.B.colors, boss ? 40 : 22, boss ? 2 : 1.3);
   setTimeout(() => AU.sfx('defeat', { vol: boss ? 1 : 0.75, rate: boss ? 0.8 : b.kind === 'fox' ? 1.15 : 1 }), 120);
-  ui('qprog'); checkQuest(); checkFarm(); ui(); save.now();
+  ui('qprog'); checkQuest(); checkFarm(); checkGiant(); ui(); save.now();
 }
 function pickFrom(p) {
   let best = null, bd = Infinity;
@@ -2094,9 +2661,9 @@ function pickFrom(p) {
 // E: a berry first (they are hers); otherwise a fruit the errand does not need
 function eat() {
   if (G.dead || G.won || G.talk || G.hp >= G.maxHp) return;
-  const spare = (k) => G.bag[k] > ((G.quest === 'fruit' || G.quest === 'meet') && NEED[k] ? NEED[k] : k === 'apple' && G.quest === 'apple' ? NEED_APPLE : 0);
-  const spareFarm = (k) => G.bag[k] > (k === 'egg' && G.farm === 'hen' ? NEED_EGGS : k === 'carrot' && G.farm === 'rabbit' ? 1 : 0);
-  const k = G.bag.berry > 0 ? 'berry' : ['egg', 'carrot'].find(spareFarm) || [...Object.keys(NEED), 'apple'].find(spare);
+  const keep = (k) => Math.max((G.quest === 'fruit' || G.quest === 'meet') && NEED[k] ? NEED[k] : 0, k === 'apple' && G.quest === 'apple' ? NEED_APPLE : 0, k === 'egg' && G.farm === 'hen' ? NEED_EGGS : 0,
+    k === 'carrot' && G.farm === 'rabbit' ? 1 : 0, G.giant === 'feast' ? (k === 'carrot' ? NEED_GCARROT : k === 'pear' ? NEED_GPEAR : 0) : 0);
+  const k = G.bag.berry > 0 ? 'berry' : ['egg', 'carrot', ...Object.keys(NEED), 'apple'].find((q) => G.bag[q] > keep(q));
   if (!k) { note('<small>먹을 것이 없어요</small>덤불에서 산딸기를 따 보세요', 2.6); return; }
   G.bag[k]--; G.hp = Math.min(G.maxHp, G.hp + (k === 'egg' && ['tusker', 'tuskerBack', 'done'].includes(G.farm) ? 2 : 1)); const p = hero(); burst(p.x, 2.6, p.z, [FRUIT[k]?.body || ITEM_COLOR[k], C.cream], 9, 0.8); AU.sfx('eat', { vol: 0.85 }); ui('n-' + k); ui('hearts');
 }
@@ -2110,7 +2677,7 @@ function hurtHero(b) {
 }
 // a fox's bite takes one fruit from the bag: a berry first, then what no errand is waiting for, then anything
 function steal(b) {
-  const want = (k) => (G.quest === 'fruit' && NEED[k]) || (G.quest === 'apple' && k === 'apple') || (G.farm === 'hen' && (k === 'egg' || k === 'grain'));
+  const want = (k) => (G.quest === 'fruit' && NEED[k]) || (G.quest === 'apple' && k === 'apple') || (G.farm === 'hen' && (k === 'egg' || k === 'grain')) || (G.giant === 'feast' && (k === 'carrot' || k === 'pear'));
   const k = G.bag.berry > 0 ? 'berry' : Object.keys(NAME).find((q) => G.bag[q] > 0 && !want(q)) || Object.keys(NAME).find((q) => G.bag[q] > 0);
   if (!k) return;
   G.bag[k]--; ui('n-' + k); save.soon();
@@ -2121,17 +2688,18 @@ function steal(b) {
 function faint() {
   G.dead = true; G.deadT = 0; G.atk = -1; dispatchEvent(new Event('blur')); AU.jingle('faint');
   H.fold(H.hero, false, 0.05);
-  showSheet(`<h2>털썩…</h2>잠깐 쉬었다가 ${(() => { const w = WAKE_AT(); return w === HERO_AT ? '할머니' : w[0] > 30 ? '농부 아저씨' : '어부 할아버지'; })()} 곁에서 다시 일어나요.<small>짐승들도 기운을 되찾았어요</small>`);
+  showSheet(`<h2>털썩…</h2>잠깐 쉬었다가 ${WAKE_AT()[2]} 곁에서 다시 일어나요.<small>짐승들도 기운을 되찾았어요</small>`);
 }
 // she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
-const WAKE_AT = () => { const p = hero(), spots = [HERO_AT, ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8]] : []),
-    ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8]] : [])];
+const WAKE_AT = () => { const p = hero(), spots = [[...HERO_AT, '할머니'], ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
+    ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8, '농부 아저씨']] : []), ...(ranger && !['none', 'rumor'].includes(G.giant) ? [[RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6, '산지기 아주머니']] : [])];
   return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
 function revive() {
   G.dead = false; G.hp = G.maxHp; G.invuln = 1.5; hideSheet();
   const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]); if (lazy) stream(true);
   H.fold(H.hero, true, 0);
   for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
+  resetGiantFight();
   ui();
 }
 const moveBeast = (b, dx, dz) => {
@@ -2141,7 +2709,8 @@ const moveBeast = (b, dx, dz) => {
 };
 // the errand arrow: from her to the goal as the camera sees it, turned in the ledger
 function pointArrow() {
-  const to = QUEST[G.quest].to?.() || (G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null);
+  const gTo = giantLive() ? GQUEST[G.giant].to?.() : null, fTo = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
+  const to = (G.region === 'giant' && gTo) || QUEST[G.quest].to?.() || gTo || fTo;
   if (!to || !arrowEl) { if (arrowEl) arrowEl.style.opacity = 0; return; }
   const p = hero(); _a.set(p.x, p.y + 1, p.z).project(H.camera); _b.set(to.x, 1, to.z).project(H.camera);
   const ang = Math.atan2((_b.x - _a.x) * H.camera.aspect, _b.y - _a.y), d = Math.hypot(to.x - p.x, to.z - p.z);
@@ -2152,17 +2721,18 @@ H.onStep((t, dt) => {
   G.t = t;
   if (lazy) stream();
   { const front = G.mode !== 'play' && G.mode !== 'pause', out = !front;
-    AU.music(front ? 'title' : G.won ? 'end' : (G.quest === 'chief' || G.quest === 'bear') && !G.dead ? 'battle' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won); }
+    AU.music(front ? 'title' : G.won ? 'end' : ((G.quest === 'chief' || G.quest === 'bear') || (G.giant === 'fight' && GS.mode !== 'sleep' && Math.hypot(hero().x - GIANT_HOME[0], hero().z - GIANT_HOME[1]) < 40)) && !G.dead ? 'battle' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won); }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.classList.remove('on'); }
   mapStep(t, dt);
   if (!H.hero) return;
-  const p = hero(), cam = H.camera.position, alive = G.mode === 'play' && !G.dead && !G.won && !G.talk;
+  const p = hero(), cam = H.camera.position, alive = G.mode === 'play' && !G.dead && !G.won && !G.talk && !G.busy;
   if (G.mode === 'play' && !G.won) { G.playT += dt; save.tick(dt); }
   if (G.won) G.wonT = (G.wonT || 0) + dt;
   G.invuln = Math.max(0, G.invuln - dt);
   pointArrow();
   // the keepers: always face the page, turn to her, bob while they talk
   for (const o of npcs) {
+    if (o.rig) continue;
     const q = o.h.group.position, want = p.x >= q.x ? 1 : -1, talking = G.talk && talkWho === o;
     o.flipS += (want - o.flipS) * (1 - Math.exp(-dt * 10)); if (Math.abs(o.flipS) < 0.3) o.flipS = 0.3 * Math.sign(want);
     o.h.pivot.scale.x = o.flipS;
@@ -2223,11 +2793,13 @@ H.onStep((t, dt) => {
     const want = b.face; b.flipS += (want - b.flipS) * (1 - Math.exp(-dt * 14)); if (Math.abs(b.flipS) < 0.3) b.flipS = 0.3 * Math.sign(want);
     b.h.pivot.scale.x = b.flipS;
     const moving = Math.hypot(vx, vz) > 0.1; b.hop += moving ? dt * (6 + 6 * sp) : 0;
-    q.y = b.y0 + (moving ? Math.abs(Math.sin(b.hop)) * 0.12 : 0);
+    q.y = b.y0 + (b.B.fly ? 1.4 + Math.sin(t * 2.6 + b.home[0]) * 0.35 : moving ? Math.abs(Math.sin(b.hop)) * 0.12 : 0);
+    if (b.B.fly) b.h.pivot.scale.y = 1 + Math.sin(t * 17 + b.home[1]) * 0.22;
     if (b.hurt <= 0 && b.wind < 0) b.tilt *= Math.exp(-dt * 8);
     b.h.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), (moving ? Math.sin(b.hop) * 0.05 : 0) + b.tilt);
   }
   critterStep(t, dt, p, alive);
+  giantStep(t, dt, p, alive);
   // fruit in flight: a hop, a flight to just above her head, a spin, shrink away at the end
   for (let i = G.flights.length - 1; i >= 0; i--) {
     const f = G.flights[i]; f.t += dt; const u = Math.min(1, f.t / 0.7);
@@ -2240,6 +2812,7 @@ H.onStep((t, dt) => {
       H.scene.remove(f.m); G.flights.splice(i, 1); G.bag[f.kind]++; AU.sfx('catch', { vol: 0.7 }); AU.jingle('chime', false); G.picked++; ui('n-' + f.kind); save.soon();
       if (G.quest === 'fruit' && haveFruit() && !G.toldFruit) { G.toldFruit = true; AU.jingle('quest'); note('<small>열매를 다 모았다</small>할머니에게 가져가자'); }
       if (FARM_ITEMS.includes(f.kind)) { checkFarm(); ui('sprog'); }
+      if (G.giant === 'feast') { checkGiant(); ui('sprog2'); }
       if (G.quest === 'apple' && f.kind === 'apple' && G.bag.apple === NEED_APPLE) { AU.jingle('quest'); note('<small>돌사과를 다 모았다</small>할머니에게 가져가자'); ui('qprog'); }
     }
   }
@@ -2256,7 +2829,7 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 const save = (() => {
   let soonT = -1, tickT = 0;
   const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
@@ -2264,6 +2837,7 @@ const readSave = () => { const d = store.get(SAVE_KEY, null); return d && d.v ==
 function applySave(d) {
   G.quest = d.quest; Object.assign(G.bag, d.bag || {}); G.bonusHp = d.bonusHp | 0; G.power = d.power || 1; G.picked = d.picked | 0; G.taken = d.taken | 0;
   G.playT = +d.playT || 0; G.toldFruit = !!d.toldFruit;
+  G.giant = GQUEST[d.giant] ? d.giant : 'none'; G.toldFeast = !!d.toldFeast; if (G.giant === 'freed') G.giant = 'feast';
   G.farm = FQUEST[d.farm] ? d.farm : 'meet'; G.toldRabbit = !!d.toldRabbit; G.toldEgg = !!d.toldEgg; G.ended = !!d.ended;
   rabbits().forEach((r, i) => { r.fed = !!d.fed?.[i]; }); if (d.name) G.name = String(d.name).slice(0, 8);
   G.maxHp = 5; G.hp = 5; fitHp(); G.hp = Math.max(1, Math.min(G.maxHp, d.hp | 0));
@@ -2275,6 +2849,7 @@ function applySave(d) {
   mapDirty = true;
   if (d.pos && window.__papercraft.place(d.pos[0], d.pos[1]) == null) window.__papercraft.place(HERO_AT[0], HERO_AT[1]);
   if (lazy) stream(true);
+  applyGiantStage();
   ui();
 }
 
@@ -2544,5 +3119,5 @@ if (capture || Q.has('play') || flags.TEST) {
   holdCamera(); syncPanels();
   if (goNew) setMode('story'); else setMode('title');
 }
-window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave };
+window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave };
 
