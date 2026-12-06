@@ -1099,6 +1099,9 @@ float coc( vec2 uv ) {
   a = a * a * ( 3.0 - 2.0 * a ) * 0.35 + a * 0.65;
   return min( a * ( c < 0.0 ? uDof2.y : uDof2.z ), 1.0 ) * uDof2.x;
 }
+// a scene pixel the lens can trust: a stray shader value (NaN, or a huge finite number from a degenerate normal) clamped to
+// the light's range; min/max also drop NaN on drivers that compile isnan() away
+vec3 okCol( vec3 c ) { return min( max( c, vec3( 0.0 ) ), vec3( 24.0 ) ); }
 float ign( vec2 p ) { return fract( 52.9829189 * fract( dot( p, vec2( 0.06711056, 0.00583715 ) ) ) ); }
 // white-noise hash (no diagonal structure: interleaved gradient noise needs TAA to vanish, without it the blur shows
 // a fine diagonal hatch that the references do not have)
@@ -1110,7 +1113,12 @@ uniform float uBoost;
 void main() {
   vec2 texel = 1.0 / uRes;
   vec3 base = textureLod( tColor, vUv, 0.0 ).rgb;
-  if ( any( isnan( base ) ) || any( isinf( base ) ) ) base = vec3( 0.5 );   // one bad pixel must not bloom into a disc
+  // one bad pixel must not bloom into a disc: it takes its neighbours' colour instead
+  if ( any( isnan( base ) ) || any( isinf( base ) ) || any( lessThan( base, vec3( -0.01 ) ) ) || any( greaterThan( base, vec3( 30.0 ) ) ) ) {
+    base = 0.25 * ( okCol( textureLod( tColor, vUv + vec2( texel.x, 0.0 ), 0.0 ).rgb ) + okCol( textureLod( tColor, vUv - vec2( texel.x, 0.0 ), 0.0 ).rgb )
+                  + okCol( textureLod( tColor, vUv + vec2( 0.0, texel.y ), 0.0 ).rgb ) + okCol( textureLod( tColor, vUv - vec2( 0.0, texel.y ), 0.0 ).rgb ) );
+  }
+  base = okCol( base );
   float c = coc( vUv );
   if ( c < 0.6 ) { gl_FragColor = vec4( base, 1.0 ); return; }
   float phi = hash12( gl_FragCoord.xy ) * 6.2831853;
@@ -1123,7 +1131,7 @@ void main() {
     float d = length( o );
     float w = smoothstep( d - 1.0, d + 1.0, coc( uv ) ) * pow( tr, 0.6667 ); // ... re-weighted to the area; tap must reach us
     vec3 s = textureLod( tColor, uv, 0.0 ).rgb;
-    s = ( any( isnan( s ) ) || any( isinf( s ) ) ) ? base : min( s, vec3( 24.0 ) );
+    s = ( any( isnan( s ) ) || any( isinf( s ) ) ) ? base : okCol( s );
     w *= 1.0 + uBoost * min( dot( s, vec3( 0.2126, 0.7152, 0.0722 ) ), 6.0 );
     acc += s * w; wsum += w;
   }
@@ -1186,8 +1194,8 @@ void main() {
   }
   // in focus: a light unsharp mask (the bite of a macro lens)
   if ( c < 0.6 && uSharpen > 0.0 ) {
-    vec3 n = texture2D( tSharp, vUv + vec2( texel.x, 0.0 ) ).rgb + texture2D( tSharp, vUv - vec2( texel.x, 0.0 ) ).rgb
-           + texture2D( tSharp, vUv + vec2( 0.0, texel.y ) ).rgb + texture2D( tSharp, vUv - vec2( 0.0, texel.y ) ).rgb;
+    vec3 n = okCol( texture2D( tSharp, vUv + vec2( texel.x, 0.0 ) ).rgb ) + okCol( texture2D( tSharp, vUv - vec2( texel.x, 0.0 ) ).rgb )
+           + okCol( texture2D( tSharp, vUv + vec2( 0.0, texel.y ) ).rgb ) + okCol( texture2D( tSharp, vUv - vec2( 0.0, texel.y ) ).rgb );
     col += clamp( ( col - n * 0.25 ) * uSharpen, -0.25, 0.25 ) * ( 1.0 - c / 0.6 );
   }
   float depth = rawDepth( vUv );
