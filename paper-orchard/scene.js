@@ -48,16 +48,27 @@ const C = {
   trunk: '#6b4329', wood: '#a8774a', woodLight: '#c49a66', straw: '#d3ad5c', stone: '#a9a293', moss: '#8a9a52',
   ink: '#3b2717', leak: '#8f6a30', haze: '#cfc49a',
   boar: '#6a4635', boarDark: '#4a2e22', wolf: '#7d8593', wolfDark: '#565d6c',
+  fox: '#c8682e', foxDark: '#8a3f1e', badger: '#8f897c', badgerDark: '#34302c', bear: '#6e4a30', bearDark: '#46301f',
+  apple: '#c23b2e', pine: '#4f6e4a', pineDeep: '#364f3a', needle: '#b49a6a', water: '#93aeb0', waterDeep: '#6a8c95', reed: '#a7a85e',
 };
 
 // ---- 2. the world's frame: the hero starts by her hut on the track, lower right ------------------------------------
-const TRACK = P2.pathLine([[20, 22], [13, 8], [9, 1], [3, -5], [-5, -7], [-11, -13], [-9, -21], [-16, -28], [-26, -33], [-40, -42]]);
+// Three regions: the orchard round the hut (the start), the reed brook to the west across a plank bridge (the fisher's
+// place, foxes), the pine ridge to the north up the old track (the stone apples, badgers, the bear's cave).
+const TRACK = P2.pathLine([[20, 22], [13, 8], [9, 1], [3, -5], [-5, -7], [-11, -13], [-9, -21], [-16, -28], [-14, -38], [-9, -47], [-6, -56], [-9, -64], [-14, -80]]);
+const WEST_TRACK = P2.pathLine([[-11, -13], [-19, -11], [-27, -8], [-33, -6.2], [-37.6, -5.8], [-42, -5.6], [-48, -7], [-54, -12], [-58, -20], [-60, -30]]);
+const STREAM = P2.pathLine([[-30, -84], [-33, -64], [-38, -50], [-36, -36], [-39, -21], [-37.6, -5.8], [-40, 8], [-44, 26]]);
+const TRACKS = [TRACK, WEST_TRACK];
+const BRIDGE = { x: -37.6, z: -5.8, half: 3.6 };   // the plank bridge: the one dry way across the brook
 const HERO_AT = [10.4, 1.2];
 const HUT = { x: 18.5, z: -3.5, yaw: -0.32 };
-const WALK = { x0: -30, x1: 28, z0: -36, z1: 9 };
+const MILL = { x: -54.5, z: -0.5, yaw: 0.28 };      // the fisher's hut on the far bank
+const WALK = { x0: -64, x1: 28, z0: -68, z1: 9 };
+const REGION = (x, z) => (x < -38.5 + (z > -6 ? -1.5 : 0) ? 'brook' : z < -38 ? 'ridge' : 'orchard');
+const REGION_NAME = { orchard: '할머니의 과수원', brook: '서쪽 갈대 개울', ridge: '북쪽 솔바람 능선' };
 const H = createHarness({
   ground: C.ground, stock: '#f7f1e0', play: true, autoOpen: false,
-  bounds: { x0: -78, x1: 66, z0: -70, z1: 32 },
+  bounds: { x0: -112, x1: 66, z0: -104, z1: 32 },
   view: { pitch: 34, dist: 40, target: [9.6, 1.5, -3.4], follow: [-1, -7], pitchMin: 24, pitchMax: 44 },
   walkArea: WALK, subject: HERO_AT,
   light: { leak: C.leak }, lens: { haze: C.haze },
@@ -74,27 +85,54 @@ const SAVE_KEY = 'paper-orchard/save/v1', SET_KEY = 'paper-orchard/settings/v1',
 const SAVED_LOOK = () => ({ ...LOOK0, ...(store.get(LOOK_KEY, {})?.look || {}) });
 
 // ---- 3. the printed ground ---------------------------------------------------------------------------------------------
-const PLUM_GROVE = [-15, -9], APRICOT_GROVE = [5, -21], PEAR_GROVE = [-24, -25];
-H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts }) => {
+const PLUM_GROVE = [-15, -9], APRICOT_GROVE = [5, -21], PEAR_GROVE = [-24, -25], APPLE_GROVE = [8, -50];
+const inBrook = (x, z, m = 0) => STREAM.dist(x, z) < 2.1 + m && !(Math.abs(x - BRIDGE.x) < BRIDGE.half && Math.abs(z - BRIDGE.z) < 1.25);
+H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water }) => {
   washes([C.ground, C.wash, C.ground, C.washWarm, C.wash]);
   // clover patches: torn greener paper, and under each grove a darker, trodden ochre earth
   const blob = (cx, cz, rx, rz, n = 22) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.283, w = 1 + 0.18 * Math.sin(a * 3 + cx) + 0.1 * Math.sin(a * 5 + cz); return [cx + Math.cos(a) * rx * w, cz + Math.sin(a) * rz * w]; });
-  for (let k = 0; k < 26; k++) {
-    const cx = -70 + rnd() * 130, cz = -64 + rnd() * 90;
+  for (let k = 0; k < 40; k++) {
+    const cx = -100 + rnd() * 160, cz = -96 + rnd() * 120;
     torn(blob(cx, cz, 4 + rnd() * 6, 3 + rnd() * 4), rgba(C.clover, 0.55));
   }
-  for (const [cx, cz] of [PLUM_GROVE, APRICOT_GROVE, PEAR_GROVE]) torn(blob(cx, cz, 9, 6.5, 28), rgba('#c9b27a', 0.5), 'rgba(250,242,222,0.55)');
-  // the track: a darker worn fringe, the pale trodden strip, a worn centre, grit and pebbles
-  line(TRACK.pts, 3.5, rgba(shade(C.clover, -0.2), 0.22));
-  torn(bandOf(TRACK.pts, 1.4), C.track);
-  line(TRACK.pts, 0.9, rgba('#f7ecd2', 0.5));
-  for (let k = 0; k < 2400; k++) {
-    const p = TRACK.pts[Math.floor(rnd() * TRACK.pts.length)], x = p[0] + (rnd() - 0.5) * 2.5, z = p[1] + (rnd() - 0.5) * 2.5, r = (0.05 + rnd() * 0.07) * ppu;
-    g.fillStyle = rnd() < 0.6 ? rgba(C.trackDark, 0.6) : rgba('#fbf3df', 0.7);
-    g.beginPath(); g.ellipse(X(x), Z(z), r * 1.3, r, rnd() * 3, 0, 7); g.fill();
+  // the pine ridge: a needle-strewn russet floor under the pines; the brook meadow: a wetter green, reed-tinted
+  torn(blob(-6, -58, 30, 16, 40), rgba(C.needle, 0.42), 'rgba(250,242,222,0.4)');
+  torn(blob(-12, -50, 18, 8, 30), rgba(shade(C.needle, -0.08), 0.3), 'rgba(250,242,222,0.3)');
+  torn(blob(-52, -10, 13, 22, 36), rgba('#9fb27a', 0.45), 'rgba(250,242,222,0.4)');
+  for (const [cx, cz] of [PLUM_GROVE, APRICOT_GROVE, PEAR_GROVE, APPLE_GROVE]) torn(blob(cx, cz, 9, 6.5, 28), rgba('#c9b27a', 0.5), 'rgba(250,242,222,0.55)');
+  // the tracks: a darker worn fringe, the pale trodden strip, a worn centre, grit and pebbles
+  for (const T of TRACKS) {
+    line(T.pts, 3.5, rgba(shade(C.clover, -0.2), 0.22));
+    torn(bandOf(T.pts, T === TRACK ? 1.4 : 1.15), C.track);
+    line(T.pts, 0.9, rgba('#f7ecd2', 0.5));
+    for (let k = 0; k < (T === TRACK ? 3400 : 1600); k++) {
+      const p = T.pts[Math.floor(rnd() * T.pts.length)], x = p[0] + (rnd() - 0.5) * 2.5, z = p[1] + (rnd() - 0.5) * 2.5, r = (0.05 + rnd() * 0.07) * ppu;
+      if (inBrook(x, z, 0.6)) continue;
+      g.fillStyle = rnd() < 0.6 ? rgba(C.trackDark, 0.6) : rgba('#fbf3df', 0.7);
+      g.beginPath(); g.ellipse(X(x), Z(z), r * 1.3, r, rnd() * 3, 0, 7); g.fill();
+    }
   }
-  // a beaten earth yard before the hut
+  // the brook: a pale torn bank, the water, a deeper middle, ripples along the flow, lily pads on the slow bends
+  const bank = bandOf(STREAM.pts, 2.9), wet = bandOf(STREAM.pts, 2.1), deep = bandOf(STREAM.pts, 0.9);
+  torn(bandOf(STREAM.pts, 4.2), rgba('#8fa66a', 0.35), 'rgba(250,242,222,0.3)');
+  water(wet, { colors: [C.water, C.waterDeep], rim: '#e6dfc8', rimPts: bank, deepPts: deep, flow: Math.PI / 2, density: 1.4 });
+  for (let k = 0; k < 40; k++) {
+    const p = STREAM.pts[Math.floor(rnd() * STREAM.pts.length)], x = p[0] + (rnd() - 0.5) * 2.6, z = p[1] + (rnd() - 0.5) * 2.6;
+    if (STREAM.dist(x, z) > 1.7 || Math.hypot(x - BRIDGE.x, z - BRIDGE.z) < 5) continue;
+    const r = (0.32 + rnd() * 0.22) * ppu, a = rnd() * 6;
+    g.fillStyle = rgba('#6f8f4a', 0.9); g.beginPath(); g.moveTo(X(x), Z(z)); g.arc(X(x), Z(z), r, a, a + 5.6); g.closePath(); g.fill();
+    g.strokeStyle = rgba('#e9efd8', 0.6); g.lineWidth = 0.05 * ppu; g.stroke();
+    if (rnd() < 0.3) { g.fillStyle = '#f3e7cb'; g.beginPath(); g.arc(X(x) + r * 0.2, Z(z) - r * 0.1, r * 0.32, 0, 7); g.fill(); }
+  }
+  // the bridge's deck printed across the water: planks with dark gaps (the railings stand up as cards)
+  for (let i = 0; i < 15; i++) {
+    const x = BRIDGE.x - BRIDGE.half + 0.25 + i * (BRIDGE.half * 2 - 0.5) / 14;
+    g.fillStyle = i % 2 ? '#b88d5c' : '#a67c4c'; g.fillRect(X(x - 0.22), Z(BRIDGE.z - 1.35), 0.44 * ppu, 2.7 * ppu);
+    g.fillStyle = rgba('#3b2717', 0.4); g.fillRect(X(x + 0.2), Z(BRIDGE.z - 1.35), 0.05 * ppu, 2.7 * ppu);
+  }
+  // a beaten earth yard before the hut, another before the fisher's
   torn(blob(HUT.x - 4, HUT.z + 3.5, 5.5, 3.2), rgba(C.track, 0.85));
+  torn(blob(MILL.x + 3.5, MILL.z + 3.2, 4.8, 3), rgba(C.track, 0.8));
   // meadow marks gathered in drifts: dry grass ticks, clover trefoils, chamomile
   drifts((x, y) => {
     const k = rnd();
@@ -269,6 +307,62 @@ const K = {
     P.innerShade('#4a2e14', { alpha: 0.3, blurPx: 5 }); }],
 };
 const ROCK = () => { const w = between(3.2, 4.6); return [P2.roughen(P2.shape.mound(rnd, { w, h: w * 0.6, lobes: 4, depth: 0.1 }), rnd), paintRock]; };
+// the new regions' pieces: reeds by the brook, the bridge's railing, a punt, a fish rack, the bear's cave
+Object.assign(K, {
+  reeds: () => {
+    const blades = Array.from({ length: 9 }, (_, i) => ({ x: -1.3 + i * 0.325 + (rnd() - 0.5) * 0.08, h: 1.4 + rnd() * 1.5, lean: (rnd() - 0.5) * 0.6, cat: i % 3 === 1 }));
+    const pts = P2.fromDrawing((g) => { D.rect(g, -1.6, 0, 3.2, 0.36, 0.12); for (const b of blades) D.poly(g, [[b.x - 0.24, 0], [b.x + 0.24, 0], [b.x + b.lean * 0.5 + 0.17, b.h * 0.55], [b.x + b.lean + 0.05, b.h], [b.x + b.lean - 0.05, b.h], [b.x + b.lean * 0.5 - 0.17, b.h * 0.55]]); }, { w: 3.8, h: 3.3, name: 'reeds' });
+    return [pts, (P) => {
+      const { box } = P; P.gradient('#9cab62', '#5f7a3e', 0.55); P.felt(0.7);
+      P.layer((g) => { blades.forEach((b, i) => { if (i % 2) return; g.beginPath(); g.moveTo(b.x - 0.1, box.y0); g.lineTo(b.x + 0.1, box.y0); g.lineTo(b.x + b.lean * 0.7, b.h * 0.7); g.closePath(); g.fill(); }); }, '#b3b874', { lip: 0.4 });
+      P.layer((g) => { blades.forEach((b) => { if (b.cat) { g.beginPath(); g.roundRect(b.x + b.lean * 0.8 - 0.1, b.h * 0.68, 0.2, b.h * 0.22, 0.1); g.fill(); } }); }, '#7a4a2a', { lip: 0.6 });
+      P.innerShade('#34401c', { alpha: 0.25, blurPx: 6 });
+    }];
+  },
+  railing: () => P2.drawnPiece((g, ink) => {
+    // posts, a top rail, short balusters hung from it: the gaps stay open below (no closed hole for the cut to fill)
+    const L = BRIDGE.half + 0.3, arch = (x) => 0.35 * (1 - (x / L) ** 2), posts = [-L + 0.2, -L / 3, L / 3, L - 0.2];
+    g.fillStyle = ink('#8a5f36'); for (const x of posts) D.rect(g, x - 0.13, 0, 0.26, 1.35 + arch(x), 0.05);
+    g.fillStyle = ink('#a67c4c'); for (let i = 0; i < 3; i++) for (const k of [0.33, 0.66]) { const x = posts[i] + (posts[i + 1] - posts[i]) * k; D.rect(g, x - 0.06, 0.55 + arch(x), 0.12, 0.7, 0.03); }
+    g.fillStyle = ink('#b98a56'); D.poly(g, [...Array.from({ length: 13 }, (_, i) => { const x = -L + i * L / 6; return [x, 1.12 + arch(x)]; }), ...Array.from({ length: 13 }, (_, i) => { const x = L - i * L / 6; return [x, 1.36 + arch(x)]; })]);
+    g.fillStyle = ink('#3b2717', 'print'); for (const x of posts) D.ell(g, x, 1.24 + arch(x), 0.04, 0.04);
+  }, { w: BRIDGE.half * 2 + 1, h: 1.9, name: 'railing' }),
+  punt: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#7a4f30'); D.poly(g, [[-1.9, 0.62], [-1.5, 0.05], [1.5, 0.05], [2.05, 0.66], [1.8, 0.7], [-1.7, 0.7]]);
+    g.fillStyle = ink('#a8774a'); D.poly(g, [[-1.7, 0.55], [-1.42, 0.2], [1.45, 0.2], [1.85, 0.57]]);
+    g.fillStyle = ink('#c49a66'); D.rect(g, -0.25, 0.6, 0.12, 1.7, 0.04); D.poly(g, [[-0.15, 2.2], [0.9, 1.55], [-0.15, 1.2]]);
+    g.fillStyle = ink('#3b2717', 'print'); for (let i = 0; i < 5; i++) D.rect(g, -1.2 + i * 0.6, 0.24, 0.03, 0.3, 0.01);
+  }, { w: 4.4, h: 2.4, name: 'punt' }),
+  rack: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#8a5f36'); D.poly(g, [[-1.5, 0], [-1.25, 0], [-0.9, 2.0], [-1.1, 2.1]]); D.poly(g, [[1.5, 0], [1.25, 0], [0.9, 2.0], [1.1, 2.1]]); D.rect(g, -1.3, 1.85, 2.6, 0.16, 0.05);
+    for (let i = 0; i < 5; i++) { const x = -0.88 + i * 0.44; g.fillStyle = ink(i % 2 ? '#9fb0b0' : '#b9c2b8'); D.poly(g, [[x - 0.03, 1.86], [x + 0.03, 1.86], [x + 0.16, 1.35], [x, 0.95], [x - 0.16, 1.35]]); g.fillStyle = ink('#6f8890'); D.poly(g, [[x - 0.14, 0.86], [x + 0.14, 0.86], [x, 1.02]]); }
+    g.fillStyle = ink('#2a1608', 'print'); for (let i = 0; i < 5; i++) D.ell(g, -0.88 + i * 0.44, 1.62, 0.025, 0.025);
+  }, { w: 3.3, h: 2.3, name: 'rack' }),
+  cave: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink(shade(C.stone, -0.12)); D.poly(g, [[-3.6, 0], [-3.4, 1.6], [-2.5, 3.0], [-1.0, 3.7], [0.6, 3.8], [2.2, 3.2], [3.3, 2.0], [3.7, 0]]);
+    g.fillStyle = ink(shade(C.stone, 0.06)); D.poly(g, [[-3.3, 0], [-3.1, 1.3], [-2.2, 2.5], [-0.8, 3.1], [0.2, 3.0], [-0.6, 1.6], [-1.6, 0]]);
+    g.fillStyle = ink('#2a1d14'); D.poly(g, [[-1.5, 0], [-1.3, 1.2], [-0.6, 1.9], [0.4, 2.0], [1.2, 1.4], [1.6, 0]]);
+    g.fillStyle = ink(C.moss); for (let i = 0; i < 6; i++) D.ell(g, -2.6 + i * 1.0, 3.1 + Math.sin(i * 1.7) * 0.4 - Math.abs(i - 2.5) * 0.2, 0.5, 0.22);
+    g.fillStyle = ink('#e9dfc8', 'print'); D.ell(g, 0.9, 0.18, 0.22, 0.07); D.rect(g, 0.6, 0.12, 0.5, 0.06, 0.03);
+    g.fillStyle = ink(shade(C.stone, -0.35), 'print'); for (let i = 0; i < 5; i++) D.rect(g, 1.9 + i * 0.25, 0.4 + i * 0.35, 0.3, 0.04, 0.02);
+  }, { w: 7.6, h: 4.0, name: 'cave' }),
+});
+// a dark pine in three tiers of needled boughs: the ridge's own tree
+const pineTree = (r, { w, h }) => P2.fromDrawing((g) => {
+  D.rect(g, -w * 0.06, 0, w * 0.12, h * 0.3, 0.05);
+  for (let k = 0; k < 4; k++) { const y0 = h * (0.16 + k * 0.2), tw = w * (1 - k * 0.2) / 2, ty = h * (0.42 + k * 0.17); D.poly(g, [[-tw, y0], [tw, y0], [w * 0.05 * (r() - 0.5), Math.min(h * 0.99, ty)]]); }
+}, { w: w + 0.2, h, name: 'pine' });
+const paintPine = (P) => {
+  const { box, r } = P, cx = (box.x0 + box.x1) / 2;
+  P.gradient(shade(C.pine, 0.08), shade(C.pineDeep, -0.08), 0.6); P.felt(0.9);
+  P.layer((g) => { g.fillRect(cx - box.w * 0.06, box.y0, box.w * 0.12, box.h * 0.22); }, C.trunk, { lip: 0.7 });
+  for (let k = 0; k < 4; k++) P.layer((g) => {
+    const y0 = box.y0 + box.h * (0.17 + k * 0.2), tw = box.w * (0.94 - k * 0.2) / 2;
+    g.beginPath(); g.moveTo(cx - tw, y0); for (let i = 1; i < 8; i++) g.lineTo(cx - tw + i * tw / 4, y0 + (i % 2 ? box.h * 0.035 : 0)); g.lineTo(cx, y0 + box.h * 0.2); g.closePath(); g.fill();
+  }, shade(C.pine, 0.1 + k * 0.03), { lip: 0.6, depth: 0.8 });
+  P.draw((g) => { g.strokeStyle = rgba('#26382a', 0.5); g.lineWidth = box.w * 0.012; for (let i = 0; i < 40; i++) { const x = box.x0 + box.w * (0.2 + r() * 0.6), y = box.y0 + box.h * (0.2 + r() * 0.7); const sp = P2.spanAt(P.pts, y); if (!sp || x < sp[0] + 0.2 || x > sp[1] - 0.2) continue; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (x < cx ? -1 : 1) * box.w * 0.05, y - box.h * 0.02); g.stroke(); } });
+  P.innerShade(shade(C.pineDeep, -0.5), { alpha: 0.32, blurPx: 10 });
+};
 
 // ---- stamps: one print, many cards (a grove of thirty trees from a dozen prints) -------------------------------------
 const stamps = new Map();
@@ -285,6 +379,7 @@ const FRUIT = {
   apricot: { body: C.apricot, cheek: '#f3b45c', blush: '#c8542f', size: 0.86, form: 'round' },
   pear: { body: C.pear, cheek: '#e4d67c', blush: '#b8873a', size: 0.95, form: 'pear' },
   berry: { body: C.berry, cheek: '#d8606a', size: 0.7, form: 'cluster' },
+  apple: { body: C.apple, cheek: '#e8735a', blush: '#e3b24a', size: 0.9, form: 'round' },
 };
 const fruitPiece = (kind) => {
   const f = FRUIT[kind], s = f.size;
@@ -323,6 +418,7 @@ const CROWN = {
   plum: { leaf: '#768f4a', tones: [C.leafLight, C.leafDeep, '#b9a85a'] },
   apricot: { leaf: '#839c50', tones: ['#b4c06e', '#5f7b3c', C.leafGold] },
   pear: { leaf: '#7a9852', tones: ['#a7bb6c', '#56723a', '#c7c27a'] },
+  apple: { leaf: '#6f8e4a', tones: ['#a3b866', '#4f6a36', '#c9b25a'], flowers: 3 },
   wild: { leaf: '#6f8c4c', tones: ['#9fb062', '#4f6a36', C.leafGold], flowers: 6 },
 };
 function fruitTree(kind, x, z, { scale = 1, fruit = true } = {}) {
@@ -330,6 +426,10 @@ function fruitTree(kind, x, z, { scale = 1, fruit = true } = {}) {
   const h = popup(s.pts, null, { materials: s.mat, x, z, cross: true, sway: 0.7, scale, solid: 0.75, sight: true });
   if (fruit && FRUIT[kind]) sources.push({ kind, x, z, reach: 3.4 * scale, fruits: hangFruit(h.pivot.children[0], s.pts, kind, 4 + Math.floor(rnd() * 3)) });
   return h;
+}
+function pine(x, z, scale = 1) {
+  const s = stamp('pine', 3, () => { const h = between(9, 11.5); return [pineTree(rnd, { w: h * 0.55, h }), paintPine]; }, { cross: true });
+  return popup(s.pts, null, { materials: s.mat, x, z, cross: true, sway: 0.35, scale, solid: 0.6, sight: true });
 }
 function poplar(x, z, scale = 1) {
   const s = stamp('poplar', 3, () => { const h = between(9.5, 11.5); return [poplarTree(rnd, { w: h * 0.36, h }), paintPoplar]; }, { cross: true });
@@ -744,11 +844,58 @@ const wolfPiece = (k = WOLF_COAT) => P2.drawnPiece((g, ink) => {
   if (k.mane) { g.fillStyle = ink(k.mane); for (let i = 0; i < 5; i++) D.poly(g, [[0.2 + i * 0.12, 1.55 + i * 0.1], [0.05 + i * 0.12, 2.2 + i * 0.06], [0.45 + i * 0.12, 1.7 + i * 0.1]]); }
   if (k.scar) { g.fillStyle = ink(k.scar, 'print'); D.rect(g, 0.9, 1.78, 0.04, 0.32, 0.02); }
 }, { w: 4.2, h: 2.8, name: k.name || 'wolf' });
+// a red fox facing right: a slim body on fine black legs, a long brush with a white tip, a pointed muzzle, tall ears
+const foxPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(C.fox); D.poly(g, [[-0.7, 1.2], [-1.4, 1.5], [-2.0, 1.25], [-2.05, 0.85], [-1.6, 0.8], [-0.7, 0.95]]);
+  g.fillStyle = ink(C.cream); D.poly(g, [[-1.75, 1.42], [-2.0, 1.25], [-2.05, 0.85], [-1.78, 0.84]]);
+  for (const x of [-0.72, -0.48, 0.42, 0.66]) { g.fillStyle = ink(x === -0.48 || x === 0.66 ? '#2e1d14' : '#4a2e1e'); D.rect(g, x - 0.08, 0, 0.16, 0.95, 0.06); }
+  g.fillStyle = ink(C.fox); D.ell(g, -0.1, 1.08, 1.0, 0.36);
+  g.fillStyle = ink(C.foxDark); D.ell(g, -0.25, 1.28, 0.7, 0.16);
+  g.fillStyle = ink(C.fox); D.ell(g, 0.84, 1.42, 0.34, 0.3); D.poly(g, [[0.95, 1.5], [1.65, 1.28], [1.62, 1.18], [0.95, 1.18]]);
+  g.fillStyle = ink(C.foxDark); D.poly(g, [[0.62, 1.6], [0.66, 2.12], [0.86, 1.66]]); D.poly(g, [[0.86, 1.66], [0.98, 2.14], [1.08, 1.62]]);
+  g.fillStyle = ink(C.cream); D.ell(g, 0.58, 1.0, 0.3, 0.3); D.poly(g, [[0.98, 1.3], [1.6, 1.22], [1.62, 1.16], [0.95, 1.12]]);
+  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 1.66, 1.24, 0.05, 0.05); D.ell(g, 1.0, 1.48, 0.05, 0.035);
+  g.fillStyle = ink('#e9c34a', 'print'); D.ell(g, 0.99, 1.49, 0.02, 0.018);
+  g.fillStyle = ink(shade(C.foxDark, -0.2), 'print'); for (let i = 0; i < 4; i++) D.rect(g, -0.75 + i * 0.28, 1.34, 0.05, 0.12, 0.02);
+}, { w: 4.5, h: 2.4, name: 'fox' });
+// a badger facing right: a low wide grey body, short black legs, a striped wedge of a head, a stubby tail
+const badgerPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(C.badgerDark); for (const x of [-0.8, -0.5, 0.45, 0.75]) D.rect(g, x - 0.14, 0, 0.28, 0.6, 0.08);
+  g.fillStyle = ink(C.badger); D.poly(g, [[-1.15, 0.95], [-1.45, 1.05], [-1.35, 0.8]]); D.ell(g, -0.1, 0.82, 1.18, 0.5);
+  g.fillStyle = ink(shade(C.badger, 0.12)); D.ell(g, -0.25, 1.02, 0.85, 0.25);
+  g.fillStyle = ink(C.badgerDark); D.ell(g, -0.1, 0.5, 0.95, 0.2);
+  g.fillStyle = ink('#efe8d8'); D.poly(g, [[0.7, 1.12], [1.0, 1.24], [1.7, 0.72], [1.68, 0.56], [0.75, 0.6]]);
+  g.fillStyle = ink(C.badgerDark); D.poly(g, [[0.82, 1.1], [1.0, 1.08], [1.6, 0.7], [1.5, 0.62]]); D.poly(g, [[0.75, 0.74], [0.9, 0.74], [1.4, 0.62], [1.2, 0.58]]);
+  g.fillStyle = ink(C.badgerDark); D.ell(g, 0.8, 1.16, 0.12, 0.1);
+  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 1.7, 0.62, 0.06, 0.05); D.ell(g, 1.22, 0.82, 0.04, 0.035);
+  g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, 1.23, 0.83, 0.015, 0.015);
+  g.fillStyle = ink(shade(C.badger, -0.25), 'print'); for (let i = 0; i < 7; i++) D.rect(g, -1.0 + i * 0.25, 0.95 + (i % 2) * 0.06, 0.04, 0.16, 0.02);
+  g.fillStyle = ink('#e9dfc8', 'print'); for (const x of [0.4, 0.68, 0.96]) D.poly(g, [[x, 0], [x + 0.06, 0], [x + 0.03, 0.08]]);
+}, { w: 3.6, h: 1.6, name: 'badger' });
+// the ridge's bear facing right: a big round hump, a heavy head with round ears and a pale muzzle, thick legs
+const bearPiece = () => P2.drawnPiece((g, ink) => {
+  for (const [x, dark] of [[-1.05, 1], [-0.6, 0], [0.55, 1], [1.0, 0]]) { g.fillStyle = ink(dark ? C.bearDark : shade(C.bearDark, 0.12)); D.rect(g, x - 0.25, 0, 0.5, 1.3, 0.14); }
+  g.fillStyle = ink(C.bear); D.ell(g, -0.1, 1.55, 1.5, 0.95); D.ell(g, -0.35, 2.0, 1.0, 0.7);
+  g.fillStyle = ink(shade(C.bear, 0.1)); D.ell(g, -0.5, 2.25, 0.7, 0.36);
+  g.fillStyle = ink(C.bear); D.ell(g, 1.3, 2.0, 0.62, 0.56);
+  g.fillStyle = ink(C.bearDark); D.ell(g, 0.95, 2.52, 0.2, 0.2); D.ell(g, 1.5, 2.55, 0.2, 0.2);
+  g.fillStyle = ink('#c9a57a'); D.ell(g, 1.82, 1.84, 0.34, 0.24);
+  g.fillStyle = ink('#c9a57a', 'print'); D.ell(g, 0.95, 2.5, 0.09, 0.09); D.ell(g, 1.5, 2.53, 0.09, 0.09);
+  g.fillStyle = ink('#1e140c', 'print'); D.ell(g, 2.08, 1.92, 0.1, 0.08); D.ell(g, 1.42, 2.14, 0.07, 0.07); D.rect(g, 1.78, 1.68, 0.24, 0.04, 0.02);
+  g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, 1.44, 2.16, 0.025, 0.025); for (const x of [0.4, 0.55, 0.85, 1.0, 1.15]) D.poly(g, [[x, 0], [x + 0.07, 0], [x + 0.035, 0.12]]);
+  g.fillStyle = ink(shade(C.bear, -0.22), 'print'); for (let i = 0; i < 8; i++) D.rect(g, -1.3 + i * 0.3, 1.9 + Math.sin(i) * 0.15, 0.05, 0.22, 0.02);
+}, { w: 4.8, h: 3.0, name: 'bear' });
 const BEAST = {
   boar: { piece: boarPiece, hp: 4, speed: 4.4, aggro: 12, reach: 2.6, windup: 0.42, cool: 1.4, scale: 1.2, colors: [C.boar, C.boarDark, C.cream] },
   wolf: { piece: () => wolfPiece(), hp: 3, speed: 5.3, aggro: 14, reach: 2.8, windup: 0.32, cool: 1.15, scale: 1.15, colors: [C.wolf, C.wolfDark, '#e9dfc8'] },
   // the pack's chief: a big soot-grey wolf with a black ruff and a red eye; it wakes when the pack is beaten
   chief: { piece: () => wolfPiece({ body: '#545866', dark: '#2e313c', belly: '#cfc6b2', eye: '#d8452a', mane: '#23252e', scar: '#e9dfc8', name: 'chief' }), hp: 14, dmg: 2, speed: 5.8, aggro: 22, reach: 3.6, windup: 0.55, cool: 0.95, scale: 1.95, colors: ['#545866', '#2e313c', '#d8452a'] },
+  // the brook's foxes: quick and frail, they dart in and snatch fruit from her bag
+  fox: { piece: foxPiece, hp: 2, speed: 6.4, aggro: 15, reach: 2.5, windup: 0.24, cool: 1.0, scale: 1.05, steals: true, colors: [C.fox, C.foxDark, C.cream] },
+  // the ridge's badgers: low, slow and stubborn, a long dig before the rush
+  badger: { piece: badgerPiece, hp: 6, speed: 3.7, aggro: 10, reach: 2.4, windup: 0.5, cool: 1.25, scale: 1.25, colors: [C.badger, C.badgerDark, '#efe8d8'] },
+  // the bear: sleeps in its cave until the badgers are beaten; slow to rise, heavy when it lands
+  bear: { piece: bearPiece, hp: 20, dmg: 2, speed: 4.3, aggro: 20, reach: 3.9, windup: 0.7, cool: 1.1, scale: 2.05, kb: 2.5, keep: 2.8, colors: [C.bear, C.bearDark, '#c9a57a'] },
 };
 const beastMat = {};
 const beasts = [];
@@ -784,20 +931,44 @@ const grannyPiece = () => P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#a8742e', 'print'); for (let i = 0; i < 6; i++) D.rect(g, -0.5 + i * 0.18, 1.86 + Math.abs(i - 2.5) * 0.06, 0.05, 0.16, 0.02);
   g.fillStyle = ink('#d9cdb2', 'print'); D.rect(g, 0.1, 1.0, 0.44, 0.04, 0.02);
 }, { w: 2.4, h: 3.3, name: 'granny' });
+// the fisher by the brook: a lanky old man in a wide straw hat and a blue smock, a white beard, a rod over his shoulder
+const fisherPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#c49a66'); D.poly(g, [[-0.5, 1.5], [-0.36, 1.58], [1.2, 4.1], [1.12, 4.16]]);
+  g.fillStyle = ink('#2a1a10'); D.ell(g, -0.28, 0.1, 0.24, 0.1); D.ell(g, 0.3, 0.1, 0.24, 0.1);
+  g.fillStyle = ink('#5b4a3a'); D.rect(g, -0.42, 0.12, 0.3, 1.0, 0.08); D.rect(g, 0.06, 0.12, 0.3, 1.0, 0.08);
+  g.fillStyle = ink('#4f6f98'); D.poly(g, [[-0.62, 0.95], [0.6, 0.95], [0.44, 2.35], [-0.46, 2.35]]);
+  g.fillStyle = ink(shade('#4f6f98', -0.18)); D.rect(g, -0.6, 0.95, 1.2, 0.18, 0.06);
+  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.08, 2.66, 0.3, 0.32);
+  g.fillStyle = ink('#f1ece2'); D.poly(g, [[-0.1, 2.56], [0.4, 2.56], [0.3, 2.06], [0.14, 1.9], [0.0, 2.1]]);
+  g.fillStyle = ink('#d8b35c'); D.ell(g, 0.06, 2.92, 0.85, 0.13); D.ell(g, 0.04, 3.08, 0.38, 0.2);
+  g.fillStyle = ink(shade('#4f6f98', -0.1)); D.poly(g, [[0.25, 2.2], [0.48, 2.28], [0.78, 1.6], [0.56, 1.52]]);
+  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.68, 1.5, 0.11, 0.1);
+  g.fillStyle = ink('#9a6a3a'); D.rect(g, 0.5, 1.0, 0.5, 0.4, 0.08);
+  g.fillStyle = ink('#9fb0b0', 'print'); D.poly(g, [[0.55, 1.2], [0.95, 1.2], [1.05, 1.32], [0.95, 1.36], [0.55, 1.3]]);
+  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.24, 2.7, 0.04, 0.045);
+  g.fillStyle = ink('#c99272', 'print'); D.ell(g, 0.38, 2.6, 0.06, 0.06);
+  g.fillStyle = ink('#a8742e', 'print'); D.rect(g, -0.32, 3.0, 0.72, 0.05, 0.02);
+  g.fillStyle = ink('#f3e7cb', 'print'); D.rect(g, -0.4, 1.55, 0.8, 0.04, 0.02);
+}, { w: 2.8, h: 4.4, name: 'fisher' });
 const NPC_AT = [13.8, 1.6], CHIEF_AT = [-12, -32.5];
-let npc = null;
-function placeGranny(x, z) {
-  const [pts, paint] = grannyPiece();
-  const h = popup(pts, null, { materials: H.printed(pts, paint), x, z, scale: 1.15, yaw: 0, solid: 0.6 });
-  h.group.children[0].children[0].name = 'granny';
-  npc = { h, x, z, face: -1, flipS: -1, bob: 0, y0: h.group.position.y };
+const FISHER_AT = [-47.5, -2.4], BEAR_AT = [-21, -58.5], CAVE_AT = [-22, -63.5];
+// the two keepers of errands: who stands where, their name on the talk card, where she wakes after a fall near them
+const npcs = [];
+let npc = null, fisher = null;
+function placeNpc(id, piece, x, z, scale) {
+  const [pts, paint] = piece();
+  const h = popup(pts, null, { materials: H.printed(pts, paint), x, z, scale, yaw: 0, solid: 0.6 });
+  h.group.children[0].children[0].name = id;
+  const o = { id, h, x, z, face: -1, flipS: -1, bob: 0, y0: h.group.position.y, who: id === 'granny' ? '과수원 할머니' : '개울가 어부 할아버지' };
+  npcs.push(o); return o;
 }
+function placeGranny(x, z) { npc = placeNpc('granny', grannyPiece, x, z, 1.15); }
 
 // ---- 10. ?test: the material on a few cards under the final light and lens ------------------------------------------
 const flowerSpots = [], skeps = [];
 let heroDollNode = null;
 const keepOut = [], mark = (x, z, r) => keepOut.push([x, z, r]);
-const free = (x, z, m = 0) => TRACK.dist(x, z) > 2.4 + m && keepOut.every(([hx, hz, r]) => Math.hypot(x - hx, z - hz) > r + m);
+const free = (x, z, m = 0) => TRACKS.every((T) => T.dist(x, z) > 2.4 + m) && STREAM.dist(x, z) > 3.2 + m && keepOut.every(([hx, hz, r]) => Math.hypot(x - hx, z - hz) > r + m);
 function placeHero(x, z) {
   heroDollNode = heroDoll(SAVED_LOOK());
   H.setHero(popup(null, null, { node: heroDollNode, height: 3.1, x, z, sway: 0.15, scale: 1.25 }), { stride: (w, g) => heroDollNode.userData.stride(w, g) });
@@ -823,12 +994,51 @@ function buildWorld() {
   for (const [x, z, yaw] of [[HUT.x + 0.5, HUT.z + 6.8, -0.1], [HUT.x + 5.6, HUT.z + 5.2, -0.7]]) { card('fence', 2, K.fence, x, z, { yaw }); walk.wall(x - Math.cos(yaw) * 2.6, z + Math.sin(yaw) * 2.6, x + Math.cos(yaw) * 2.6, z - Math.sin(yaw) * 2.6, { r: 0.35, name: 'fence' }); mark(x, z, 2.8); }
   { const x = 6.6, z = 3.2; card('sign', 1, K.sign, x, z, { yaw: -0.3, solid: 0.3 }); mark(x, z, 1.4); }
   // the groves (fruit trees in loose rows), the dens (open clearings), a few hillocks for volume
-  const groves = [[PLUM_GROVE, 'plum'], [APRICOT_GROVE, 'apricot'], [PEAR_GROVE, 'pear'], [[17, -15], 'apricot'], [[-2, 0], 'plum']];
+  const groves = [[PLUM_GROVE, 'plum'], [APRICOT_GROVE, 'apricot'], [PEAR_GROVE, 'pear'], [[17, -15], 'apricot'], [[-2, 0], 'plum'], [APPLE_GROVE, 'apple'], [[-52, -44], 'pear']];
   const DENS = [[[-23, -3], ['boar']], [[-3, -14], ['wolf']], [[14, -26], ['boar', 'boar']], [[-27, -18], ['wolf', 'wolf']], [[-6, -31], ['boar']], [[24, -13], ['wolf']]];
   for (const [[x, z]] of DENS) mark(x, z, 3.6);
   mark(CHIEF_AT[0], CHIEF_AT[1], 5); mark(CHIEF_AT[0], CHIEF_AT[1] + 6, 4);   // the chief's clearing, open toward the lens
   mark(NPC_AT[0], NPC_AT[1], 1.6); mark(NPC_AT[0], NPC_AT[1] + 3.2, 2.8);         // nothing tall between the keeper and the lens
   mark(HERO_AT[0], HERO_AT[1], 2.5);
+  // the new regions' clearings: the fisher's yard, the fox earths, the badger setts, the bear's cave mouth
+  const WEST_DENS = [[[-49, -19], ['fox', 'fox']], [[-57, 3], ['fox']], [[-46, -33], ['fox', 'fox']]];
+  const RIDGE_DENS = [[[-1, -44], ['badger']], [[17, -57], ['badger']], [[-17, -48], ['badger']]];
+  for (const [[x, z]] of [...WEST_DENS, ...RIDGE_DENS]) mark(x, z, 3.6);
+  mark(MILL.x, MILL.z, 4.2); mark(FISHER_AT[0], FISHER_AT[1], 1.6); mark(FISHER_AT[0], FISHER_AT[1] + 3.2, 2.8);
+  mark(BEAR_AT[0], BEAR_AT[1], 5); mark(BEAR_AT[0], BEAR_AT[1] + 6, 4); mark(CAVE_AT[0], CAVE_AT[1], 4.5);
+  // the brook: no wading (the bridge is the way across); its railings; reeds along both banks
+  walk.block((x, z) => inBrook(x, z, -0.2));
+  for (const dz of [-1.75, 1.75]) {
+    card('railing', 1, K.railing, BRIDGE.x, BRIDGE.z + dz, { yaw: 0, solid: 0 });
+    walk.wall(BRIDGE.x - BRIDGE.half - 0.4, BRIDGE.z + dz, BRIDGE.x + BRIDGE.half + 0.4, BRIDGE.z + dz, { r: 0.3, name: 'railing' });
+  }
+  mark(BRIDGE.x, BRIDGE.z, 5.5);
+  rnd = P2.rng(331);
+  for (let i = 4; i < STREAM.pts.length - 4; i += 3) {
+    const [x0, z0] = STREAM.pts[i], [x1, z1] = STREAM.pts[i + 1], n = Math.hypot(x1 - x0, z1 - z0) || 1, side = rnd() < 0.5 ? -1 : 1;
+    const x = x0 - (z1 - z0) / n * 3.0 * side, z = z0 + (x1 - x0) / n * 3.0 * side;
+    if (Math.hypot(x - BRIDGE.x, z - BRIDGE.z) < 6.5 || x < WALK.x0 - 20 || z < WALK.z0 - 24 || z > WALK.z1 + 16 || keepOut.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r)) continue;
+    card('reeds', 3, K.reeds, x, z, { sway: 0.8, scale: between(0.85, 1.1), edge: 0.03 });
+  }
+  // the fisher's hut on the far bank: a smaller box fold, his punt pulled up on the bank, a rack of drying fish
+  { const mill = boxFold({ w: 4.6, d: 3.6, wallH: 3.0, roofH: 2.3, paper: H.paper, seed: 83, paints: { front: paintHutFront, gable: paintHutGable, roof: paintThatch }, print: H.cardOpts(MILL.x, MILL.z) });
+    H.glowing(popup(null, null, { node: mill, height: 5.4, x: MILL.x, z: MILL.z, yaw: MILL.yaw, solid: 2.8 }).group); }
+  for (const [k, x, z, yaw] of [['punt', -43.2, 5.5, 0.15], ['rack', MILL.x + 5.6, MILL.z + 1.4, -0.2], ['logs', MILL.x - 3.6, MILL.z + 2.6, 0.2], ['basket', MILL.x + 2.4, MILL.z + 3.2, 0], ['sign', -30, -4.2, 0.2]]) {
+    card(k, 1, K[k], x, z, { yaw: Math.atan2(H.camera.position.x - x, H.camera.position.z - z) * 0.3 + yaw, solid: 0.5 }); mark(x, z, 1.6);
+  }
+  // the ridge: the bear's cave against the slope, stands of pines, the stone-apple grove, boulders
+  card('cave', 1, K.cave, CAVE_AT[0], CAVE_AT[1], { yaw: 0.1, solid: 2.6 });
+  rnd = P2.rng(417);
+  for (const [cx, cz, n] of [[-29, -66, 3], [-6, -68, 3], [14, -68, 3], [26, -62, 2], [27, -45, 2], [-31, -44, 2], [-2, -52, 1], [20, -52, 1]]) {
+    for (let i = 0, tries = 0; i < n && tries < 30; tries++) {
+      const x = cx + (rnd() - 0.5) * 7, z = cz + (rnd() - 0.5) * 5;
+      if (!free(x, z, 0.8) || x < WALK.x0 + 1 || x > WALK.x1 + 3) continue;
+      pine(x, z, between(0.85, 1.1)); mark(x, z, 3.2); i++;
+    }
+  }
+  for (const [x, z] of [[-20, -40], [10, -40], [-28, -60], [24, -46], [2, -66]]) if (free(x, z, 1)) { for (let k = 0; k < 3; k++) rock(x + (k - 1) * 1.9, z + (k % 2) * 0.8, between(0.85, 1.2)); mark(x, z, 3.6); }
+  // the brook side: willows (wild crowns), poplars along the far bank
+  for (const [x, z] of [[-60, -8], [-52, 8], [-58, -40], [-62, -26], [-50, -52], [-44, -62], [-56, 14]]) if (free(x, z, 1)) { if (rnd() < 0.5) poplar(x, z, between(0.9, 1.05)); else fruitTree('wild', x, z, { fruit: false, scale: between(0.9, 1.05) }); mark(x, z, 3.4); }
   rnd = P2.rng(211);
   for (const [[gx, gz], kind] of groves) {
     const n = kind === 'plum' && gx > -5 ? 3 : 7;
@@ -846,7 +1056,11 @@ function buildWorld() {
   // the beasts at their dens
   for (const [[x, z], kinds] of DENS) kinds.forEach((k, i) => beast(k, x + i * 2.6 - (kinds.length - 1) * 1.3, z + i * 0.8));
   beast('chief', CHIEF_AT[0], CHIEF_AT[1]); beasts[beasts.length - 1].dormant = true;
+  // the new regions' beasts come after the chief (a save made before them keeps its order)
+  for (const [[x, z], kinds] of [...WEST_DENS, ...RIDGE_DENS]) kinds.forEach((k, i) => beast(k, x + i * 2.6 - (kinds.length - 1) * 1.3, z + i * 0.8));
+  beast('bear', BEAR_AT[0], BEAR_AT[1]); beasts[beasts.length - 1].dormant = true;
   placeGranny(NPC_AT[0], NPC_AT[1]);
+  fisher = placeNpc('fisher', fisherPiece, FISHER_AT[0], FISHER_AT[1], 1.1);
 
   // the fill: a slow noise decides wild trees (high), groups (middle) and clearings (low), only where the walking
   // camera can show it. Every cell draws from its own seed, so the same pieces stand at the same places.
@@ -869,7 +1083,7 @@ function buildWorld() {
     });
   };
   const fill = (see, cell, res) => {
-    for (let gz = -66; gz <= 24; gz += cell) for (let gx = -70; gx <= 60; gx += cell) {
+    for (let gz = -100; gz <= 24; gz += cell) for (let gx = -106; gx <= 60; gx += cell) {
       rnd = P2.rng(cellSeed(gx, gz, 19));
       const x = gx + (rnd() - 0.5) * cell * 0.8, z = gz + (rnd() - 0.5) * cell * 0.8, l = lush(x, z);
       if (!see(x, z) || l < 0.3 || placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < cell * 0.95)) continue;
@@ -879,13 +1093,13 @@ function buildWorld() {
       const behind = z < WALK.z0 - 2 || x < WALK.x0 - 5 || x > WALK.x1 + 5;
       if (l > 0.56 && behind && free(x, z, 1.4) && trees.every(([tx, tz]) => Math.hypot(x - tx, z - tz) > 5)) {
         trees.push([x, z]);
-        if (rnd() < 0.45) poplar(x, z, between(0.9, 1.1)); else fruitTree('wild', x, z, { fruit: false, scale: between(0.9, 1.1) });
+        if (z < -40 && x > WALK.x0 - 4) pine(x, z, between(0.9, 1.15)); else if (rnd() < 0.45) poplar(x, z, between(0.9, 1.1)); else fruitTree('wild', x, z, { fruit: false, scale: between(0.9, 1.1) });
       } else if (free(x, z, 0.8)) group(x, z, kindsFor(3 + Math.floor(rnd() * 3)), 1.05);
     }
   };
   fill((x, z) => H.inFrame(x, z, 0.12, 3) || H.inReach(x, z, 0.02, 3), 4.2);
   // small fillers between the groups: tufts and flowers, never in the clearings
-  for (let gz = -60; gz <= 18; gz += 3.4) for (let gx = -62; gx <= 52; gx += 3.4) {
+  for (let gz = -96; gz <= 18; gz += 3.4) for (let gx = -100; gx <= 52; gx += 3.4) {
     rnd = P2.rng(cellSeed(gx, gz, 69));
     const x = gx + (rnd() - 0.5) * 2.4, z = gz + (rnd() - 0.5) * 2.4;
     if (!H.inReach(x, z, 0.02, 1) || lush(x, z) < 0.33 || !free(x, z, 0.3) || placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < 2.4)) continue;
@@ -913,9 +1127,9 @@ H.onRestart(() => life.reset(H.target));
 // ---- 13. the game: the orchard keeper's errands ----------------------------------------------------------------------
 // A chain of errands gives the wandering a point: meet the keeper, pick fruit for her jam, drive off the boars, beat the
 // wolf pack, then its chief wakes at the north-west end of the track. Each errand pays: a heart more, a harder staff.
-const NEED = { plum: 3, apricot: 3, pear: 2 };
-const NAME = { plum: '자두', apricot: '살구', pear: '배', berry: '산딸기' };
-const G = { hp: 5, maxHp: 5, bonusHp: 0, power: 1, bag: { plum: 0, apricot: 0, pear: 0, berry: 0 }, picked: 0, taken: 0, invuln: 0, atk: -1, atkHit: false,
+const NEED = { plum: 3, apricot: 3, pear: 2 }, NEED_APPLE = 4;
+const NAME = { plum: '자두', apricot: '살구', pear: '배', apple: '돌사과', berry: '산딸기' };
+const G = { hp: 5, maxHp: 5, bonusHp: 0, power: 1, boots: false, region: 'orchard', regionT: 0, bag: { plum: 0, apricot: 0, pear: 0, apple: 0, berry: 0 }, picked: 0, taken: 0, invuln: 0, atk: -1, atkHit: false,
   dead: false, deadT: 0, won: false, armed: false, flights: [], flinch: 0, t: 0, playT: 0, quest: 'meet', talk: null,
   mode: 'title', started: false, name: '채집꾼' };
 // settings: sound, the camera's height and distance, the lens, difficulty (kept between visits when storage allows)
@@ -936,7 +1150,8 @@ const sound = (size, up) => H.recordFlap({ size, up });
 // music and effects (audio.js): a score per scene, recordings for the deeds, placed by where they happen
 const AU = createAudio(H);
 addEventListener('keydown', () => AU.boot()); addEventListener('pointerdown', () => AU.boot());
-const BEAST_VOICE = { boar: ['boar_alert', 'boar_hurt', 1], wolf: ['wolf_alert', 'wolf_hurt', 1], chief: ['wolf_alert', 'wolf_hurt', 0.72] };
+const BEAST_VOICE = { boar: ['boar_alert', 'boar_hurt', 1], wolf: ['wolf_alert', 'wolf_hurt', 1], chief: ['wolf_alert', 'wolf_hurt', 0.72],
+  fox: ['fox_alert', 'fox_hurt', 1], badger: ['badger_alert', 'badger_hurt', 1], bear: ['bear_roar', 'bear_hurt', 1] };
 function sfxAt(name, q, { vol = 1, rate = 1 } = {}) {
   const p = hero(), d = Math.hypot(q.x - p.x, q.z - p.z);
   AU.sfx(name, { vol: vol * Math.max(0.12, 1 - d / 28), rate, pan: Math.max(-0.7, Math.min(0.7, (q.x - p.x) / 14)) });
@@ -944,10 +1159,14 @@ function sfxAt(name, q, { vol = 1, rate = 1 } = {}) {
 const of = (kind) => beasts.filter((b) => b.kind === kind);
 const beaten = (kind) => of(kind).filter((b) => b.dead).length;
 const chief = () => of('chief')[0];
+const bear = () => of('bear')[0];
 const nearAt = (list) => { const p = hero(); let best = null, bd = Infinity; for (const o of list) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < bd) { bd = d; best = o; } } return best; };
 const posOf = (b) => ({ x: b.h.group.position.x, z: b.h.group.position.z });
 const haveFruit = () => Object.entries(NEED).every(([k, n]) => G.bag[k] >= n);
 const npcSpot = () => npc && { x: npc.x, z: npc.z };
+const fisherSpot = () => fisher && { x: fisher.x, z: fisher.z };
+const fruitTo = (kind) => { const want = sources.filter((s) => s.kind === kind); return nearAt(want.filter((s) => s.fruits.some((f) => f.mesh.visible))) || nearAt(want); };
+const huntTo = (kind) => () => nearAt(of(kind).filter((b) => !b.dead).map(posOf));
 const QUEST = {
   meet: { title: '오두막 할머니에게 말 걸기', prog: () => '할머니 곁에서 스페이스', to: npcSpot },
   fruit: { title: '잼 열매 모아 오기', prog: () => Object.entries(NEED).map(([k, n]) => `${NAME[k]} ${Math.min(G.bag[k], n)}/${n}`).join(' · '),
@@ -957,6 +1176,13 @@ const QUEST = {
   wolf: { title: '늑대 무리 물리치기', prog: () => `늑대 ${beaten('wolf')}/${of('wolf').length}`, to: () => nearAt(of('wolf').filter((b) => !b.dead).map(posOf)) },
   chief: { title: '늑대 우두머리 물리치기', prog: () => `북서쪽 언덕 아래 · 우두머리 기운 ${Math.max(0, chief().hp)}/${beastMax(chief())}`, to: () => posOf(chief()) },
   home: { title: '할머니에게 돌아가기', prog: () => '과수원을 지켜 냈다', to: npcSpot },
+  // the second half: across the bridge to the fisher, then up the old track to the pine ridge
+  fisher: { title: '개울가 어부 할아버지 찾아가기', prog: () => '서쪽 길 · 나무다리 건너', to: fisherSpot },
+  fox: { title: '여우 쫓아내기', prog: () => `여우 ${beaten('fox')}/${of('fox').length}`, to: huntTo('fox') },
+  foxBack: { title: '어부 할아버지에게 알리기', prog: () => '여우들이 달아났다', to: fisherSpot },
+  badger: { title: '오소리 쫓아내기', prog: () => `북쪽 솔바람 능선 · 오소리 ${beaten('badger')}/${of('badger').length}`, to: huntTo('badger') },
+  bear: { title: '능선의 큰곰 물리치기', prog: () => `동굴 앞 · 큰곰 기운 ${Math.max(0, bear().hp)}/${beastMax(bear())}`, to: () => posOf(bear()) },
+  apple: { title: '돌사과 따서 할머니께', prog: () => (G.bag.apple >= NEED_APPLE ? '할머니에게 가져가자' : `돌사과 ${G.bag.apple}/${NEED_APPLE}`), to: () => (G.bag.apple >= NEED_APPLE ? npcSpot() : fruitTo('apple')) },
   done: { title: '과수원에 평화가', prog: () => '', to: () => null },
 };
 
@@ -977,7 +1203,7 @@ const fruitIcon = (kind) => {
 };
 const arrowSVG = `<svg id="arrow" viewBox="0 0 24 24" width="26" height="26"><path d="M12 2.2 20 12.4h-4.6v9.2H8.6v-9.2H4z" fill="#bf5236" stroke="#4a2414" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 5.2 16.4 11" stroke="#f3cfa8" stroke-width="1.2" stroke-linecap="round" opacity=".8"/></svg>`;
 const ledger = document.createElement('div'); ledger.className = 'ledger';
-ledger.innerHTML = `<div class="title">들판 일지</div><div class="hearts" id="hearts"></div><div class="rule"></div>
+ledger.innerHTML = `<div class="title">들판 일지<span class="region" id="region"></span></div><div class="hearts" id="hearts"></div><div class="rule"></div>
   <div class="bag">${Object.keys(NAME).map((k) => `<span class="item" title="${NAME[k]}">${fruitIcon(k)}<b id="n-${k}">0</b></span>`).join('')}</div><div class="rule"></div>
   <div class="quest"><div class="qhead">${arrowSVG}<span>할 일</span><span class="qstaff" id="qstaff"></span></div><div class="qtitle" id="qtitle"></div><div class="qprog" id="qprog"></div></div>`;
 const sheet = document.createElement('div'); sheet.className = 'sheet';
@@ -990,9 +1216,10 @@ function ui(bump = null) {
   const hearts = $('hearts');
   if (hearts.children.length !== G.maxHp) hearts.innerHTML = heartSVG.repeat(G.maxHp);
   hearts.querySelectorAll('svg').forEach((s, i) => s.classList.toggle('lost', i >= G.hp));
-  for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', G.quest === 'fruit' && NEED[k] > G.bag[k]); }
+  for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', (G.quest === 'fruit' && NEED[k] > G.bag[k]) || (G.quest === 'apple' && k === 'apple' && G.bag.apple < NEED_APPLE)); }
   const q = QUEST[G.quest]; $('qtitle').textContent = q.title; $('qprog').textContent = q.prog();
-  $('qstaff').textContent = G.power > 1 ? '참나무 지팡이' : '';
+  $('qstaff').textContent = [G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화'].filter(Boolean).join(' · ');
+  $('region').textContent = REGION_NAME[G.region] || '';
   if (bump) { const el = $(bump)?.closest('.item, .quest, .hearts'); if (el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
 }
 function showSheet(html) { sheet.innerHTML = `<div class="neat">${html}</div>`; sheet.classList.add('on'); }
@@ -1009,13 +1236,23 @@ function checkQuest() {
   if (G.quest === 'boar' && beaten('boar') >= of('boar').length) { G.quest = 'boarBack'; ui('qtitle'); AU.jingle('quest'); note('<small>멧돼지를 모두 쫓아냈다</small>할머니에게 알리자'); }
   else if (G.quest === 'wolf' && beaten('wolf') >= of('wolf').length) summonChief();
   else if (G.quest === 'chief' && chief().dead) { G.quest = 'home'; ui('qtitle'); AU.jingle('quest'); note('<small>우두머리가 쓰러졌다</small>할머니에게 돌아가자'); }
+  else if (G.quest === 'fox' && beaten('fox') >= of('fox').length) { G.quest = 'foxBack'; ui('qtitle'); AU.jingle('quest'); note('<small>여우들이 달아났다</small>어부 할아버지에게 알리자'); }
+  else if (G.quest === 'badger' && beaten('badger') >= of('badger').length) summonBear();
+  else if (G.quest === 'bear' && bear().dead) { G.quest = 'apple'; ui('qtitle'); AU.jingle('quest'); note('<small>큰곰이 산 너머로 달아났다</small>돌사과를 따서 할머니께 가져가자', 4.4); }
+}
+function wake(b, roar, rate) {
+  b.dormant = false; b.hp = beastMax(b);
+  H.fold(b.h, true, 0.4);
+  AU.jingle('wake'); setTimeout(() => AU.sfx(roar, { vol: 1, jitter: 0, rate }), 250);
+  setTimeout(() => { const q = b.h.group.position; burst(q.x, 2, q.z, b.B.colors, 30, 1.6); sound(0.9, true); }, 500);
 }
 function summonChief() {
-  const b = chief(); b.dormant = false; b.hp = beastMax(b);
-  H.fold(b.h, true, 0.4);
-  AU.jingle('wake'); setTimeout(() => AU.sfx('chief_roar', { vol: 1, jitter: 0 }), 250);
-  setTimeout(() => { const q = b.h.group.position; burst(q.x, 2, q.z, b.B.colors, 30, 1.6); sound(0.9, true); }, 500);
+  wake(chief(), 'chief_roar', 1);
   G.quest = 'chief'; ui('qtitle'); note('<small>멀리서 우렁찬 울음소리…</small>늑대 우두머리가 깨어났다!', 4.4);
+}
+function summonBear() {
+  wake(bear(), 'bear_roar', 0.9);
+  G.quest = 'bear'; ui('qtitle'); note('<small>능선 동굴에서 땅이 울린다…</small>큰곰이 잠에서 깼다!', 4.4);
 }
 
 // the keeper's lines: Space turns the page; what she says depends on the errand
@@ -1030,25 +1267,55 @@ const SAY = {
     then: () => { G.power = 2; G.hp = G.maxHp; ui('qstaff'); setQuest('wolf'); } }),
   wolf: () => ({ lines: [`늑대가 아직 ${of('wolf').length - beaten('wolf')}마리 남았어. 날쌔니 조심하렴.`] }),
   chief: () => ({ lines: ['우두머리는 북서쪽 언덕 아래 굴에 산단다. 덩치가 크고 한 번 물면 마음 두 개가 날아가.', '움츠렸다 덤빌 때 피하고, 그 틈에 때리렴. 산딸기도 넉넉히 챙기고!'] }),
-  home: () => ({ lines: ['해냈구나! 우두머리가 사라지니 과수원이 다시 숨을 쉬는구나.', `올가을엔 네 덕에 잼 항아리가 가득하겠어. 정말 고맙다, ${NM()}.`], then: win }),
+  home: () => ({ lines: ['해냈구나! 우두머리가 사라지니 과수원이 다시 숨을 쉬는구나.', `네 덕에 잼 항아리가 가득하겠어. 정말 고맙다, ${NM()}.`,
+    '그런데 걱정이 하나 남았단다. 서쪽 개울가에 사는 <b>어부 할아버지</b>가 한참 소식이 없어.', '갈림길에서 <b>서쪽 길</b>로 가서 나무다리를 건너면 그 집이 보일 게다. 한번 들여다봐 주렴.'],
+    then: () => { G.hp = G.maxHp; ui('hearts'); setQuest('fisher'); } }),
+  fisher: () => ({ lines: ['어부 할아버지는 서쪽 개울 건너에 산단다. 개울엔 다리가 하나뿐이니 길을 따라가렴.'] }),
+  fox: () => ({ lines: ['여우라니, 고약한 녀석들! 가방을 꼭 여미렴.'] }),
+  foxBack: () => ({ lines: ['어부 할아버지에게 먼저 알려 드리렴. 기다리고 계실 게다.'] }),
+  badger: () => ({ lines: ['솔바람 능선은 옛길을 따라 북쪽 끝까지 올라가면 나온단다. 오소리는 굼떠도 한 번 들이받으면 아프단다.'] }),
+  bear: () => ({ lines: ['큰곰이라니! 몸집이 커서 한 번 덮치면 마음 두 개가 날아가. 일어서는 틈을 노리렴.', '산딸기를 넉넉히 챙겨 가거라.'] }),
+  apple: () => (G.bag.apple >= NEED_APPLE
+    ? { lines: ['세상에, 능선의 돌사과로구나! 이 향을 얼마 만에 맡아 보는지.', '오늘 밤엔 사과 파이를 굽자꾸나. 어부 영감도 불러야지.', `과수원도, 개울도, 능선도 네가 다 지켜 냈구나. 정말 고맙다, ${NM()}.`],
+      then: () => { G.bag.apple -= NEED_APPLE; win(); } }
+    : { lines: [`돌사과는 능선 사과나무에 달려 있단다. ${QUEST.apple.prog()}`] }),
 };
-function startTalk() {
-  const s = SAY[G.quest]?.(); if (!s) return;
-  G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); sound(0.12, true); AU.blips(5, 74);
+// the fisher's lines: the brook's errands are his; on the orchard's errands he only chats
+const SAY_FISHER = {
+  fisher: () => ({ lines: [`허허, 낯선 손님이로군. 과수원 할멈이 보냈다고? 반갑네, ${NM()}.`, '요즘 개울가에 <b>여우</b>들이 들끓어서 말이야. 그물에 든 물고기를 몽땅 채 간다네.', '<b>여우 5마리</b>를 쫓아내 주게. 날쌔고 약은 놈들이라, 물리면 가방 속 <b>열매를 훔쳐</b> 달아나니 조심하고.'],
+    then: () => setQuest('fox') }),
+  fox: () => ({ lines: [`여우가 아직 ${of('fox').length - beaten('fox')}마리 남았네. 개울 위아래 굴에 숨어 있지.`, '움츠렸다가 튀어나오니, 그때 옆으로 비키게.'] }),
+  foxBack: () => ({ lines: ['고맙네! 이제야 그물을 편히 걷겠구먼.', '내가 엮은 <b>갈대 장화</b>일세. 가볍고 질겨서 발이 훨씬 빨라질 게야. <small>이동 속도 +20%</small>',
+    '그런데 북쪽 <b>솔바람 능선</b>이 소란하다네. <b>오소리</b>들이 돌사과나무 뿌리를 파헤친다지 뭔가.', '오소리 3마리를 쫓아 주게. 할멈 과수원 옛길을 따라 북쪽 끝까지 오르면 능선이야.'],
+    then: () => { G.boots = true; applyBoots(); G.hp = G.maxHp; ui('qstaff'); ui('hearts'); setQuest('badger'); } }),
+  badger: () => ({ lines: [`오소리가 아직 ${of('badger').length - beaten('badger')}마리 남았다지. 굼떠도 땅을 파다 들이받는 힘이 세다네.`] }),
+  bear: () => ({ lines: ['큰곰이 깼다고? 그 녀석은 겨울잠 자는 동굴을 오소리들이 지켜 주던 게야.', '덮치기 전에 몸을 크게 일으키니, 그 틈에 비켜서 치게.'] }),
+  apple: () => ({ lines: ['돌사과라… 할멈이 좋아하던 게지. 얼른 가져다드리게.'] }),
+};
+const FISHER_IDLE = () => ({ lines: ['허허, 물고기가 통 안 무는구먼.', '할멈 과수원 일부터 도와드리게. 나중에 내 얘기도 좀 들어 주고.'] });
+let talkWho = null;
+function startTalk(who = nearestNpc()) {
+  if (!who) return;
+  const s = who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
+  talkWho = who;
+  G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); sound(0.12, true); AU.blips(5, who === fisher ? 58 : 74);
 }
-function showTalk() { talkEl.innerHTML = `<div class="who">과수원 할머니</div><div class="say">${G.talk.lines[G.talk.i]}</div><div class="more">${G.talk.i < G.talk.lines.length - 1 ? '스페이스 ▸' : '스페이스 ✕'}</div>`; talkEl.classList.add('on'); }
+function showTalk() { talkEl.innerHTML = `<div class="who">${talkWho?.who || '과수원 할머니'}</div><div class="say">${G.talk.lines[G.talk.i]}</div><div class="more">${G.talk.i < G.talk.lines.length - 1 ? '스페이스 ▸' : '스페이스 ✕'}</div>`; talkEl.classList.add('on'); }
 function nextTalk() {
   G.talk.i++;
-  if (G.talk.i < G.talk.lines.length) { showTalk(); AU.blips(4, 74); return; }
+  if (G.talk.i < G.talk.lines.length) { showTalk(); AU.blips(4, talkWho === fisher ? 58 : 74); return; }
   const then = G.talk.then; G.talk = null; talkEl.classList.remove('on'); then?.();
 }
-const nearNpc = () => npc && Math.hypot(hero().x - npc.x, hero().z - npc.z) < 4.6;
+const nearestNpc = () => npcs.find((o) => Math.hypot(hero().x - o.x, hero().z - o.z) < 4.6) || null;
+const nearNpc = () => !!nearestNpc();
+// the fisher's reed boots: she walks a fifth quicker
+const applyBoots = () => { H.speedMul = G.boots ? 1.2 : 1; };
 function win() {
   G.quest = 'done'; G.won = true; ui(); dispatchEvent(new Event('blur'));
   const secs = Math.round(G.playT), mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
   burst(npc.x, 3, npc.z, [C.apricot, C.plum, C.pear, C.cream], 40, 1.4); sound(0.9, true); AU.jingle('win');
   store.del(SAVE_KEY);
-  showSheet(`<h2>과수원에 평화가</h2>${NM()}, 할머니의 부탁을 모두 들어주었어요.<br>난이도 ${DF().name} · 걸린 시간 <b>${mm}:${ss}</b> · 딴 열매 <b>${G.picked}</b>개 · 다친 횟수 <b>${G.taken}</b><small>R 키를 누르면 표지로</small>`);
+  showSheet(`<h2>과수원에 평화가</h2>${NM()}, 과수원과 개울과 능선의 부탁을 모두 들어주었어요.<br>난이도 ${DF().name} · 걸린 시간 <b>${mm}:${ss}</b> · 딴 열매 <b>${G.picked}</b>개 · 다친 횟수 <b>${G.taken}</b><small>R 키를 누르면 표지로</small>`);
 }
 ui();
 
@@ -1091,20 +1358,20 @@ function strike() {
     const q = b.h.group.position, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), big = (b.B.scale - 1.2) * 1.4;
     if (d > 3.9 + big || (d > 1.6 + big && (dx * fx + dz * fz) / d < 0.2)) continue;
     hit++; b.hp -= G.power; save.soon(); b.hurt = 0.32; b.wind = -1; b.cool = Math.max(b.cool, 0.6);
-    const kb = b.kind === 'chief' ? 4 : 9; b.kx = dx / (d || 1) * kb; b.kz = dz / (d || 1) * kb;
+    const kb = b.B.kb ?? (b.kind === 'chief' ? 4 : 9); b.kx = dx / (d || 1) * kb; b.kz = dz / (d || 1) * kb;
     burst(q.x, 1.4, q.z, b.B.colors, 10);
     sound(0.3, false); AU.sfx('hit', { vol: 0.9 }); const [, ouch, r] = BEAST_VOICE[b.kind]; sfxAt(ouch, q, { vol: b.hp <= 0 ? 0.9 : 0.7, rate: r });
     if (b.hp <= 0) defeat(b);
   }
-  if (hit && G.quest === 'chief') ui();
+  if (hit && (G.quest === 'chief' || G.quest === 'bear')) ui();
   if (!hit) pickFrom(p);
 }
 function defeat(b) {
   b.dead = true; b.hurt = 0;
   b.h.group.rotation.z = 0; b.h.group.position.y = b.y0;
   H.fold(b.h, false, 0.12);
-  const q = b.h.group.position; burst(q.x, 1.2, q.z, b.B.colors, b.kind === 'chief' ? 40 : 22, b.kind === 'chief' ? 2 : 1.3);
-  setTimeout(() => AU.sfx('defeat', { vol: b.kind === 'chief' ? 1 : 0.75, rate: b.kind === 'chief' ? 0.8 : 1 }), 120);
+  const boss = b.kind === 'chief' || b.kind === 'bear', q = b.h.group.position; burst(q.x, 1.2, q.z, b.B.colors, boss ? 40 : 22, boss ? 2 : 1.3);
+  setTimeout(() => AU.sfx('defeat', { vol: boss ? 1 : 0.75, rate: boss ? 0.8 : b.kind === 'fox' ? 1.15 : 1 }), 120);
   ui('qprog'); checkQuest(); save.now();
 }
 function pickFrom(p) {
@@ -1121,8 +1388,8 @@ function pickFrom(p) {
 // E: a berry first (they are hers); otherwise a fruit the errand does not need
 function eat() {
   if (G.dead || G.won || G.talk || G.hp >= G.maxHp) return;
-  const spare = (k) => G.bag[k] > ((G.quest === 'fruit' || G.quest === 'meet') && NEED[k] ? NEED[k] : 0);
-  const k = G.bag.berry > 0 ? 'berry' : Object.keys(NEED).find(spare);
+  const spare = (k) => G.bag[k] > ((G.quest === 'fruit' || G.quest === 'meet') && NEED[k] ? NEED[k] : k === 'apple' && G.quest === 'apple' ? NEED_APPLE : 0);
+  const k = G.bag.berry > 0 ? 'berry' : [...Object.keys(NEED), 'apple'].find(spare);
   if (!k) { note('<small>먹을 열매가 없어요</small>덤불에서 산딸기를 따 보세요', 2.6); return; }
   G.bag[k]--; G.hp++; const p = hero(); burst(p.x, 2.6, p.z, [FRUIT[k].body, C.cream], 9, 0.8); AU.sfx('eat', { vol: 0.85 }); ui('n-' + k); ui('hearts');
 }
@@ -1131,18 +1398,32 @@ function hurtHero(b) {
   G.hp = Math.max(0, G.hp - (b.B.dmg || 1)); G.taken++; G.invuln = 1.1; G.flinch = 0.45;
   const p = hero(); burst(p.x, 2.2, p.z, ['#bf5236', C.cream, '#2f6272'], 10);
   sound(0.3, false); AU.sfx('hurt', { vol: 0.9 }); ui('hearts');
+  if (b.B.steals && G.hp > 0) steal(b);
   if (G.hp <= 0) faint();
+}
+// a fox's bite takes one fruit from the bag: a berry first, then what no errand is waiting for, then anything
+function steal(b) {
+  const want = (k) => (G.quest === 'fruit' && NEED[k]) || (G.quest === 'apple' && k === 'apple');
+  const k = G.bag.berry > 0 ? 'berry' : Object.keys(NAME).find((q) => G.bag[q] > 0 && !want(q)) || Object.keys(NAME).find((q) => G.bag[q] > 0);
+  if (!k) return;
+  G.bag[k]--; ui('n-' + k); save.soon();
+  const q = b.h.group.position; burst(q.x, 1.6, q.z, [FRUIT[k].body, C.cream], 8, 0.8);
+  b.wind = -1; b.cool = 2.2; b.flee = 1.4;
+  note(`<small>앗, 가방이 가벼워졌다</small>여우가 ${NAME[k]}를 물고 달아났다!`, 2.6);
 }
 function faint() {
   G.dead = true; G.deadT = 0; G.atk = -1; dispatchEvent(new Event('blur')); AU.jingle('faint');
   H.fold(H.hero, false, 0.05);
-  showSheet('<h2>털썩…</h2>잠깐 쉬었다가 할머니 곁에서 다시 일어나요.<small>짐승들도 기운을 되찾았어요</small>');
+  showSheet(`<h2>털썩…</h2>잠깐 쉬었다가 ${WAKE_AT() === HERO_AT ? '할머니' : '어부 할아버지'} 곁에서 다시 일어나요.<small>짐승들도 기운을 되찾았어요</small>`);
 }
+// she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
+const WAKE_AT = () => { const p = hero(), spots = [HERO_AT, ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8]] : [])];
+  return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
 function revive() {
   G.dead = false; G.hp = G.maxHp; G.invuln = 1.5; hideSheet();
-  window.__papercraft.place(HERO_AT[0], HERO_AT[1]);
+  const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]);
   H.fold(H.hero, true, 0);
-  for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.hp = beastMax(b); }
+  for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
   ui();
 }
 const moveBeast = (b, dx, dz) => {
@@ -1162,21 +1443,27 @@ function pointArrow() {
 H.onStep((t, dt) => {
   G.t = t;
   { const front = G.mode !== 'play' && G.mode !== 'pause', out = !front;
-    AU.music(front ? 'title' : G.won ? 'end' : G.quest === 'chief' && !G.dead ? 'battle' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won); }
+    AU.music(front ? 'title' : G.won ? 'end' : (G.quest === 'chief' || G.quest === 'bear') && !G.dead ? 'battle' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won); }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.classList.remove('on'); }
   if (!H.hero) return;
   const p = hero(), cam = H.camera.position, alive = G.mode === 'play' && !G.dead && !G.won && !G.talk;
   if (G.mode === 'play' && !G.won) { G.playT += dt; save.tick(dt); }
   G.invuln = Math.max(0, G.invuln - dt);
   pointArrow();
-  // the keeper: always faces the page, turns to her, bobs while she talks
-  if (npc) {
-    const q = npc.h.group.position, want = p.x >= q.x ? 1 : -1;
-    npc.flipS += (want - npc.flipS) * (1 - Math.exp(-dt * 10)); if (Math.abs(npc.flipS) < 0.3) npc.flipS = 0.3 * Math.sign(want);
-    npc.h.pivot.scale.x = npc.flipS;
-    npc.bob += dt * (G.talk ? 9 : 1.6);
-    q.y = npc.y0 + (G.talk ? Math.abs(Math.sin(npc.bob)) * 0.1 : 0);
-    npc.h.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), Math.sin(npc.bob) * (G.talk ? 0.04 : 0.02));
+  // the keepers: always face the page, turn to her, bob while they talk
+  for (const o of npcs) {
+    const q = o.h.group.position, want = p.x >= q.x ? 1 : -1, talking = G.talk && talkWho === o;
+    o.flipS += (want - o.flipS) * (1 - Math.exp(-dt * 10)); if (Math.abs(o.flipS) < 0.3) o.flipS = 0.3 * Math.sign(want);
+    o.h.pivot.scale.x = o.flipS;
+    o.bob += dt * (talking ? 9 : 1.6);
+    q.y = o.y0 + (talking ? Math.abs(Math.sin(o.bob)) * 0.1 : 0);
+    o.h.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), Math.sin(o.bob) * (talking ? 0.04 : 0.02));
+  }
+  // the region she walks in: its name on the ledger, a banner the first moment she crosses into it
+  if (G.mode === 'play') {
+    const r = REGION(p.x, p.z);
+    if (r !== G.region) { G.regionT += dt; if (G.regionT > 0.6) { G.region = r; G.regionT = 0; ui(); note(`<small>${r === 'orchard' ? '돌아왔다' : '새 지역'}</small>${REGION_NAME[r]}`, 2.8); } }
+    else G.regionT = 0;
   }
   // the staff swing and its strike
   if (G.atk >= 0) {
@@ -1194,7 +1481,10 @@ H.onStep((t, dt) => {
     const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), homeD = Math.hypot(p.x - b.home[0], p.z - b.home[1]);
     b.cool -= dt;
     let vx = 0, vz = 0, sp = 0;
-    if (b.hurt > 0) {
+    if (b.flee > 0) {                                      // a fox with a fruit in its jaws: off home at a run
+      b.flee -= dt; const hx = b.home[0] - q.x, hz = b.home[1] - q.z, hd = Math.hypot(hx, hz) || 1, ax = -dx / (d || 1), az = -dz / (d || 1);
+      vx = (ax * 0.7 + hx / hd * 0.3) * b.B.speed * 1.1; vz = (az * 0.7 + hz / hd * 0.3) * b.B.speed * 1.1; sp = 1;
+    } else if (b.hurt > 0) {
       b.hurt -= dt; moveBeast(b, b.kx * dt, b.kz * dt); b.kx *= Math.exp(-dt * 9); b.kz *= Math.exp(-dt * 9);
       b.tilt = -0.3 * Math.sign(b.kx || 1) * (b.hurt / 0.32);
     } else if (alive && G.armed && t > 2.5 && d < b.B.aggro && homeD < b.B.aggro + 10) {
@@ -1202,7 +1492,7 @@ H.onStep((t, dt) => {
       if (b.wind >= 0) {                                     // the lunge: a crouch, then a short dash at her
         b.wind += dt;
         if (b.wind < b.B.windup) b.tilt = 0.16 * b.face;
-        else { if (!b.lunged) { b.lunged = true; sfxAt('lunge', q, { vol: 0.8, rate: b.kind === 'chief' ? 0.8 : 1 }); } const k = (b.wind - b.B.windup) / 0.18; if (d > 1.3) { vx = dx / d * 11; vz = dz / d * 11; } b.tilt = -0.14 * b.face; if (k >= 1) { if (d < b.B.reach + 0.8) hurtHero(b); b.wind = -1; b.cool = b.B.cool * DF().cool; } }
+        else { if (!b.lunged) { b.lunged = true; sfxAt('lunge', q, { vol: 0.8, rate: b.kind === 'chief' || b.kind === 'bear' ? 0.75 : b.kind === 'fox' ? 1.2 : 1 }); } const k = (b.wind - b.B.windup) / 0.18; if (d > 1.3) { vx = dx / d * 11; vz = dz / d * 11; } b.tilt = -0.14 * b.face; if (k >= 1) { if (d < b.B.reach + 0.8) hurtHero(b); b.wind = -1; b.cool = b.B.cool * DF().cool; } }
       } else if (d > b.B.reach) { vx = dx / d * b.B.speed * DF().speed; vz = dz / d * b.B.speed * DF().speed; sp = 1; }
       else if (b.cool <= 0) { b.wind = 0; b.lunged = false; }
     } else {                                                // roam: amble to a spot near the den, pause, again
@@ -1216,7 +1506,7 @@ H.onStep((t, dt) => {
     }
     if (vx || vz) { moveBeast(b, vx * dt, vz * dt); if (Math.abs(vx) > 0.2) b.face = Math.sign(vx); }
     for (const o of beasts) if (o !== b && !o.dead && !o.dormant) { const ox = q.x - o.h.group.position.x, oz = q.z - o.h.group.position.z, od = Math.hypot(ox, oz); if (od < 2.2 && od > 1e-3) moveBeast(b, ox / od * (2.2 - od) * 0.5, oz / od * (2.2 - od) * 0.5); }
-    const keep = b.kind === 'chief' ? 2.4 : 1.5;
+    const keep = b.B.keep ?? (b.kind === 'chief' ? 2.4 : 1.5);
     if (d < keep && d > 1e-3) moveBeast(b, -dx / d * (keep - d), -dz / d * (keep - d));
     // a card that flips to face the way it goes (never edge-on: |scale| jumps across 0.3), hops and rocks a little
     const want = b.face; b.flipS += (want - b.flipS) * (1 - Math.exp(-dt * 14)); if (Math.abs(b.flipS) < 0.3) b.flipS = 0.3 * Math.sign(want);
@@ -1237,6 +1527,7 @@ H.onStep((t, dt) => {
     if (u >= 1) {
       H.scene.remove(f.m); G.flights.splice(i, 1); G.bag[f.kind]++; AU.sfx('catch', { vol: 0.7 }); AU.jingle('chime', false); G.picked++; ui('n-' + f.kind); save.soon();
       if (G.quest === 'fruit' && haveFruit() && !G.toldFruit) { G.toldFruit = true; AU.jingle('quest'); note('<small>열매를 다 모았다</small>할머니에게 가져가자'); }
+      if (G.quest === 'apple' && f.kind === 'apple' && G.bag.apple === NEED_APPLE) { AU.jingle('quest'); note('<small>돌사과를 다 모았다</small>할머니에게 가져가자'); ui('qprog'); }
     }
   }
   // fruit grows back on the crowns after a while: it pops onto the card
@@ -1251,8 +1542,8 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 // One save slot in this viewer's browser: the errand, the bag, hearts, the staff, the beaten beasts, where she stands.
 const save = (() => {
   let soonT = -1, tickT = 0;
-  const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+  const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
+    toldFruit: !!G.toldFruit, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
@@ -1263,6 +1554,8 @@ function applySave(d) {
   G.maxHp = 5; G.hp = 5; fitHp(); G.hp = Math.max(1, Math.min(G.maxHp, d.hp | 0));
   beasts.forEach((b, i) => { if (d.dead?.[i]) { b.dead = true; b.dormant = false; H.fold(b.h, false, 0); } });
   const c = chief(); if (c && !c.dead && G.quest === 'chief') { c.dormant = false; H.fold(c.h, true, 0); c.hp = d.chiefHp > 0 ? Math.min(d.chiefHp, beastMax(c)) : beastMax(c); }
+  const br = bear(); if (br && !br.dead && G.quest === 'bear') { br.dormant = false; H.fold(br.h, true, 0); br.hp = d.bearHp > 0 ? Math.min(d.bearHp, beastMax(br)) : beastMax(br); }
+  G.boots = !!d.boots; applyBoots();
   if (d.pos && window.__papercraft.place(d.pos[0], d.pos[1]) == null) window.__papercraft.place(HERO_AT[0], HERO_AT[1]);
   ui();
 }
@@ -1523,7 +1816,7 @@ addEventListener('pointerup', () => { dragSpin = null; });
 
 // start: the world rises behind the title; ?play (or a capture) goes straight into the orchard
 H.start();
-H.cue(0.2, () => { H.setOpen(true); const c = beasts.find((b) => b.dormant); if (c) H.fold(c.h, false, 0); });
+H.cue(0.2, () => { H.setOpen(true); for (const c of beasts) if (c.dormant) H.fold(c.h, false, 0); });
 applySettings();
 let goNew = false; try { goNew = sessionStorage.getItem('paper-orchard/new') === '1'; sessionStorage.removeItem('paper-orchard/new'); } catch { /* none */ }
 if (capture || Q.has('play') || flags.TEST) {
@@ -1533,5 +1826,5 @@ if (capture || Q.has('play') || flags.TEST) {
   holdCamera(); syncPanels();
   if (goNew) setMode('story'); else setMode('title');
 }
-window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave };
+window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, npcs, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave };
 
