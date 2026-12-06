@@ -49,6 +49,7 @@
   .quest .side.giant .stag { color: #6a4a96; }
   .quest .side.mine .stag { color: #2f6f86; }
   .quest .side.tale .stag { color: #8a3a5c; }
+  .quest .side.wood .stag { color: #4f6d2a; }
   .talk .choices { display: flex; flex-direction: column; gap: 3px; margin: 8px 0 2px 6px; }
   .talk .choices .ch { font-size: 14.5px; letter-spacing: .04em; opacity: .62; padding-left: 16px; position: relative; }
   .talk .choices .ch.on { opacity: 1; font-weight: 600; color: #8a3a26; }
@@ -58,7 +59,8 @@
   .bag .item { display: flex; align-items: center; gap: 2px; font-size: 14px; letter-spacing: .02em; }
   .bag .item.want { text-decoration: underline 1.5px rgba(191,82,54,.75); text-underline-offset: 4px; }
   .quest .qhead { display: flex; align-items: center; gap: 6px; font-variant: small-caps; letter-spacing: .2em; opacity: .85; }
-  .quest .qstaff { margin-left: auto; font-size: 11px; letter-spacing: .06em; opacity: .7; }
+  .quest .qhead > span:not(.qstaff) { white-space: nowrap; }
+  .quest .qstaff { margin-left: auto; font-size: 11px; letter-spacing: .06em; opacity: .7; text-align: right; line-height: 1.25; }
   #arrow { transition: transform .25s ease-out, opacity .4s; filter: drop-shadow(1px 1.5px 0 rgba(96,60,24,.35)); }
   .quest .qtitle { font-size: 15px; letter-spacing: .06em; margin: 4px 0 2px; color: rgba(60,34,18,.95); }
   .quest .qprog { font-weight: 500; font-size: 12px; letter-spacing: .04em; opacity: .75; }

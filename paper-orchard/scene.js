@@ -148,6 +148,11 @@ const MAZE = (() => {
 const WITCH = { x: -136.5, z: -31.5 }, WITCH_HUT = [-144.6, -41.8], WITCH_POT = [-140.6, -37.2];
 const WITCH_SPOTS = [[-136.5, -31.5], [-129.6, -27.4], [-143.6, -27.8], [-131.2, -36.4], [-142.6, -33.8], [-136.2, -24.6]];
 const SPIRIT = { x: -100, z: -108 };
+// the wood's legend: the goblins' camp of hollow stumps, the bushes they lie in, the eagle's crag and the clearing below it
+const GOB_CAMP = { x: 20, z: -104 }, GOB_HUT = [20, -110.8];
+const GOB_STUMPS = [[14.4, -102.6], [25.8, -102.2], [16.2, -107.4], [24, -107.8], [20, -99.4]];
+const GOB_BUSHES = [[-4, -91], [-22, -100], [8, -112], [-6, -127], [-22, -138], [10, -88]], GOB_CREW = [[12.6, -106.6], [27.4, -106.2], [20, -96.2]];
+const EYRIE = { x: 26, z: -145.4 }, EAGLE_AT = { x: 19, z: -133 }, EAGLE_LAND = [21.6, -139.6];
 const inPoly = (poly, x, z) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; };
 const inEll = (x, z, cx, cz, rx, rz, m = 0) => ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 < 1;
 const onDock = (x, z) => x > DOCK.x0 - 3 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.half;
@@ -1045,6 +1050,148 @@ const spiritPiece = (face, heart) => glowy(P2.drawnPiece((g, ink) => {
   if (heart) D.poly(g, [[0, 1.86], [0.2, 2.12], [0, 2.4], [-0.2, 2.12]]);
 });
 // ---- stamps: one print, many cards (a grove of thirty trees from a dozen prints) -------------------------------------
+// ---- the wood's legend: the goblins (dokkaebi) who hide in its bushes, their chief in his camp of hollow stumps; the
+// great eagle of the crag whose golden egg they took. A goblin facing right: a big round green head with long pointed
+// ears and one stub of a horn, a wide toothy grin, a leaf tunic, a little club, the thief's sack on its back.
+const GOB_COAT = { skin: '#7fa64a', dark: '#4f6d2a', tunic: '#8a6a3a', sack: '#c9a876', horn: '#efe4c6', club: '#8a5a32' };
+const goblinPiece = (k = GOB_COAT) => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(k.sack); D.ell(g, -0.62, 0.98, 0.42, 0.46); D.poly(g, [[-0.78, 1.32], [-0.48, 1.32], [-0.4, 1.62], [-0.84, 1.58]]);
+  g.fillStyle = ink(k.dark); D.rect(g, -0.32, 0, 0.22, 0.62, 0.06); D.rect(g, 0.1, 0, 0.22, 0.62, 0.06); D.ell(g, -0.12, 0.07, 0.22, 0.08); D.ell(g, 0.32, 0.07, 0.22, 0.08);
+  g.fillStyle = ink(k.tunic); D.poly(g, [[-0.5, 0.42], [0.52, 0.42], [0.38, 1.32], [-0.38, 1.32]]);
+  g.fillStyle = ink(k.club); D.poly(g, [[0.66, 0.72], [0.82, 0.66], [1.1, 1.34], [0.98, 1.46], [0.86, 1.42]]);
+  g.fillStyle = ink(k.skin); D.poly(g, [[0.24, 1.18], [0.4, 1.3], [0.84, 0.9], [0.7, 0.78]]);
+  D.ell(g, 0.08, 1.74, 0.56, 0.5);
+  D.poly(g, [[-0.38, 1.9], [-1.08, 2.24], [-0.42, 1.6]]); D.poly(g, [[0.56, 1.9], [1.14, 2.28], [0.6, 1.62]]);
+  g.fillStyle = ink(k.horn); D.poly(g, [[-0.04, 2.16], [0.12, 2.62], [0.26, 2.14]]);
+  g.fillStyle = ink(shade(k.skin, -0.2), 'print'); D.ell(g, 0.62, 1.68, 0.12, 0.1); D.poly(g, [[-0.5, 1.88], [-0.92, 2.14], [-0.5, 1.72]]);
+  g.fillStyle = ink('#ffe25a', 'print'); D.ell(g, 0.18, 1.86, 0.12, 0.13); D.ell(g, 0.46, 1.86, 0.09, 0.12);
+  g.fillStyle = ink('#1e1408', 'print'); D.ell(g, 0.22, 1.86, 0.05, 0.07); D.ell(g, 0.49, 1.86, 0.04, 0.07);
+  D.poly(g, [[-0.14, 1.52], [0.56, 1.5], [0.4, 1.36], [0.04, 1.36]]);
+  g.fillStyle = ink('#f6efd8', 'print'); for (const x of [0.02, 0.16, 0.3, 0.44]) D.poly(g, [[x, 1.51], [x + 0.1, 1.51], [x + 0.05, 1.43]]);
+  g.fillStyle = ink(shade(k.club, -0.35), 'print'); for (const [x, y] of [[0.94, 1.16], [1.0, 1.3], [0.88, 1.02]]) D.ell(g, x, y, 0.03, 0.03);
+  g.fillStyle = ink(shade(k.sack, -0.3), 'print'); D.rect(g, -0.84, 1.3, 0.44, 0.05, 0.02);
+  g.fillStyle = ink(shade(k.tunic, -0.3), 'print'); for (let i = 0; i < 4; i++) D.poly(g, [[-0.42 + i * 0.24, 0.42], [-0.3 + i * 0.24, 0.42], [-0.36 + i * 0.24, 0.6]]);
+}, { w: 2.5, h: 2.75, name: 'goblin' });
+// the goblin chief: twice a goblin's size, a pot belly over a tiger-striped loincloth, two horns in a mop of black curls,
+// a spiked club raised in his right fist, a grin full of fangs
+const gobChiefPiece = () => P2.drawnPiece((g, ink) => {
+  const S = '#6f9a3e', SD = '#4c6e2c';
+  g.fillStyle = ink('#8a5a32'); D.poly(g, [[0.92, 1.56], [1.14, 1.5], [1.64, 3.2], [1.78, 3.92], [1.34, 4.06], [1.12, 3.4]]);
+  g.fillStyle = ink(SD); D.rect(g, -0.64, 0, 0.44, 1.02, 0.12); D.rect(g, 0.18, 0, 0.44, 1.02, 0.12); D.ell(g, -0.48, 0.08, 0.34, 0.1); D.ell(g, 0.46, 0.08, 0.34, 0.1);
+  g.fillStyle = ink(S); D.ell(g, 0, 1.66, 1.06, 0.96);
+  g.fillStyle = ink('#e0a33a'); D.poly(g, [[-1.0, 0.86], [1.0, 0.86], [0.82, 1.36], [-0.86, 1.36]]); D.poly(g, [[-0.5, 0.86], [-0.1, 0.86], [-0.3, 0.5]]);
+  g.fillStyle = ink(S); D.poly(g, [[0.58, 2.04], [0.86, 2.24], [1.24, 1.8], [1.02, 1.52]]); D.poly(g, [[-0.86, 2.14], [-1.3, 1.42], [-1.08, 1.3], [-0.72, 1.92]]); D.ell(g, -1.2, 1.32, 0.17, 0.15);
+  D.ell(g, 0.1, 2.9, 0.8, 0.7);
+  D.poly(g, [[-0.6, 3.08], [-1.4, 3.42], [-0.66, 2.7]]); D.poly(g, [[0.82, 3.08], [1.5, 3.4], [0.86, 2.72]]);
+  g.fillStyle = ink('#2e2a22'); for (const [x, y, r] of [[-0.5, 3.38, 0.26], [-0.16, 3.52, 0.28], [0.22, 3.54, 0.28], [0.56, 3.38, 0.24], [-0.7, 3.14, 0.18], [0.78, 3.16, 0.18]]) D.ell(g, x, y, r, r * 0.9);
+  g.fillStyle = ink('#efe4c6'); D.poly(g, [[-0.42, 3.6], [-0.62, 4.18], [-0.2, 3.7]]); D.poly(g, [[0.36, 3.66], [0.6, 4.2], [0.6, 3.6]]);
+  g.fillStyle = ink('#3a2614', 'print'); for (let i = 0; i < 6; i++) D.poly(g, [[-0.86 + i * 0.3, 0.92], [-0.76 + i * 0.3, 0.92], [-0.66 + i * 0.3, 1.3], [-0.74 + i * 0.3, 1.3]]);
+  g.fillStyle = ink(shade(S, 0.14), 'print'); D.ell(g, 0.1, 1.84, 0.62, 0.5); g.fillStyle = ink(SD, 'print'); D.ell(g, 0.12, 1.66, 0.05, 0.05);
+  g.fillStyle = ink('#ffe25a', 'print'); D.ell(g, -0.12, 3.0, 0.16, 0.15); D.ell(g, 0.36, 3.0, 0.16, 0.15);
+  g.fillStyle = ink('#1e1408', 'print'); D.ell(g, -0.08, 3.0, 0.07, 0.08); D.ell(g, 0.41, 3.0, 0.07, 0.08);
+  D.poly(g, [[-0.32, 3.2], [0.04, 3.14], [0.04, 3.2]]); D.poly(g, [[0.28, 3.2], [0.64, 3.16], [0.28, 3.14]]);
+  g.fillStyle = ink(shade(S, -0.22), 'print'); D.ell(g, 0.16, 2.8, 0.16, 0.12);
+  g.fillStyle = ink('#5a1a14', 'print'); D.poly(g, [[-0.42, 2.58], [0.72, 2.58], [0.48, 2.3], [-0.2, 2.3]]);
+  g.fillStyle = ink('#f6efd8', 'print'); D.poly(g, [[-0.3, 2.58], [-0.18, 2.58], [-0.24, 2.4]]); D.poly(g, [[0.5, 2.58], [0.62, 2.58], [0.56, 2.4]]); for (const x of [-0.06, 0.1, 0.26]) D.poly(g, [[x, 2.58], [x + 0.12, 2.58], [x + 0.06, 2.5]]);
+  g.fillStyle = ink('#cfc6b2', 'print'); for (const [x, y] of [[1.36, 3.4], [1.5, 3.62], [1.44, 3.86], [1.62, 3.82], [1.3, 3.66]]) D.ell(g, x, y, 0.05, 0.05);
+}, { w: 3.4, h: 4.3, name: 'gobChief' });
+const eagleBodyPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#4a3020'); D.poly(g, [[-0.32, 0.9], [-0.7, 0.1], [-0.3, 0], [0, 0.12], [0.3, 0], [0.7, 0.1], [0.32, 0.9]]);
+  g.fillStyle = ink('#5a3a22'); D.ell(g, 0, 1.6, 0.76, 0.96);
+  g.fillStyle = ink('#c79a4e'); D.ell(g, 0, 2.72, 0.54, 0.48);
+  g.fillStyle = ink('#e8b83a'); D.poly(g, [[-0.16, 2.6], [0.16, 2.6], [0.1, 2.2], [0, 2.08], [-0.1, 2.2]]);
+  g.fillStyle = ink('#e8b83a'); D.ell(g, -0.24, 0.86, 0.14, 0.1); D.ell(g, 0.24, 0.86, 0.14, 0.1);
+  g.fillStyle = ink('#efe4c6', 'print'); D.rect(g, -0.66, 0.06, 1.32, 0.16, 0.04);
+  g.fillStyle = ink('#a87a3a', 'print'); D.ell(g, 0, 2.94, 0.36, 0.2);
+  g.fillStyle = ink('#3a2414', 'print'); for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) D.poly(g, [[-0.42 + i * 0.2, 1.0 + j * 0.34], [-0.32 + i * 0.2, 1.0 + j * 0.34], [-0.37 + i * 0.2, 1.12 + j * 0.34]]);
+  g.fillStyle = ink('#f0a020', 'print'); D.ell(g, -0.22, 2.74, 0.1, 0.09); D.ell(g, 0.22, 2.74, 0.1, 0.09);
+  g.fillStyle = ink('#1a0e06', 'print'); D.ell(g, -0.22, 2.74, 0.05, 0.06); D.ell(g, 0.22, 2.74, 0.05, 0.06);
+  D.poly(g, [[-0.4, 2.9], [-0.06, 2.84], [-0.08, 2.9]]); D.poly(g, [[0.4, 2.9], [0.06, 2.84], [0.08, 2.9]]); D.poly(g, [[-0.06, 2.2], [0.06, 2.2], [0, 2.08]]);
+}, { w: 1.7, h: 3.3, name: 'eagleBody' });
+// one wing, the shoulder at its right end (mirrored for the other): coverts, then long flight feathers, fingered tips
+const eagleWingPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#3e2818'); D.poly(g, [[2.2, 1.7], [0.6, 2.06], [-1.0, 2.1], [-1.8, 1.96], [-2.36, 1.9], [-2.0, 1.66], [-2.44, 1.56], [-2.04, 1.38], [-2.4, 1.2], [-1.96, 1.1], [-2.2, 0.86], [-1.7, 0.86],
+    [-1.4, 0.54], [-1.0, 0.7], [-0.7, 0.4], [-0.4, 0.66], [-0.06, 0.34], [0.2, 0.62], [0.56, 0.36], [0.82, 0.68], [1.2, 0.5], [1.5, 0.86], [2.2, 1.0]]);
+  g.fillStyle = ink('#6a4628'); D.poly(g, [[2.2, 1.7], [0.6, 2.04], [-0.9, 2.04], [-1.0, 1.6], [0.0, 1.3], [1.2, 1.2], [2.2, 1.1]]);
+  g.fillStyle = ink('#a87a3a', 'print'); D.poly(g, [[2.1, 1.66], [0.6, 1.98], [-0.6, 1.98], [0.4, 1.8], [1.6, 1.56]]);
+  g.fillStyle = ink('#2a1a10', 'print'); for (let i = 0; i < 8; i++) { const x = -1.8 + i * 0.44; D.rect(g, x, 0.7 + Math.abs(i - 3.5) * 0.02, 0.04, 0.5, 0.02); }
+  g.fillStyle = ink('#4e3220', 'print'); for (let i = 0; i < 6; i++) D.ell(g, -0.6 + i * 0.5, 1.5, 0.2, 0.08);
+}, { w: 5.0, h: 2.3, name: 'eagleWing' });
+// the eagle standing, facing right: yellow legs and talons, an upright brown body under folded wings, a golden head
+// with a hooked beak and a hard bright eye
+const eaglePerchPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#e8b83a'); D.rect(g, -0.32, 0.1, 0.16, 0.9, 0.05); D.rect(g, 0.16, 0.1, 0.16, 0.9, 0.05);
+  for (const x of [-0.24, 0.24]) D.poly(g, [[x - 0.36, 0], [x + 0.42, 0], [x + 0.3, 0.16], [x - 0.3, 0.16]]);
+  g.fillStyle = ink('#4a3020'); D.poly(g, [[-0.6, 1.4], [-1.36, 0.36], [-0.9, 0.3], [-0.36, 1.0]]);
+  g.fillStyle = ink('#5a3a22'); D.ell(g, 0.04, 1.86, 0.8, 1.06);
+  g.fillStyle = ink('#3e2818'); D.poly(g, [[-0.66, 2.5], [0.4, 2.36], [0.3, 1.4], [-0.5, 0.7], [-1.1, 0.8], [-0.86, 1.6]]);
+  g.fillStyle = ink('#c79a4e'); D.ell(g, 0.36, 3.12, 0.56, 0.5); D.poly(g, [[-0.2, 2.9], [0.4, 2.6], [0.66, 2.9], [0.2, 3.3]]);
+  g.fillStyle = ink('#e8b83a'); D.poly(g, [[0.8, 3.24], [1.34, 3.1], [1.36, 2.84], [1.2, 2.94], [0.82, 2.96]]);
+  g.fillStyle = ink('#2a1a10', 'print'); D.poly(g, [[1.22, 2.98], [1.36, 2.84], [1.34, 3.04]]);
+  g.fillStyle = ink('#f0a020', 'print'); D.ell(g, 0.62, 3.2, 0.1, 0.09); g.fillStyle = ink('#1a0e06', 'print'); D.ell(g, 0.64, 3.2, 0.05, 0.06); D.poly(g, [[0.38, 3.36], [0.82, 3.34], [0.78, 3.4]]);
+  g.fillStyle = ink('#a87a3a', 'print'); D.ell(g, 0.1, 3.3, 0.34, 0.18);
+  g.fillStyle = ink('#2a1a10', 'print'); for (let i = 0; i < 4; i++) D.rect(g, -0.7 + i * 0.22, 1.0 + i * 0.3, 0.5, 0.04, 0.02);
+  g.fillStyle = ink('#efe4c6', 'print'); D.poly(g, [[-1.28, 0.4], [-0.96, 0.36], [-1.0, 0.5], [-1.2, 0.5]]);
+}, { w: 2.9, h: 3.7, name: 'eaglePerch' });
+Object.assign(K, {
+  // a hollow stump the chief hides in: wide, mossy, a black hole at the top
+  gobStump: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#7a4f30'); D.poly(g, [[-1.1, 0], [1.1, 0], [0.86, 0.3], [0.84, 1.26], [-0.84, 1.26], [-0.86, 0.3]]);
+    g.fillStyle = ink('#c49a66'); D.ell(g, 0, 1.28, 0.86, 0.26);
+    g.fillStyle = ink('#241810', 'print'); D.ell(g, 0, 1.3, 0.6, 0.16);
+    g.fillStyle = ink('#5a3a22', 'print'); for (const x of [-0.6, -0.24, 0.16, 0.52]) D.rect(g, x, 0.12, 0.05, 1.0, 0.02);
+    g.fillStyle = ink('#7f9454', 'print'); D.ell(g, -0.6, 0.18, 0.4, 0.14); D.ell(g, 0.7, 0.9, 0.16, 0.26);
+    g.fillStyle = ink('#c84a32', 'print'); D.ell(g, 0.5, 0.36, 0.16, 0.1); g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, 0.46, 0.38, 0.03, 0.03);
+  }, { w: 2.3, h: 1.6, name: 'gobStump' }),
+  // a round leafy bush where a goblin lies in wait
+  gobBush: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#4f7d36'); for (const [x, y, r] of [[-0.9, 0.6, 0.62], [0.9, 0.62, 0.6], [-0.4, 1.1, 0.7], [0.42, 1.16, 0.68], [0, 0.6, 0.8], [0, 1.5, 0.5]]) D.ell(g, x, y, r, r * 0.92);
+    g.fillStyle = ink('#6f9a45', 'print'); for (const [x, y, r] of [[-0.5, 1.3, 0.3], [0.5, 1.4, 0.28], [-1.0, 0.8, 0.24], [1.0, 0.82, 0.24], [0.1, 1.74, 0.2]]) D.ell(g, x, y, r, r * 0.8);
+    g.fillStyle = ink('#34521f', 'print'); for (let i = 0; i < 9; i++) D.ell(g, -1.2 + i * 0.3, 0.16 + (i % 2) * 0.1, 0.18, 0.1);
+  }, { w: 3.1, h: 2.1, name: 'gobBush' }),
+  // the glint of two yellow eyes in the leaves
+  gobEyes: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#2f4a1c'); D.ell(g, 0, 0.18, 0.46, 0.18);
+    g.fillStyle = ink('#ffe25a', 'print'); D.ell(g, -0.2, 0.18, 0.12, 0.08); D.ell(g, 0.2, 0.18, 0.12, 0.08);
+    g.fillStyle = ink('#1e1408', 'print'); D.ell(g, -0.18, 0.18, 0.04, 0.07); D.ell(g, 0.22, 0.18, 0.04, 0.07);
+  }, { w: 1.0, h: 0.4, name: 'gobEyes' }), (g) => { D.ell(g, -0.2, 0.18, 0.12, 0.08); D.ell(g, 0.2, 0.18, 0.12, 0.08); }),
+  // the goblins' camp: a lean-to of sticks thatched with big leaves, their loot heaped at its foot, a scrap of a flag
+  gobHut: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#5a3a22'); D.poly(g, [[-2.2, 0], [-1.94, 0], [0.1, 3.6], [-0.1, 3.7]]); D.poly(g, [[2.2, 0], [1.94, 0], [-0.1, 3.6], [0.1, 3.7]]); D.rect(g, -0.06, 3.4, 0.12, 0.9, 0.03);
+    g.fillStyle = ink('#c84a32'); D.poly(g, [[0.06, 4.24], [0.8, 4.02], [0.06, 3.82]]);
+    g.fillStyle = ink('#5f8a3a'); D.poly(g, [[-2.3, 0.3], [0, 3.62], [2.3, 0.3], [1.6, 0.24], [0, 2.6], [-1.6, 0.24]]);
+    g.fillStyle = ink('#241810'); D.poly(g, [[-1.6, 0.24], [0, 2.6], [1.6, 0.24]]);
+    g.fillStyle = ink('#c9a876'); D.ell(g, -1.2, 0.36, 0.5, 0.38);
+    g.fillStyle = ink('#b02f3c'); D.ell(g, 0.5, 0.22, 0.26, 0.24); g.fillStyle = ink('#e3a23a'); D.ell(g, 0.92, 0.24, 0.24, 0.24); g.fillStyle = ink('#7c3d6e'); D.ell(g, 0.7, 0.52, 0.2, 0.2);
+    g.fillStyle = ink('#9a9890'); D.ell(g, 1.42, 0.3, 0.3, 0.3); g.fillStyle = ink('#c9c4b8', 'print'); D.ell(g, 1.36, 0.36, 0.12, 0.12);
+    g.fillStyle = ink('#3e6a2a', 'print'); for (let i = 0; i < 7; i++) { const t = i / 6; D.ell(g, -2.0 + t * 2.0, 0.5 + t * 2.8, 0.24, 0.12); D.ell(g, 2.0 - t * 2.0, 0.5 + t * 2.8, 0.24, 0.12); }
+    g.fillStyle = ink('#8a6a3a', 'print'); D.rect(g, -1.5, 0.6, 0.6, 0.05, 0.02);
+  }, { w: 4.8, h: 4.4, name: 'gobHut' }),
+  // the eagle's crag: a tall pillar of layered stone, a pine on a ledge, the great nest of sticks on top
+  crag: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#8c8578'); D.poly(g, [[-2.6, 0], [2.7, 0], [2.3, 1.8], [2.0, 2.4], [2.1, 4.2], [1.6, 5.0], [1.7, 7.2], [1.3, 8.4], [1.4, 9.4], [-1.3, 9.4], [-1.5, 8.2], [-1.2, 6.6], [-1.8, 5.6], [-1.6, 3.6], [-2.2, 2.6], [-2.1, 1.2]]);
+    g.fillStyle = ink('#3e6a2a'); D.poly(g, [[1.9, 4.6], [2.9, 4.6], [2.4, 6.4]]); D.poly(g, [[2.0, 5.3], [2.8, 5.3], [2.4, 6.8]]);
+    g.fillStyle = ink('#6b4329'); D.ell(g, 0.05, 9.56, 1.9, 0.42); D.poly(g, [[-1.9, 9.6], [-2.3, 9.9], [-1.6, 9.8]]); D.poly(g, [[1.9, 9.6], [2.4, 9.94], [1.7, 9.84]]);
+    g.fillStyle = ink('#a9a293', 'print'); D.poly(g, [[-1.2, 8.8], [0.4, 8.8], [0.2, 6.8], [-0.8, 5.6], [-1.2, 6.6]]); D.poly(g, [[0.6, 4.4], [1.6, 4.6], [1.2, 2.6], [0.2, 2.2]]); D.poly(g, [[-1.8, 1.2], [-0.4, 1.4], [-0.8, 0.2], [-2.2, 0.2]]);
+    g.fillStyle = ink('#6a645a', 'print'); for (const [y, x0, x1] of [[1.8, -1.9, 2.2], [3.4, -1.6, 2.0], [5.2, -1.6, 1.6], [7.0, -1.2, 1.6], [8.6, -1.3, 1.3]]) D.rect(g, x0, y, x1 - x0, 0.06, 0.03);
+    g.fillStyle = ink('#3a2414', 'print'); for (let i = 0; i < 10; i++) D.rect(g, -1.6 + i * 0.34, 9.4 + (i % 3) * 0.12, 0.5, 0.05, 0.02);
+    g.fillStyle = ink('#7f9454', 'print'); D.ell(g, -1.6, 0.3, 0.6, 0.2); D.ell(g, 1.9, 2.3, 0.3, 0.12);
+  }, { w: 5.8, h: 10.1, name: 'crag' }),
+  // the golden egg (it glows a little) and the things that fly in these fights: acorns, an eagle's feathers
+  goldEgg: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#f2c14e'); D.ell(g, 0, 0.44, 0.32, 0.43);
+    g.fillStyle = ink('#fff2b8', 'print'); D.ell(g, -0.1, 0.56, 0.08, 0.14); g.fillStyle = ink('#c8902a', 'print'); D.ell(g, 0.1, 0.26, 0.05, 0.04); D.ell(g, -0.06, 0.18, 0.04, 0.03);
+  }, { w: 0.8, h: 0.95, name: 'goldEgg' }), (g) => D.ell(g, 0, 0.44, 0.3, 0.4)),
+  acorn: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#b8803a'); D.ell(g, 0, 0.28, 0.22, 0.28);
+    g.fillStyle = ink('#6b4329'); D.ell(g, 0, 0.5, 0.26, 0.13); D.rect(g, -0.03, 0.56, 0.06, 0.14, 0.02);
+    g.fillStyle = ink('#e0b070', 'print'); D.ell(g, -0.07, 0.3, 0.05, 0.1);
+  }, { w: 0.6, h: 0.75, name: 'acorn' }),
+  feather: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#5a3a22'); D.poly(g, [[0, 0], [0.18, 0.4], [0.22, 1.1], [0.06, 1.5], [-0.14, 1.2], [-0.2, 0.5]]);
+    g.fillStyle = ink('#efe4c6', 'print'); D.rect(g, -0.01, 0, 0.03, 1.4, 0.01); g.fillStyle = ink('#2a1a10', 'print'); for (const y of [0.5, 0.8, 1.1]) D.rect(g, -0.16, y, 0.32, 0.04, 0.02);
+  }, { w: 0.5, h: 1.6, name: 'feather' }),
+});
 const stamps = new Map();
 function stamp(key, n, make, opts = {}) {
   if (!stamps.has(key)) { const save = rnd; rnd = P2.rng(key.length * 977 + n * 31 + key.charCodeAt(0)); const list = []; for (let i = 0; i < n; i++) { const [pts, paint] = make(i); const mat = H.printed(pts, paint, opts); for (const m of mat) m.userData.shared = true; list.push({ pts, mat }); } stamps.set(key, list); rnd = save; }
@@ -1511,7 +1658,10 @@ const heroDoll = (look = LOOK0) => {
   const [tw, th, tdraw] = TOOLS[L.tool] || TOOLS.staff;
   const toolArt = P2.drawnPiece(tdraw, { w: tw, h: th, name: 'tool' });
   const staff = crossCard(toolArt[0], { paint: toolArt[1], paper: H.paper, thickness: 0.04, edgeWidth: 0.03, pxPerUnit: 64, seed: 450, folds: [] });
-  staff.position.set(0.25, -ARM + 0.06 - 1.08, 0); arms[1].add(named(staff, 'staff'));
+  // held, not hung: the tool arm reaches a little forward and the tool stands upright through the middle of her hand
+  // (the grip passes through the hand's skin band, so the fist closes round it); the arm swings, the grip stays
+  const HOLD = 0.42, grip = new THREE.Group(); grip.position.set(0, -ARM + 0.07, 0); grip.rotation.x = HOLD; arms[1].add(grip);
+  staff.position.set(0, -1.08, 0); grip.add(named(staff, 'staff'));
   // on her back: a satchel (a box), a basket of fruit (a flared tube with fruit beads), a short cape (three panels of
   // a cone, narrower than her shoulders so the swinging arms pass beside it), or nothing
   const backAt = (y) => torso.R(torso.aAt(y));
@@ -1534,11 +1684,11 @@ const heroDoll = (look = LOOK0) => {
   // the stride: legs linear in distance in the stance, eased in the swing; arms opposite; the tool arm less
   const legLen = 0.95 * 1.25, stepLen = 1.2, R = stepLen / (2 * legLen);
   const leg = (ph, gait) => { const u = (ph / Math.PI) % 2, A = gait * R; if (u >= 1) return A * (3 - 2 * u); const e = u * u * (3 - 2 * u); return A * (2 * e - 1); };
-  let staffBase = 0;
+  let staffBase = -HOLD; arms[1].rotation.x = staffBase;
   g.userData.stride = (walked, gait) => {
     const ph = walked / stepLen * Math.PI, l0 = leg(ph, gait), l1 = leg(ph + Math.PI, gait);
     legs[0].rotation.x = -l0; legs[1].rotation.x = -l1;
-    arms[0].rotation.x = l0 * 0.7; staffBase = l1 * 0.7 * 0.35; arms[1].rotation.x = staffBase;
+    arms[0].rotation.x = l0 * 0.7; staffBase = -HOLD + l1 * 0.7 * 0.25; arms[1].rotation.x = staffBase;
     body.position.y = Math.abs(Math.sin(ph)) * 0.05 * gait;
   };
   g.userData.swing = (a) => { arms[1].rotation.x = staffBase + a; };   // the strike: rotation about the shoulder only
@@ -1640,6 +1790,8 @@ const BEAST = {
   // the crystal mine: stone spiders, their crystal-backed chief (asleep in the deep hall till she comes), the mine's bats
   spider: { piece: () => spiderPiece(), hp: 4, speed: 4.8, aggro: 10, reach: 2.4, windup: 0.32, cool: 1.15, scale: 1.0, colors: ['#6d6775', '#3f3a48', '#e0442a'] },
   spiderking: { piece: () => spiderPiece({ body: '#5d566a', dark: '#2f2a38', light: '#7a7290', eye: '#ff5a2a', crystals: '#b9a6d6', name: 'spiderking' }), hp: 18, dmg: 2, speed: 4.6, aggro: 16, reach: 3.6, windup: 0.5, cool: 1.0, scale: 2.0, kb: 2.5, keep: 2.6, colors: ['#5d566a', '#b9a6d6', '#e0442a'] },
+  // the wood's goblins: quick little thieves that lie in the bushes; they grab at her bag and bolt
+  goblin: { piece: () => goblinPiece(), hp: 4, speed: 5.4, aggro: 10, reach: 2.3, windup: 0.26, cool: 1.0, scale: 1.18, steals: true, colors: ['#7fa64a', '#4f6d2a', '#c9a876'] },
   cavebat: { piece: batPiece, hp: 2, speed: 6.0, aggro: 11, reach: 2.4, windup: 0.24, cool: 1.1, scale: 0.95, fly: true, colors: ['#4a3a4e', '#6a5670', '#e9c34a'] },
 };
 const beastMat = {};
@@ -1778,6 +1930,7 @@ function buildFarCountry() {
     const a = i / 6 * 6.283, d = 0.35 + 0.35 * (i % 3) / 2, h = popup(s.pts, null, { materials: s.mat, x: LAKE.x + Math.cos(a) * LAKE.rx * d, z: LAKE.z + Math.sin(a) * LAKE.rz * d, yaw: 0, scale: 0.9 });
     ducks.push({ h, s, a, d, sp: (0.05 + rnd() * 0.05) * (i % 2 ? 1 : -1), bob: rnd() * 6, face: 1, flipS: 1, y0: h.group.position.y }); }
   // ---- the mushroom wood: giant toadstools in clusters, dark trees, pines, fallen logs
+  for (const [x, z, r] of [[GOB_CAMP.x, GOB_CAMP.z - 2, 9.5], [EYRIE.x, EYRIE.z, 5], [EAGLE_AT.x, EAGLE_AT.z, 8.5], [EAGLE_LAND[0], EAGLE_LAND[1], 4], ...GOB_BUSHES.map(([x, z]) => [x, z + 0.6, 2.6])]) mark(x, z, r);
   rnd = P2.rng(611);
   for (const [cx, cz, n] of [[-4, -82, 3], [18, -90, 4], [-24, -92, 3], [-2, -126, 4], [22, -110, 3], [-26, -140, 3], [8, -146, 3], [-50, -96, 3], [-52, -126, 3], [26, -138, 2]]) scatter(cx, cz, 6, 5, n, (x, z) => { shroom(x, z, between(0.75, 1.15)); mark(x, z, 2.6); });
   for (const [cx, cz, n] of [[-36, -78, 2], [24, -78, 2], [-30, -112, 2], [12, -100, 2], [-6, -140, 2], [-56, -110, 2]]) scatter(cx, cz, 6, 5, n, (x, z) => { (rnd() < 0.5 ? (a, b, c) => fruitTree('dark', a, b, { fruit: false, scale: c }) : pine)(x, z, between(0.9, 1.1)); mark(x, z, 3.2); });
@@ -1800,7 +1953,7 @@ function buildFarCountry() {
   for (const [x, z] of [[80, -33], [96, -34], [106, -25], [107, -12], [86, -8], [100, -6], [72, -24]]) critter('rabbit', x, z);
   for (let i = 0; i < 5; i++) critter('hen', HENYARD.x - 3.5 + i * 1.8, HENYARD.z - 1 + (i % 2) * 1.6);
 }
-const WOOD_DENS = [[[2, -96], ['tusker', 'tusker']], [[-24, -124], ['tusker']], [[14, -136], ['tusker', 'tusker']]];
+const WOOD_DENS = [[[2, -96], ['tusker', 'tusker']], [[-24, -124], ['tusker']], [[2, -142], ['tusker', 'tusker']]];
 const SNOW_DENS = [[[-88, -86], ['snowwolf', 'snowwolf']], [[-130, -104], ['snowwolf']], [[-98, -138], ['snowwolf', 'snowwolf']]];
 const MARSH_DENS = [[[-108, -8], ['silverfox', 'silverfox']], [[-132, -30], ['silverfox']], [[-86, -40], ['silverfox']]];
 // the farm's friendly folk: rabbits that hop and come close to a carrot, hens that peck and lay when fed
@@ -1970,6 +2123,43 @@ function buildSpirit() {
   npcs.push(spiritNpc);
 }
 
+// the wood's legend: the goblins' camp (five hollow stumps round a leaf lean-to, the golden egg on their heap of loot),
+// six goblins lying in bushes along the wood's ways, three more asleep in the camp; the eagle's crag, its nest, the
+// eagle itself (a flying rig of a body and two wings that beat at the shoulders, and a standing card)
+let gobH = null, gobNpc = null, eagleRig = null, eagleNpc = null, campEgg = null, nestEgg = null;
+const gobStumps = [], gobLurkers = [], gobCrew = [];
+function buildWoodTale() {
+  for (const [x, z] of GOB_STUMPS) gobStumps.push({ x, z, h: card('gobStump', 1, K.gobStump, x, z + 0.4, { solid: 0.9 }), wob: 0 });
+  card('gobHut', 1, K.gobHut, GOB_HUT[0], GOB_HUT[1], { solid: 2.2 });
+  campEgg = fxCard(K.goldEgg(), 881, '#ffd86a', 1.3); campEgg.position.set(GOB_HUT[0] - 0.3, 0.05, GOB_HUT[1] + 1.7); campEgg.scale.setScalar(1.15); H.scene.add(campEgg);
+  const [pts, paint] = gobChiefPiece(); gobH = popup(pts, paint, { x: GOB_STUMPS[4][0], z: GOB_STUMPS[4][1], scale: 1.15, yaw: 0 });
+  gobH.group.children[0].children[0].name = 'gobChief';
+  gobNpc = { id: 'gob', x: GOB_STUMPS[4][0], z: GOB_STUMPS[4][1] + 1.2, r: 5, rig: true, who: '도깨비 대장 뚝딱이', can: () => gobAt('gobTalk') };
+  npcs.push(gobNpc);
+  const eyes0 = fxCard(K.gobEyes(), 883, '#ffe25a', 1.8);
+  for (const [x, z] of GOB_BUSHES) {
+    const bush = card('gobBush', 1, K.gobBush, x, z, { solid: 0.8 });
+    beast('goblin', x, z + 1.4); const b = beasts[beasts.length - 1]; b.dormant = true;
+    const eyes = eyes0.clone(); eyes.position.set(x + 0.15, 1.05, z + 0.45); H.scene.add(eyes);
+    b.lurk = { bush, eyes, x, z, wob: 0, blink: rnd() * 3 }; gobLurkers.push(b);
+  }
+  for (const [x, z] of GOB_CREW) { beast('goblin', x, z); const b = beasts[beasts.length - 1]; b.dormant = true; gobCrew.push(b); }
+  // the crag, the nest's egg (shown once it is home)
+  card('crag', 1, K.crag, EYRIE.x, EYRIE.z, { solid: 2.5 });
+  nestEgg = fxCard(K.goldEgg(), 882, '#ffd86a', 1.5); nestEgg.position.set(EYRIE.x + 0.5, 9.5, EYRIE.z + 0.35); nestEgg.scale.setScalar(1.1); nestEgg.visible = false; H.scene.add(nestEgg);
+  const mk = ([p, pt], seed) => { const m = makeCard(p, { paint: pt, paper: H.paper, thickness: 0.05, edgeWidth: 0.035, pxPerUnit: 56, folds: [], back: 'mirror', seed }); m.castShadow = true; return m; };
+  const root = new H.THREE.Group(), face = new H.THREE.Group(), fly = new H.THREE.Group(); root.add(face); face.add(fly);
+  const body = mk(eagleBodyPiece(), 891); body.position.set(0, -1.6, 0.05); fly.add(body);
+  const wingPc = eagleWingPiece();
+  const wings = [-1, 1].map((s) => { const piv = new H.THREE.Group(); piv.position.set(s * 0.45, 0.15, -0.04); const w = mk(wingPc, 892); w.position.set(-2.2, -1.35, 0); piv.add(w); piv.scale.x = s < 0 ? 1 : -1; fly.add(piv); return piv; });
+  fly.scale.setScalar(1.55);
+  const perch = mk(eaglePerchPiece(), 893); perch.scale.setScalar(2.0); face.add(perch);
+  root.position.set(0, 13, -112); H.scene.add(root);
+  eagleRig = { root, face, fly, wings, perch, lastX: null };
+  eagleNpc = { id: 'eagle', x: EAGLE_LAND[0], z: EAGLE_LAND[1] + 1.6, r: 5.5, rig: true, who: '큰 독수리 바람깃', can: () => gobAt('eagleTalk') };
+  npcs.push(eagleNpc);
+}
+
 // ---- 11. the world: the hut and its yard, groves, dens, then the fill ---------------------------------------------
 function buildWorld() {
   // the hut, a door scene, a fence run along the yard
@@ -2053,7 +2243,7 @@ function buildWorld() {
   fisher = placeNpc('fisher', fisherPiece, FISHER_AT[0], FISHER_AT[1], 1.1);
   buildFarCountry();
   buildGiantHollow();
-  buildMine(); buildWitch(); buildSpirit();   // the legends' beasts come last (a save keeps its order)
+  buildMine(); buildWitch(); buildSpirit(); buildWoodTale();   // the legends' beasts come last (a save keeps its order)
 
   // the fill: a slow noise decides wild trees (high), groups (middle) and clearings (low), only where the walking
   // camera can show it. Every cell draws from its own seed, so the same pieces stand at the same places.
@@ -2187,7 +2377,7 @@ const sound = (size, up) => H.recordFlap({ size, up });
 // music and effects (audio.js): a score per scene, recordings for the deeds, placed by where they happen
 const AU = createAudio(H);
 addEventListener('keydown', () => AU.boot()); addEventListener('pointerdown', () => AU.boot());
-const BEAST_VOICE = { boar: ['boar_alert', 'boar_hurt', 1], wolf: ['wolf_alert', 'wolf_hurt', 1], chief: ['wolf_alert', 'wolf_hurt', 0.72],
+const BEAST_VOICE = { goblin: ['goblin_giggle', 'goblin_hurt', 1.05], boar: ['boar_alert', 'boar_hurt', 1], wolf: ['wolf_alert', 'wolf_hurt', 1], chief: ['wolf_alert', 'wolf_hurt', 0.72],
   fox: ['fox_alert', 'fox_hurt', 1], badger: ['badger_alert', 'badger_hurt', 1], bear: ['bear_roar', 'bear_hurt', 1],
   snowwolf: ['wolf_alert', 'wolf_hurt', 0.86], tusker: ['boar_alert', 'boar_hurt', 0.8], silverfox: ['fox_alert', 'fox_hurt', 1.1], bat: ['bat_screech', 'bat_hurt', 1],
   spider: ['spider_hiss', 'spider_hurt', 1], spiderking: ['spider_hiss', 'spider_hurt', 0.7], cavebat: ['bat_screech', 'bat_hurt', 1.12] };
@@ -2251,7 +2441,8 @@ ledger.innerHTML = `<div class="title">들판 일지<span class="region" id="reg
   <div class="side" id="side"><span class="stag">농장</span><span class="stitle" id="stitle"></span><span class="sprog" id="sprog"></span></div>
   <div class="side giant" id="side2"><span class="stag">거인</span><span class="stitle" id="stitle2"></span><span class="sprog" id="sprog2"></span></div>
   <div class="side mine" id="side3"><span class="stag">광산</span><span class="stitle" id="stitle3"></span><span class="sprog" id="sprog3"></span></div>
-  <div class="side tale" id="side4"><span class="stag">전설</span><span class="stitle" id="stitle4"></span><span class="sprog" id="sprog4"></span></div></div>`;
+  <div class="side tale" id="side4"><span class="stag">전설</span><span class="stitle" id="stitle4"></span><span class="sprog" id="sprog4"></span></div>
+  <div class="side wood" id="side5"><span class="stag">숲</span><span class="stitle" id="stitle5"></span><span class="sprog" id="sprog5"></span></div></div>`;
 const sheet = document.createElement('div'); sheet.className = 'sheet';
 const talkEl = document.createElement('div'); talkEl.className = 'talk';
 const noteEl = document.createElement('div'); noteEl.className = 'note';
@@ -2264,8 +2455,9 @@ function ui(bump = null) {
   hearts.querySelectorAll('svg').forEach((s, i) => s.classList.toggle('lost', i >= G.hp));
   for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', (G.quest === 'fruit' && NEED[k] > G.bag[k]) || (G.quest === 'apple' && k === 'apple' && G.bag.apple < NEED_APPLE)); }
   const q = QUEST[G.quest]; $('qtitle').textContent = q.title; $('qprog').textContent = q.prog();
-  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적'].filter(Boolean).join(' · ');
+  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털'].filter(Boolean).join(' · ');
   { const mq = MQUEST[G.mine] || MQUEST.none, el = $('side3'); el.style.display = mineLive() ? '' : 'none'; $('stitle3').textContent = mq.title; $('sprog3').textContent = mq.prog(); }
+  { const wq = WQUEST[G.gob] || WQUEST.none, el = $('side5'); el.style.display = gobLive() ? '' : 'none'; $('stitle5').textContent = wq.title; $('sprog5').textContent = wq.prog(); }
   { const tq = TQUEST[G.tale] || TQUEST.none, el = $('side4'); el.style.display = taleLive() ? '' : 'none'; $('stitle4').textContent = tq.title; $('sprog4').textContent = tq.prog(); }
   $('region').textContent = REGION_NAME[G.region] || '';
   { const gq = GQUEST[G.giant], el = $('side2'); el.style.display = giantLive() ? '' : 'none'; $('stitle2').textContent = gq.title; $('sprog2').textContent = gq.prog(); }
@@ -3137,6 +3329,7 @@ function applyLegendStage() {
     clearSpiritFx(); SS.hp = SPIRIT_MAX(); SS.broken = [false, false, false]; SS.bare = 0;
     SS.mode = taleAt('spiritTalk') ? 'calm' : 'hidden'; spiritRig.root.visible = SS.mode !== 'hidden'; spiritRig.root.scale.setScalar(1); spiritFaces();
   }
+  applyWoodStage();
 }
 // the witch's and the spirit's lines
 const spiderWhere = () => (G.mine !== 'none' ? '거미들은 <b>바우의 수정 광산</b> 깊은 방에 숨어 있을 거야. 돌거미 대장이 지키는 보물 더미를 찾아보렴.'
@@ -3167,22 +3360,379 @@ const SAY_SPIRIT = {
   heart: () => (G.heart ? { lines: HEAL_LINES(), then: spiritHealed } : { lines: ['내 겨울 심장은 아직이니? 서리를 붙잡고 있기가 점점 힘들구나.', spiderWhere()] }),
   done: () => ({ lines: ['고원의 바람이 다시 노래하는구나. 늪의 마녀에게도 안부 전해 주렴.', '얼음 부적이 너를 지켜 줄 거야, 작은 이여.'] }),
 };
+// ---- the wood's legend (a fifth line in the ledger). Goblins lie in the wood's bushes (two yellow eyes in the leaves;
+// step close and one springs out, grabs at her bag and bolts). Beat them all and the rest run to their camp: a ring of
+// hollow stumps where their chief pops up out of one stump, then another (a stump shakes first), flinging acorns; she
+// can only reach him while he is up. Beaten, he owns up: they took a golden egg from the great eagle's nest on the
+// crag, and the eagle has hunted the wood ever since. She takes the egg back; the eagle, smelling its egg on her, dives
+// at her (a red ring tracks her, then locks: it stabs into the ground there and is stuck a moment: that is her chance).
+const GOB_ORDER = ['none', 'hunt', 'camp', 'gobFight', 'gobTalk', 'egg', 'eagleFight', 'eagleTalk', 'done'];
+const gobAt = (s) => GOB_ORDER.indexOf(G.gob) >= GOB_ORDER.indexOf(s);
+Object.assign(G, { gob: 'none', egg: false, pouch: false, ride: false, toldGob: false });
+const CHIEF2_MAX = () => Math.ceil(14 * DF().beastHp), EAGLE_MAX = () => Math.ceil(16 * DF().beastHp);
+const lurkLeft = () => gobLurkers.filter((b) => !b.dead).length;
+const campSpot = () => ({ x: gobNpc.x, z: gobNpc.z }), eagleSpot = () => ({ x: eagleNpc.x, z: eagleNpc.z });
+const CB = { mode: 'hidden', t: 0, hp: 0, at: 4, popHits: 0, half: false, hurt: 0, flip: 1, tilt: 0, thrown: 0, bonked: false, acorns: [], told: false };
+const ES = { mode: 'sky', t: 0, hp: 0, x: 0, y: 11, z: -112, cx: 19, cz: -133, landAt: [21.6, -139.6], ang: 0, flap: 0, cool: 2, lock: { x: 0, z: 0 }, from: null, to: null, hitDone: false, hurt: 0, half: false, n: 0, feathers: [], flip: 1, bank: 0, told: false };
+const WQUEST = {
+  none: { title: '', prog: () => '', to: () => null },
+  hunt: { title: '버섯 숲에 숨은 도깨비 혼내 주기', prog: () => `도깨비 ${gobLurkers.length - lurkLeft()}/${gobLurkers.length} · 수풀 속 노란 눈을 조심해요`, to: () => nearAt(gobLurkers.filter((b) => !b.dead).map(posOf)) },
+  camp: { title: '도깨비 소굴 찾아가기', prog: () => '숲 동쪽 · 속 빈 그루터기가 모인 곳', to: () => ({ x: GOB_CAMP.x, z: GOB_CAMP.z + 4 }) },
+  gobFight: { title: '도깨비 대장 혼내 주기', prog: () => `대장 기운 ${Math.max(0, CB.hp)}/${CHIEF2_MAX()} · 그루터기에서 튀어나올 때!`, to: campSpot },
+  gobTalk: { title: '도깨비 대장의 이야기 듣기', prog: () => '털썩 주저앉은 대장에게 말을 걸어요', to: campSpot },
+  egg: { title: '황금 알을 독수리 둥지에 돌려주기', prog: () => '숲 북동쪽 끝 · 높은 매바위', to: () => ({ x: EAGLE_AT.x, z: EAGLE_AT.z }) },
+  eagleFight: { title: '성난 큰 독수리 진정시키기', prog: () => (ES.mode === 'stuck' ? `지금이에요! 독수리 기운 ${Math.max(0, ES.hp)}/${EAGLE_MAX()}` : `붉은 표시에서 비켜요 · 독수리 기운 ${Math.max(0, ES.hp)}/${EAGLE_MAX()}`), to: () => ({ x: EAGLE_AT.x, z: EAGLE_AT.z }) },
+  eagleTalk: { title: '큰 독수리에게 말 걸기', prog: () => '독수리가 날개를 접었다', to: eagleSpot },
+  done: { title: '', prog: () => '', to: () => null },
+};
+const gobLive = () => G.gob !== 'none' && G.gob !== 'done';
+function setGob(id, announce = true) {
+  G.gob = id; ui('stitle5'); save.soon();
+  if (announce && WQUEST[id].title) { note(`<small>버섯 숲과 매바위의 전설</small>${WQUEST[id].title}`); AU.jingle('quest'); }
+}
+function checkGob() {
+  if (G.gob === 'hunt' && lurkLeft() === 0) {
+    G.gob = 'camp'; ui('stitle5'); AU.jingle('quest'); save.now();
+    note('<small>남은 도깨비들이 허둥지둥 달아난다</small>숲 동쪽 도깨비 소굴로 따라가 보자', 4.4);
+  }
+}
+// the bush goblins: eyes that blink in the leaves, a rustle as she nears, then out
+const leafColors = ['#4f7d36', '#6f9a45', '#8a6a3a'];
+function popOut(b) {
+  const L = b.lurk; b.dormant = false; b.hp = beastMax(b); b.alert = true; b.wind = -1; b.cool = 0.5; b.flee = 0;
+  b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; H.fold(b.h, true, 0.02); L.wob = 1;
+  sfxAt('bush_rustle', L, { vol: 0.9 }); setTimeout(() => sfxAt('goblin_giggle', L, { vol: 0.9, rate: 0.95 + Math.random() * 0.15 }), 140);
+  burst(L.x, 1.3, L.z + 0.6, leafColors, 16, 1);
+  if (!G.toldGob) { G.toldGob = true; note('<small>낄낄낄! 수풀이 들썩인다</small>숨어 있던 도깨비가 튀어나왔다! 가방을 조심해요', 3.6); }
+}
+function hideAgain(b) {
+  const L = b.lurk; b.dormant = true; b.alert = false; b.flee = 0; H.fold(b.h, false, 0.05);
+  b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; L.wob = 0.6;
+}
+// the chief and his acorns
+const acornShadows = Array.from({ length: 8 }, () => decal(SHADOW_GEO, '#2f3a1a', 0.3));
+const acornMesh = fxPool(() => { const [pts, paint] = K.acorn(); return makeCard(pts, { paint, paper: H.paper, thickness: 0.04, edgeWidth: 0.03, pxPerUnit: 70, folds: [], back: 'mirror', seed: 884 }); });
+const chiefAt = () => gobH.group.position;
+const gobToStump = (i) => { CB.at = i; chiefAt().x = GOB_STUMPS[i][0]; chiefAt().z = GOB_STUMPS[i][1]; };
+function gobAppear(p) {
+  const far = GOB_STUMPS.map(([x, z], i) => [Math.hypot(x - p.x, z - p.z), i]).sort((a, b) => b[0] - a[0])[1][1];
+  CB.mode = 'intro'; CB.t = 0; CB.hp = CHIEF2_MAX(); CB.half = false; CB.thrown = 0; CB.popHits = 0;
+  G.gob = 'gobFight'; ui('stitle5'); save.soon();
+  gobToStump(far); H.fold(gobH, true, 0.35); gobStumps[far].wob = 1; AU.jingle('wake');
+  setTimeout(() => sfxAt('goblin_boss', chiefAt(), { vol: 1 }), 320);
+  setTimeout(() => { const q = chiefAt(); burst(q.x, 1.6, q.z + 0.4, leafColors, 26, 1.4); AU.sfx('bush_rustle', { vol: 0.8, rate: 0.8 }); }, 360);
+  note('<small>으하하하! 누가 감히 도깨비 소굴에 발을 들였느냐!</small>도깨비 대장이 나타났다! 그루터기에서 튀어나올 때 때려요', 4.8);
+  closeShot('boss', bossShot({ x: GOB_STUMPS[far][0], z: GOB_STUMPS[far][1] }, 2.8, 14, 3.8, gobH.group), 2.5);
+}
+function clearGobFx() { for (const a of CB.acorns) { H.scene.remove(a.m); a.sh.visible = false; } CB.acorns.length = 0; }
+function throwAcorns(p) {
+  const q = chiefAt(), n = CB.half ? 3 : 1, lx = p.x + GS.vx * 0.55, lz = p.z + GS.vz * 0.55, a = Math.atan2(lx - q.x, lz - q.z);
+  for (let k = 0; k < n; k++) {
+    const s = k - (n - 1) / 2, tx = lx + Math.cos(a) * 2.6 * s, tz = lz - Math.sin(a) * 2.6 * s;
+    const m = acornMesh(), from = new THREE.Vector3(q.x + CB.flip * 1.2, 3.6, q.z); m.position.copy(from); m.scale.setScalar(1.5); H.scene.add(m);
+    const sh = acornShadows.find((x) => !x.visible) || acornShadows[0]; sh.visible = true; sh.position.set(tx, 0.05, tz); sh.scale.setScalar(0.3);
+    CB.acorns.push({ m, sh, t: 0, dur: 0.95 / DF().speed, from, to: new THREE.Vector3(tx, 0.3, tz), arc: 4.2 });
+  }
+  sfxAt('goblin_giggle', q, { vol: 0.6, rate: 0.8 });
+}
+function gobDuck() { CB.mode = 'duck'; CB.t = 0; H.fold(gobH, false, 0.02); sfxAt('bush_rustle', chiefAt(), { vol: 0.6, rate: 1.2 }); }
+function gobFalls() {
+  CB.mode = 'down'; CB.t = 0; clearGobFx();
+  for (const b of gobCrew) if (!b.dead && !b.dormant) { b.dormant = true; H.fold(b.h, false, 0.2); const q = b.h.group.position; burst(q.x, 1.2, q.z, b.B.colors, 14); }
+  const q = chiefAt(); H.fold(gobH, true, 0); burst(q.x, 1.8, q.z, ['#6f9a3e', '#e0a33a', '#2e2a22', C.cream], 40, 2);
+  sfxAt('goblin_hurt', q, { vol: 1, rate: 0.7 }); gobNpc.x = q.x; gobNpc.z = q.z + 1.2;
+  G.gob = 'gobTalk'; ui('stitle5'); AU.jingle('quest'); save.now();
+  note('<small>"아이고, 항복! 항복이야!"</small>도깨비 대장에게 말을 걸어 보자', 4.2);
+  setTimeout(() => { if (G.gob === 'gobTalk' && !G.talk && !G.dead) startTalk(gobNpc); }, 1600);
+}
+function strikeChief(p) {
+  if (G.gob !== 'gobFight' || CB.mode !== 'up') return 0;
+  const q = chiefAt(); if (Math.hypot(p.x - q.x, p.z - q.z) > 3.9) return 0;
+  CB.hp -= G.power; CB.hurt = 0.3; CB.popHits++; ui('sprog5'); save.soon();
+  burst(q.x, 2.2, q.z, ['#6f9a3e', '#e0a33a', C.cream], 12); AU.sfx('hit', { vol: 0.9 }); sfxAt('goblin_hurt', q, { vol: 0.9, rate: 0.72 });
+  if (CB.hp <= 0) { gobFalls(); return 1; }
+  if (!CB.half && CB.hp <= CHIEF2_MAX() / 2) {
+    CB.half = true; gobCrew.forEach((b, i) => { if (b.dead) return; b.dormant = false; b.hp = beastMax(b); b.alert = true; H.fold(b.h, true, 0.25 + i * 0.2); setTimeout(() => { const o = b.h.group.position; burst(o.x, 1.4, o.z, leafColors, 16, 1.1); }, 300 + i * 200); });
+    sfxAt('goblin_giggle', q, { vol: 1, rate: 0.85 }); note('<small>"얘들아, 나와라!"</small>도깨비들이 몰려온다! 도토리도 세 개씩 날아와요', 3.6);
+  }
+  if (CB.popHits >= 2) CB.t = Math.max(CB.t, 9);   // two knocks and he ducks
+  return 1;
+}
+function gobStep(t, dt, p, alive) {
+  if (!gobH) return;
+  const cam = H.camera.position, q = chiefAt(), dC = Math.hypot(p.x - GOB_CAMP.x, p.z - GOB_CAMP.z), d = Math.hypot(p.x - q.x, p.z - q.z);
+  if (G.gob === 'none' && G.mode === 'play' && G.started && alive && G.region === 'wood' && G.power >= 2 && G.quest !== 'meet') {
+    setGob('hunt', false); AU.jingle('quest'); setTimeout(() => sfxAt('goblin_giggle', p, { vol: 0.6 }), 400);
+    note('<small>낄낄낄… 수풀 속에서 노란 눈이 반짝인다</small>버섯 숲에 도깨비들이 숨어 있다! 수풀을 조심해요', 4.8);
+    checkGob();
+  }
+  if (G.gob === 'camp' && alive && CB.mode === 'hidden' && dC < 11.5) gobAppear(p);
+  // the bushes: eyes blink, leaves rustle as she nears; a goblin springs out at arm's length, hides again once she is gone
+  for (const b of gobLurkers) {
+    const L = b.lurk;
+    if (b.dead) L.eyes.visible = false;
+    else if (b.dormant) {
+      const dl = Math.hypot(p.x - L.x, p.z - L.z);
+      L.blink -= dt; if (L.blink < -0.16) L.blink = 1.4 + Math.random() * 3.2;
+      L.eyes.visible = L.blink > 0;
+      if (alive && G.armed && t > 2.5 && dl < 4.4) popOut(b);
+      else if (dl < 11 && L.wob <= 0 && Math.random() < dt * 0.4) { L.wob = 0.7; if (dl < 9) sfxAt('bush_rustle', L, { vol: 0.35 }); }
+    } else {
+      L.eyes.visible = false; const o = b.h.group.position;
+      if (!b.alert && !(b.flee > 0) && Math.hypot(o.x - b.home[0], o.z - b.home[1]) < 5.5 && Math.hypot(p.x - o.x, p.z - o.z) > 16) hideAgain(b);
+    }
+    if (L.wob > 0) { L.wob = Math.max(0, L.wob - dt * 1.5); L.bush.group.rotation.z = Math.sin(L.wob * 34) * 0.07 * L.wob; }
+    if (L.eyes.visible) L.eyes.rotation.y = Math.atan2(cam.x - L.eyes.position.x, cam.z - L.eyes.position.z);
+  }
+  for (const s of gobStumps) if (s.wob > 0) { s.wob = Math.max(0, s.wob - dt * 1.4); s.h.group.rotation.z = Math.sin(s.wob * 40) * 0.08 * s.wob; }
+  if (campEgg.visible) { campEgg.rotation.y = Math.atan2(cam.x - campEgg.position.x, cam.z - campEgg.position.z); campEgg.position.y = 0.05 + Math.abs(Math.sin(t * 1.3)) * 0.04; }
+  // the chief: faces her, ducks and pops
+  const want = p.x >= q.x ? 1 : -1; CB.flip += (want - CB.flip) * (1 - Math.exp(-dt * 9)); if (Math.abs(CB.flip) < 0.3) CB.flip = 0.3 * Math.sign(want);
+  gobH.pivot.scale.x = CB.flip; CB.t += dt; if (CB.hurt > 0) CB.hurt -= dt;
+  let tilt = (CB.hurt > 0 ? -0.2 * CB.flip : 0) + Math.sin(t * 2.4) * 0.03;
+  if (G.gob === 'gobFight') {
+    if (CB.mode === 'intro') { if (CB.t > 1.5) { CB.mode = 'up'; CB.t = 0.6; CB.thrown = 0; CB.popHits = 0; CB.bonked = true; } }
+    else if (CB.mode === 'up') {
+      const UP = 2.7 * DF().cool;
+      if (!CB.bonked && CB.t > 0.32) { CB.bonked = true; if (alive && d < 2.7) { sfxAt('lunge', q, { vol: 0.8, rate: 0.8 }); hurtHero({ B: { dmg: 1 } }); } }
+      if (CB.t < 0.5 && !CB.bonked) tilt += 0.2 * CB.flip;
+      if (alive && G.armed && CB.thrown < 1 && CB.t > 0.75) { throwAcorns(p); CB.thrown++; }
+      if (alive && G.armed && CB.half && CB.thrown < 2 && CB.t > 1.8) { throwAcorns(p); CB.thrown++; }
+      if (CB.t > UP) gobDuck();
+    } else if (CB.mode === 'duck') { if (CB.t > 0.45) { CB.mode = 'under'; CB.t = 0; } }
+    else if (CB.mode === 'under') {
+      if (CB.t > 0.55 * DF().cool) {
+        const opts = GOB_STUMPS.map(([x, z], i) => ({ i, d: Math.hypot(x - p.x, z - p.z) })).filter((o) => o.i !== CB.at && o.d > 3.2);
+        const pick = opts.length ? opts[Math.floor(Math.random() * opts.length)].i : (CB.at + 1) % GOB_STUMPS.length;
+        gobToStump(pick); gobStumps[pick].wob = 1; CB.mode = 'shake'; CB.t = 0; sfxAt('bush_rustle', chiefAt(), { vol: 0.8, rate: 0.85 });
+      }
+    } else if (CB.mode === 'shake') {
+      if (CB.t > 0.8 / DF().speed) {
+        CB.mode = 'up'; CB.t = 0; CB.thrown = 0; CB.popHits = 0; CB.bonked = false; H.fold(gobH, true, 0);
+        burst(q.x, 1.6, q.z + 0.4, leafColors, 14, 1); sfxAt('goblin_giggle', q, { vol: 0.8, rate: 0.75 });
+        if (!CB.told) { CB.told = true; note('<small>뿅!</small>지금이에요! 튀어나온 대장을 때려요', 2.4); }
+      }
+    }
+  } else if (CB.mode === 'down') tilt = 0.1 * Math.sin(t * 3);
+  else if (CB.mode === 'home') tilt += Math.sin(t * 1.6) * 0.04;
+  CB.tilt += (tilt - CB.tilt) * (1 - Math.exp(-dt * 12));
+  gobH.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), CB.tilt);
+  // acorns arc over; their shadows grow; a bonk where each lands
+  for (let i = CB.acorns.length - 1; i >= 0; i--) {
+    const a = CB.acorns[i]; a.t += dt; const u = Math.min(1, a.t / a.dur);
+    a.m.position.lerpVectors(a.from, a.to, u); a.m.position.y += Math.sin(u * Math.PI) * a.arc; a.m.rotation.set(0, Math.atan2(cam.x - a.m.position.x, cam.z - a.m.position.z), a.t * 11);
+    a.sh.material.opacity = 0.12 + 0.4 * u; a.sh.scale.setScalar(0.35 + 1.05 * u);
+    if (u < 1) continue;
+    H.scene.remove(a.m); a.sh.visible = false; CB.acorns.splice(i, 1);
+    sfxAt('acorn_bonk', a.to, { vol: 0.9 }); burst(a.to.x, 0.5, a.to.z, ['#b8803a', '#6b4329', C.cream], 12, 0.9);
+    if (alive && Math.hypot(p.x - a.to.x, p.z - a.to.z) < 1.45) hurtHero({ B: { dmg: 1 } });
+  }
+}
+function resetGobFight() {
+  for (const b of gobLurkers) if (!b.dead && !b.dormant) hideAgain(b);
+  if (G.gob !== 'gobFight') return;
+  clearGobFx(); CB.hp = CHIEF2_MAX(); CB.half = false; CB.mode = 'under'; CB.t = 0; H.fold(gobH, false, 0);
+  for (const b of gobCrew) if (!b.dead) { b.dormant = true; H.fold(b.h, false, 0); b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; }
+}
+// ---- the great eagle: over the wood in slow circles (its shadow sweeps the moss); on its crag once she has the egg;
+// in the fight it wheels over the clearing below the crag, marks her with a red ring, dives, and sticks fast
+const eagleShadow = decal(SHADOW_GEO, '#1e2a14', 0.2), eagleMark = decal(new THREE.RingGeometry(0.84, 1, 56), '#8a3020', 0.5);
+const featherRings = Array.from({ length: 8 }, () => decal(RING_GEO, '#6b4a2e', 0.45));
+const featherMesh = fxPool(() => { const [pts, paint] = K.feather(); return makeCard(pts, { paint, paper: H.paper, thickness: 0.04, edgeWidth: 0.03, pxPerUnit: 70, folds: [], back: 'mirror', seed: 885 }); });
+const CRAG_TOP = 9.45, CIRCLE_Y = 6.2;
+// the ring it wheels on follows her, held within reach of the clearing under the crag
+const wheelAt = (p, dt) => { const dx = p.x - EAGLE_AT.x, dz = p.z - EAGLE_AT.z, d = Math.hypot(dx, dz), k = d > 9 ? 9 / d : 1, a = 1 - Math.exp(-dt * 1.2);
+  ES.cx += (EAGLE_AT.x + dx * k - ES.cx) * a; ES.cz += (EAGLE_AT.z + dz * k - 2.5 - ES.cz) * a; };
+const eagleNest = () => ({ x: EYRIE.x - 0.1, y: CRAG_TOP, z: EYRIE.z + 0.45 });
+function eagleAppear() {
+  ES.mode = 'launch'; ES.t = 0; ES.hp = EAGLE_MAX(); ES.half = false; ES.n = 0; ES.cool = 1.2;
+  G.gob = 'eagleFight'; ui('stitle5'); save.soon();
+  sfxAt('eagle_screech', EYRIE, { vol: 1 }); AU.jingle('wake'); setTimeout(() => sfxAt('eagle_screech', EYRIE, { vol: 0.9, rate: 0.9 }), 1300);
+  note('<small>끼이이익! 매바위 꼭대기에서 날카로운 울음소리</small>큰 독수리가 알 냄새를 맡았다! 붉은 표시를 피해요', 4.8);
+  closeShot('boss', bossShot({ x: EYRIE.x, z: EYRIE.z }, 8.0, 20, 3.0, eagleRig.root), 2.8);
+}
+function clearEagleFx() { for (const f of ES.feathers) { f.m.visible = false; if (f.f) H.scene.remove(f.f); } ES.feathers.length = 0; eagleMark.visible = false; }
+function featherRain(p) {
+  for (let k = 0; k < 5; k++) {
+    const a = Math.random() * 6.283, r = k === 0 ? 0 : 1.8 + Math.random() * 3.6, x = p.x + (k === 0 ? GS.vx * 0.5 : Math.cos(a) * r), z = p.z + (k === 0 ? GS.vz * 0.5 : Math.sin(a) * r);
+    const m = featherRings.find((s) => !s.visible); if (!m) break;
+    m.visible = true; m.position.set(x, 0.05, z); m.scale.setScalar(1.25); ES.feathers.push({ m, x, z, t: 0, tel: 1.1 / DF().speed + k * 0.12, f: null });
+  }
+  sfxAt('wing_whoosh', ES, { vol: 0.8, rate: 0.8 });
+}
+function eagleCalms() {
+  const p = hero(), dx = ES.x - p.x, dz = ES.z - p.z, dd = Math.hypot(dx, dz) || 1;
+  ES.landAt = [p.x + dx / dd * 4.2, p.z + dz / dd * 4.2 - 0.6]; eagleNpc.x = ES.landAt[0]; eagleNpc.z = ES.landAt[1] + 1.6;
+  ES.mode = 'land'; ES.t = 0; ES.from = { x: ES.x, y: ES.y, z: ES.z }; clearEagleFx();
+  G.gob = 'eagleTalk'; ui('stitle5'); AU.jingle('quest'); save.now();
+  sfxAt('eagle_hurt', ES, { vol: 1, rate: 0.8 }); burst(ES.x, 2.4, ES.z, ['#5a3a22', '#c79a4e', C.cream], 36, 1.8);
+  note('<small>독수리가 날개를 접고 내려앉는다</small>큰 독수리에게 말을 걸어 보자', 4.2);
+  setTimeout(() => { if (G.gob === 'eagleTalk' && !G.talk && !G.dead) startTalk(eagleNpc); }, 2200);
+}
+function strikeEagle(p) {
+  if (G.gob !== 'eagleFight' || ES.mode !== 'stuck') return 0;
+  if (Math.hypot(p.x - ES.x, p.z - ES.z) > 4.4) return 0;
+  ES.hp -= G.power; ES.hurt = 0.3; ui('sprog5'); save.soon();
+  AU.sfx('hit', { vol: 0.9 }); sfxAt('eagle_hurt', ES, { vol: 0.85 }); burst(ES.x, 2.0, ES.z, ['#5a3a22', '#c79a4e', C.cream], 14);
+  if (ES.hp <= 0) { eagleCalms(); return 1; }
+  if (!ES.half && ES.hp <= EAGLE_MAX() / 2) { ES.half = true; note('<small>끼에에엑!</small>독수리가 깃털을 흩뿌린다! 갈색 고리를 피해요', 3.4); }
+  return 1;
+}
+function eagleStep(t, dt, p, alive) {
+  if (!eagleRig) return;
+  const R = eagleRig, cam = H.camera.position;
+  ES.t += dt; if (ES.hurt > 0) ES.hurt -= dt;
+  let fly = true, flapAmp = 0.5, flapRate = 8, bank = 0, lean = 0;
+  const toward = (x, y, z, k) => { const a = 1 - Math.exp(-dt * k); ES.x += (x - ES.x) * a; ES.y += (y - ES.y) * a; ES.z += (z - ES.z) * a; };
+  if (ES.mode === 'sky') {
+    ES.ang += dt * 0.1; ES.x = -4 + Math.cos(ES.ang) * 26; ES.z = -120 + Math.sin(ES.ang) * 18; ES.y = 10.5 + Math.sin(t * 0.4) * 0.8;
+    flapAmp = Math.sin(t * 0.33) > 0.55 ? 0.5 : 0.06; flapRate = 6; bank = 0.12;
+    if (G.region === 'wood' && Math.random() < dt * 0.035) sfxAt('eagle_screech', ES, { vol: 0.55 });
+    if (G.gob === 'egg') ES.mode = 'perch';
+  } else if (ES.mode === 'perch' || ES.mode === 'launch') {
+    const n = eagleNest();
+    if (ES.mode === 'perch' || ES.t < 1.3) { fly = false; ES.x = n.x; ES.y = n.y; ES.z = n.z; lean = ES.mode === 'launch' ? Math.sin(ES.t * 9) * 0.06 : 0; }
+    else { flapAmp = 0.7; flapRate = 10; const k = Math.min(1, (ES.t - 1.3) / 1.6); wheelAt(p, dt); ES.ang += dt * 0.62; toward(ES.cx + Math.cos(ES.ang) * 7.5, CIRCLE_Y, ES.cz + Math.sin(ES.ang) * 4.5, 2.2); if (k >= 1) { ES.mode = 'circle'; ES.cool = 1.0; } }
+    if (ES.mode === 'perch' && G.gob === 'egg' && alive && Math.hypot(p.x - EAGLE_AT.x, p.z - EAGLE_AT.z) < 13) eagleAppear();
+  } else if (ES.mode === 'circle' || ES.mode === 'aim') {
+    wheelAt(p, dt); ES.ang += dt * 0.62; toward(ES.cx + Math.cos(ES.ang) * 7.5, CIRCLE_Y + Math.sin(t * 1.3) * 0.4, ES.cz + Math.sin(ES.ang) * 4.5, 3); bank = 0.18;
+    if (ES.mode === 'circle') {
+      ES.cool -= dt;
+      if (ES.cool <= 0 && alive && G.armed) {
+        if (ES.half && ES.n++ % 2 === 0) { featherRain(p); ES.cool = 1.7 * DF().cool; }
+        else { ES.mode = 'aim'; ES.t = 0; ES.lock.x = p.x; ES.lock.z = p.z; eagleMark.visible = true; sfxAt('eagle_screech', ES, { vol: 0.8, rate: 1.1 }); }
+      }
+    } else {
+      const AIM = 1.35 / DF().speed;
+      if (ES.t < AIM) { const a = 1 - Math.exp(-dt * 7); ES.lock.x += (p.x - ES.lock.x) * a; ES.lock.z += (p.z - ES.lock.z) * a; }
+      eagleMark.position.set(ES.lock.x, 0.06, ES.lock.z); eagleMark.scale.setScalar(ES.t < AIM ? 1.9 : 1.9 - 0.25 * Math.sin((ES.t - AIM) * 30));
+      eagleMark.material.opacity = ES.t < AIM ? 0.35 + 0.15 * Math.sin(ES.t * 10) : 0.75;
+      if (ES.t >= AIM + 0.35) {
+        const dx = ES.lock.x - ES.x, dz = ES.lock.z - ES.z, dd = Math.hypot(dx, dz) || 1;
+        ES.from = { x: ES.x, y: ES.y, z: ES.z }; ES.to = { x: ES.lock.x + dx / dd * 2.2, z: ES.lock.z + dz / dd * 2.2 }; ES.mode = 'dive'; ES.t = 0; ES.hitDone = false;
+        sfxAt('wing_whoosh', ES, { vol: 1 });
+      }
+    }
+  } else if (ES.mode === 'dive') {
+    const D = 0.6 / DF().speed, k = Math.min(1, ES.t / D), e = k * k; flapAmp = 0.05; lean = 0.5;
+    ES.x = ES.from.x + (ES.to.x - ES.from.x) * e; ES.z = ES.from.z + (ES.to.z - ES.from.z) * e; ES.y = ES.from.y + (0.4 - ES.from.y) * Math.sqrt(k);
+    if (!ES.hitDone && alive && ES.y < 3.2 && Math.hypot(p.x - ES.x, p.z - ES.z) < 2.1) { ES.hitDone = true; hurtHero({ B: { dmg: ES.half ? 2 : 1 } }); }
+    if (k >= 1) {
+      ES.mode = 'stuck'; ES.t = 0; eagleMark.visible = false; shake(0.45, 0.22); sfxAt('rock_crash', ES, { vol: 0.7, rate: 1.4 }); burst(ES.x, 0.6, ES.z, ['#8a6a3a', '#a9a293', C.cream], 22, 1.4);
+      if (!ES.told) { ES.told = true; note('<small>쿵! 땅에 부딪혀 어질어질</small>지금이에요, 독수리를 때려요', 2.8); }
+      ui('sprog5');
+    }
+  } else if (ES.mode === 'stuck') {
+    fly = false; ES.y = 0; lean = -0.32 + Math.sin(ES.t * 7) * 0.2;
+    if ((ES.starT = (ES.starT || 0) - dt) <= 0) { ES.starT = 0.45; burst(ES.x + ES.flip * 1.2, 6.4, ES.z, ['#ffe25a', '#fff2b8'], 6, 0.6); }
+    if (ES.t > 1.9 * DF().cool + 0.3) { ES.mode = 'rise'; ES.t = 0; sfxAt('wing_whoosh', ES, { vol: 0.8, rate: 1.2 }); ui('sprog5'); }
+  } else if (ES.mode === 'rise') {
+    flapAmp = 0.75; flapRate = 12; wheelAt(p, dt); ES.ang = Math.atan2((ES.z - ES.cz) / 4.5, (ES.x - ES.cx) / 7.5);
+    toward(ES.cx + Math.cos(ES.ang) * 7.5, CIRCLE_Y, ES.cz + Math.sin(ES.ang) * 4.5, 1.8);
+    if (ES.t > 1.1) { ES.mode = 'circle'; ES.cool = (ES.half ? 0.9 : 1.3) * DF().cool; }
+  } else if (ES.mode === 'land') {
+    const k = Math.min(1, ES.t / 1.5), e = ease(k); flapAmp = 0.6; flapRate = 9;
+    ES.x = ES.from.x + (ES.landAt[0] - ES.from.x) * e; ES.z = ES.from.z + (ES.landAt[1] - ES.from.z) * e; ES.y = ES.from.y * (1 - e) + Math.sin(k * Math.PI) * 1.5;
+    if (k >= 1) { ES.mode = 'home'; ES.y = 0; }
+  } else if (ES.mode === 'home') { fly = false; ES.x = ES.landAt[0]; ES.y = 0; ES.z = ES.landAt[1]; lean = Math.sin(t * 1.1) * 0.025; }
+  // the rig: the flying cards face the lens, wings beat at the shoulders, a bank on the turn; the standing card faces her
+  R.root.position.set(ES.x, ES.y, ES.z);
+  R.face.rotation.y = Math.atan2(cam.x - ES.x, cam.z - ES.z);
+  R.fly.visible = fly; R.perch.visible = !fly;
+  ES.flap += dt * flapRate; const a = 0.12 + Math.sin(ES.flap) * flapAmp;
+  R.wings[0].rotation.z = -a; R.wings[1].rotation.z = a;
+  const vx = ES.x - (R.lastX ?? ES.x); R.lastX = ES.x;
+  ES.bank += ((fly ? Math.max(-1, Math.min(1, vx / (dt * 8 || 1))) * bank : 0) - ES.bank) * (1 - Math.exp(-dt * 4)); R.fly.rotation.z = -ES.bank;
+  R.fly.rotation.x = fly ? lean * 0.6 : 0;
+  const wantF = p.x >= ES.x ? 1 : -1; ES.flip += (wantF - ES.flip) * (1 - Math.exp(-dt * 6)); if (Math.abs(ES.flip) < 0.3) ES.flip = 0.3 * Math.sign(wantF);
+  R.perch.scale.set(2.0 * ES.flip, 2.0, 2.0); R.perch.rotation.z = fly ? 0 : lean * Math.sign(ES.flip) + (ES.hurt > 0 ? 0.15 : 0);
+  // its shadow on the ground: soft and wide when high, small and dark when low
+  const showSh = fly && ES.mode !== 'perch';
+  eagleShadow.visible = showSh;
+  if (showSh) { const h = Math.max(0, ES.y); eagleShadow.position.set(ES.x, 0.05, ES.z); eagleShadow.scale.set(2.6 + h * 0.16, 1.2 + h * 0.06, 1); eagleShadow.material.opacity = Math.max(0.08, 0.32 - h * 0.016); }
+  if (nestEgg.visible) nestEgg.rotation.y = Math.atan2(cam.x - nestEgg.position.x, cam.z - nestEgg.position.z);
+  // the feathers: rings on the moss, then the feathers drop and spin
+  for (let i = ES.feathers.length - 1; i >= 0; i--) {
+    const f = ES.feathers[i]; f.t += dt; f.m.material.opacity = 0.25 + 0.25 * (0.5 + 0.5 * Math.sin(f.t * 16));
+    const fall = 0.4, k = (f.t - (f.tel - fall)) / fall;
+    if (k > 0 && !f.f) { f.f = featherMesh(); f.f.scale.setScalar(1.6); H.scene.add(f.f); }
+    if (f.f) { f.f.position.set(f.x + Math.sin(f.t * 9) * 0.3, 8 * (1 - Math.min(1, k)), f.z); f.f.rotation.set(0, Math.atan2(cam.x - f.x, cam.z - f.z), Math.sin(f.t * 7) * 0.5); }
+    if (f.t >= f.tel) {
+      f.m.visible = false; if (f.f) H.scene.remove(f.f); ES.feathers.splice(i, 1);
+      burst(f.x, 0.5, f.z, ['#5a3a22', '#c79a4e', C.cream], 10, 0.9); sfxAt('acorn_bonk', f, { vol: 0.5, rate: 0.7 });
+      if (alive && Math.hypot(p.x - f.x, p.z - f.z) < 1.35) hurtHero({ B: { dmg: 1 } });
+    }
+  }
+}
+// with the egg home it flies back to the crag's foot, where she finds it for rides
+function eagleGoHome() { ES.from = { x: ES.x, y: ES.y, z: ES.z }; ES.landAt = [...EAGLE_LAND]; ES.mode = 'land'; ES.t = 0; eagleNpc.x = EAGLE_LAND[0]; eagleNpc.z = EAGLE_LAND[1] + 1.6; sfxAt('wing_whoosh', ES, { vol: 0.7 }); }
+function resetEagleFight() {
+  if (G.gob !== 'eagleFight') return;
+  clearEagleFx(); ES.hp = EAGLE_MAX(); ES.half = false; ES.n = 0; ES.cool = 2; if (ES.mode !== 'launch') { ES.mode = 'circle'; ES.y = CIRCLE_Y; }
+}
+// the wood's stage as the save says (and after the page opens)
+function applyWoodStage() {
+  if (!gobH) return;
+  clearGobFx(); CB.hp = CHIEF2_MAX(); CB.half = false; CB.t = 0;
+  const out = gobAt('gobTalk'); CB.mode = out ? 'home' : 'hidden'; gobToStump(4); gobNpc.x = GOB_STUMPS[4][0]; gobNpc.z = GOB_STUMPS[4][1] + 1.2; H.fold(gobH, out, 0);
+  for (const b of gobCrew) if (!b.dead) { b.dormant = true; H.fold(b.h, false, 0); b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; }
+  campEgg.visible = !gobAt('egg'); nestEgg.visible = G.gob === 'done';
+  clearEagleFx(); ES.hp = EAGLE_MAX(); ES.half = false; ES.t = 0;
+  ES.mode = gobAt('eagleTalk') ? 'home' : G.gob === 'egg' ? 'perch' : 'sky'; ES.landAt = [...EAGLE_LAND]; eagleNpc.x = EAGLE_LAND[0]; eagleNpc.z = EAGLE_LAND[1] + 1.6;
+}
+// the chief's and the eagle's lines; the eagle's rides
+const EAGLE_TRIPS = () => [['과수원 할머니 오두막', HERO_AT], ['안개 늪 마녀의 집', [WITCH.x + 2.5, WITCH.z + 3.5]], ['눈꽃 고원 얼어붙은 연못', [SPIRIT.x, SPIRIT.z + 13.5]], ['거인의 골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ['버섯 숲 도깨비 소굴', [GOB_CAMP.x, GOB_CAMP.z + 7]]];
+function eagleFly(i) {
+  const dest = EAGLE_TRIPS()[i];
+  if (!dest) { note('<small>큰 독수리 바람깃</small>언제든 오너라!', 2.2); return; }
+  G.busy = true; sfxAt('eagle_screech', ES, { vol: 0.9 });
+  showSheet(`<h2>휘이이잉…</h2>큰 독수리 바람깃의 등에 올라 ${dest[0]}${ro(dest[0])} 날아가요`);
+  let n = 0; const beat = () => { if (n++ < 3) { AU.sfx('wing_whoosh', { vol: 0.55, rate: 0.9 + n * 0.05 }); setTimeout(beat, 520); } }; setTimeout(beat, 200);
+  setTimeout(() => { window.__papercraft.place(dest[1][0], dest[1][1]); if (lazy) stream(true); hideSheet(); G.busy = false; note(`<small>바람깃이 하늘 높이 날아오른다</small>${dest[0]}에 도착!`, 3); save.soon(); }, 2000);
+}
+const SAY_GOB = {
+  gobTalk: () => ({ lines: ['아이고, 아야야! 그만, 그만! 항복이다, 항복! 이 몸은 도깨비 대장 <b>뚝딱이</b>님… 아니, 그냥 뚝딱이라고 불러 줘.',
+    '우리가 왜 수풀에 숨어서 가방을 털었냐고? …사실은 무서워서 그랬어.',
+    '얼마 전에 숲 북동쪽 <b>매바위</b> 꼭대기 둥지에서 반짝반짝 빛나는 <b>황금 알</b>을 하나 가져왔거든. 진짜 보물인 줄 알았지 뭐야, 헤헤.',
+    '그랬더니 <b>아주 커다란 독수리</b>가 날마다 숲 위를 빙빙 돌며 우리를 찾아다니는 거야! 하늘에 큰 그림자만 지나가면 다들 수풀 속으로 쏙 숨지.',
+    '숨어만 지내니 배가 고파서… 지나가는 이들 가방을 좀 털었어. 미안해.',
+    '이 알, 네가 독수리에게 돌려주고 와 줄래? 우린 무서워서 매바위 근처에도 못 가. <small>황금 알을 받았어요</small>',
+    '고마움의 표시로 도깨비 보물 <b>도깨비 주머니</b>를 줄게. "열매 나와라, 뚝딱!" 하면 가끔 하나 더 나오지. <small>열매를 딸 때 가끔 하나 더 · 도깨비들이 더는 훔치지 않아요</small>'],
+    then: () => { G.egg = true; G.pouch = true; campEgg.visible = false; CB.mode = 'home'; ui('qstaff'); setGob('egg', false); AU.jingle('quest'); AU.sfx('crystal_chime', { vol: 0.8, rate: 0.9 });
+      note('<small>도깨비 대장의 선물</small>도깨비 주머니 · 열매를 딸 때 가끔 하나 더', 4.4); setTimeout(() => note(`<small>버섯 숲과 매바위의 전설</small>${WQUEST.egg.title}`, 3.6), 4500); } }),
+  egg: () => ({ lines: ['매바위는 숲 북동쪽 끝에 우뚝 솟은 바위야. 꼭대기에 독수리 둥지가 있어.', '독수리가 하늘에서 너를 노리면 땅에 <b>붉은 고리</b>가 생길 거야. 거기서 얼른 비켜! 부리가 땅에 박히면 그때가 기회야.'] }),
+  done: () => ({ lines: ['독수리가 이제 숲을 맴돌지 않아! 우리도 수풀에서 나와 햇볕을 쬔단다. 다 네 덕이야.', '도깨비 주머니는 잘 쓰고 있지? 뚝딱!'] }),
+};
+SAY_GOB.eagleFight = SAY_GOB.eagleTalk = SAY_GOB.egg;
+const SAY_EAGLE = {
+  eagleTalk: () => ({ lines: ['…크르르. 그 반짝임… 네 손에 든 그것은 내 <b>황금 알</b>이 아니냐?',
+    '(황금 알을 건네자 독수리가 부리로 살며시 받아 들고, 큰 날개를 한 번 펄럭여 매바위 꼭대기 둥지에 내려놓는다)',
+    '미안하구나, 작은 이여. 알을 잃고 눈이 뒤집혀서, 알 냄새가 나는 너를 도둑으로 알았다.',
+    '도깨비 녀석들이 가져갔다고? 허허… 그 녀석들은 반짝이는 것만 보면 사족을 못 쓰지. 이제 숲 위를 맴돌며 겁주는 일은 그만두마.',
+    '나는 이 숲의 하늘을 지키는 <b>바람깃</b>. 고마움의 표시로 내 <b>깃털</b> 하나를 주마. <small>독수리 깃털 · 최대 마음 +1</small>',
+    '먼 곳에 가고 싶거든 언제든 이곳으로 오너라. 내 등에 태워 바람처럼 데려다주마!'],
+    then: () => { G.egg = false; G.ride = true; G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); ui('qstaff'); nestEgg.visible = true; setGob('done', false); eagleGoHome();
+      AU.jingle('win'); sfxAt('eagle_screech', ES, { vol: 0.9 }); setTimeout(() => AU.sfx('crystal_chime', { vol: 0.9 }), 500); burst(EYRIE.x, CRAG_TOP + 0.6, EYRIE.z + 0.5, ['#ffd86a', '#fff2b8', C.cream], 30, 1.4); save.now();
+      note('<small>큰 독수리 바람깃의 선물</small>독수리 깃털 · 최대 마음 +1 · 매바위에서 하늘길 여행', 4.8); } }),
+  done: () => ({ lines: ['어디로 데려다줄까, 작은 이여?'], choices: [...EAGLE_TRIPS().map(([n]) => n), '괜찮아요'], sel: 0, pick: (i) => eagleFly(i) }),
+};
 // the music and the light of the legends' fights
 const legendBattle = () => {
   const p = hero(), king = spiderKing();
   return (G.tale === 'witchFight' && WS.mode !== 'hidden' && Math.hypot(p.x - witchAt().x, p.z - witchAt().z) < 36) || (G.tale === 'spiritFight' && Math.hypot(p.x - SPIRIT.x, p.z - SPIRIT.z) < 36)
-    || (inMine(p) && king && !king.dead && !king.dormant);
+    || (inMine(p) && king && !king.dead && !king.dormant)
+    || (G.gob === 'gobFight' && CB.mode !== 'hidden' && Math.hypot(p.x - GOB_CAMP.x, p.z - GOB_CAMP.z) < 34) || (G.gob === 'eagleFight' && Math.hypot(p.x - EAGLE_AT.x, p.z - EAGLE_AT.z) < 40);
 };
-function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); }
+function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); }
 
 let talkWho = null;
 function startTalk(who = nearestNpc()) {
   if (!who) return;
-  const s = who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
+  const s = who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who; if (who === giantNpc) who.who = GNAME();
   G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who));
 }
-const VOICE = (who) => (who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
+const VOICE = (who) => (who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
 const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
 function showTalk() {
   const ch = choosing() ? `<div class="choices">${G.talk.choices.map((c, i) => `<div class="ch${i === G.talk.sel ? ' on' : ''}">${c}</div>`).join('')}</div>` : '';
@@ -3328,7 +3878,7 @@ function drawMap(t) {
     const pr = (out ? 4.5 : 6) * (1 + 0.2 * Math.sin(t * 4 + 1)); g.strokeStyle = '#4f7d36'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#6f9a45', out ? 0.75 : 0.3); g.fill();
   }
   // the mine's errand (teal) and the legend's (plum)
-  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e']]) {
+  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e'], [gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, '#4f6d2a', '#8ab35a']]) {
     if (!to) continue;
     let tx = MX(to.x), tz = MZ(to.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
     tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
@@ -3403,7 +3953,7 @@ function strike() {
     sound(0.3, false); AU.sfx('hit', { vol: 0.9 }); const [, ouch, r] = BEAST_VOICE[b.kind]; sfxAt(ouch, q, { vol: b.hp <= 0 ? 0.9 : 0.7, rate: r });
     if (b.hp <= 0) defeat(b);
   }
-  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p);
+  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p);
   if (hit && (G.quest === 'chief' || G.quest === 'bear')) ui();
   if (!hit) pickFrom(p);
 }
@@ -3413,7 +3963,7 @@ function defeat(b) {
   H.fold(b.h, false, 0.12);
   const boss = b.kind === 'chief' || b.kind === 'bear' || b.kind === 'spiderking', q = b.h.group.position; burst(q.x, 1.2, q.z, b.B.colors, boss ? 40 : 22, boss ? 2 : 1.3);
   setTimeout(() => AU.sfx('defeat', { vol: boss ? 1 : 0.75, rate: boss ? 0.8 : b.kind === 'fox' ? 1.15 : 1 }), 120);
-  ui('qprog'); checkQuest(); checkFarm(); checkGiant(); checkMine(); ui(); save.now();
+  ui('qprog'); checkQuest(); checkFarm(); checkGiant(); checkMine(); checkGob(); ui(); save.now();
 }
 function pickFrom(p) {
   let best = null, bd = Infinity;
@@ -3443,7 +3993,7 @@ function hurtHero(b) {
   G.hp = Math.max(0, G.hp - (b.B.dmg || 1)); G.taken++; G.invuln = 1.1; G.flinch = 0.45;
   const p = hero(); burst(p.x, 2.2, p.z, ['#bf5236', C.cream, '#2f6272'], 10);
   sound(0.3, false); AU.sfx('hurt', { vol: 0.9 }); ui('hearts');
-  if (b.B.steals && G.hp > 0 && !(b.kind === 'silverfox' && taleAt('spirit'))) steal(b);
+  if (b.B.steals && G.hp > 0 && !(b.kind === 'silverfox' && taleAt('spirit')) && !(b.kind === 'goblin' && gobAt('gobTalk'))) steal(b);
   if (G.hp <= 0) faint();
 }
 // a fox's bite takes one fruit from the bag: a berry first, then what no errand is waiting for, then anything
@@ -3454,7 +4004,7 @@ function steal(b) {
   G.bag[k]--; ui('n-' + k); save.soon();
   const q = b.h.group.position; burst(q.x, 1.6, q.z, [FRUIT[k]?.body || ITEM_COLOR[k], C.cream], 8, 0.8);
   b.wind = -1; b.cool = 2.2; b.flee = 1.4;
-  note(`<small>앗, 가방이 가벼워졌다</small>여우가 ${NAME[k]}${'을를'[(NAME[k].charCodeAt(NAME[k].length - 1) - 0xac00) % 28 ? 0 : 1]} 물고 달아났다!`, 2.6);
+  note(`<small>앗, 가방이 가벼워졌다</small>${b.kind === 'goblin' ? '도깨비' : '여우'}가 ${NAME[k]}${'을를'[(NAME[k].charCodeAt(NAME[k].length - 1) - 0xac00) % 28 ? 0 : 1]} ${b.kind === 'goblin' ? '낚아채' : '물고'} 달아났다!`, 2.6);
 }
 function faint() {
   G.dead = true; G.deadT = 0; G.atk = -1; dispatchEvent(new Event('blur')); AU.jingle('faint');
@@ -3463,7 +4013,7 @@ function faint() {
 }
 // she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
 const WAKE_AT = () => { const p = hero(); if (inMine(p)) return [MINE_DOOR[0], MINE_DOOR[1], '광산 입구'];
-  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x + 2.5, WITCH.z + 3.5, '늪 마녀']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
+  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x + 2.5, WITCH.z + 3.5, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
     ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8, '농부 아저씨']] : []), ...(ranger && !['none', 'rumor'].includes(G.giant) ? [[RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6, '산지기 아주머니']] : [])];
   return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
 function revive() {
@@ -3471,7 +4021,7 @@ function revive() {
   const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]); if (lazy) stream(true);
   H.fold(H.hero, true, 0);
   for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
-  resetGiantFight(); resetWitchFight(); resetSpiritFight();
+  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight();
   ui();
 }
 const moveBeast = (b, dx, dz) => {
@@ -3482,8 +4032,8 @@ const moveBeast = (b, dx, dz) => {
 // the errand arrow: from her to the goal as the camera sees it, turned in the ledger
 function pointArrow() {
   const gTo = giantLive() ? GQUEST[G.giant].to?.() : null, fTo = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
-  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null;
-  const to = (G.region === 'mine' && mTo) || ((G.region === 'marsh' || G.region === 'snow') && tTo) || (G.region === 'giant' && gTo) || QUEST[G.quest].to?.() || gTo || tTo || mTo || fTo;
+  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null;
+  const to = (G.region === 'mine' && mTo) || ((G.region === 'marsh' || G.region === 'snow') && tTo) || (G.region === 'wood' && wTo) || (G.region === 'giant' && gTo) || QUEST[G.quest].to?.() || gTo || tTo || wTo || mTo || fTo;
   if (!to || !arrowEl) { if (arrowEl) arrowEl.style.opacity = 0; return; }
   const p = hero(); _a.set(p.x, p.y + 1, p.z).project(H.camera); _b.set(to.x, 1, to.z).project(H.camera);
   const ang = Math.atan2((_b.x - _a.x) * H.camera.aspect, _b.y - _a.y), d = Math.hypot(to.x - p.x, to.z - p.z);
@@ -3583,11 +4133,13 @@ H.onStep((t, dt) => {
     f.m.quaternion.copy(f.q0); f.m.rotateY(u * u * 2.5 * Math.PI * 2);
     f.m.scale.setScalar(f.s0 * (u > 0.7 ? Math.max(0.001, 1 - ((u - 0.7) / 0.3) ** 2) : 1));
     if (u >= 1) {
-      H.scene.remove(f.m); G.flights.splice(i, 1); G.bag[f.kind]++; AU.sfx('catch', { vol: 0.7 }); AU.jingle('chime', false); G.picked++; ui('n-' + f.kind); save.soon();
+      H.scene.remove(f.m); G.flights.splice(i, 1); const two = G.pouch && Math.random() < 0.22; G.bag[f.kind] += two ? 2 : 1;
+      if (two) { burst(p.x, p.y + 4.4, p.z, ['#7fa64a', '#e0a33a', C.cream], 12, 0.9); note(`<small>뚝딱!</small>도깨비 주머니에서 ${NAME[f.kind]} 하나가 더!`, 2.2); }
+      AU.sfx('catch', { vol: 0.7 }); AU.jingle('chime', false); G.picked++; ui('n-' + f.kind); save.soon();
       if (G.quest === 'fruit' && haveFruit() && !G.toldFruit) { G.toldFruit = true; AU.jingle('quest'); note('<small>열매를 다 모았다</small>할머니에게 가져가자'); }
       if (FARM_ITEMS.includes(f.kind)) { checkFarm(); ui('sprog'); }
       if (G.giant === 'feast') { checkGiant(); ui('sprog2'); }
-      if (G.quest === 'apple' && f.kind === 'apple' && G.bag.apple === NEED_APPLE) { AU.jingle('quest'); note('<small>돌사과를 다 모았다</small>할머니에게 가져가자'); ui('qprog'); }
+      if (G.quest === 'apple' && f.kind === 'apple' && G.bag.apple >= NEED_APPLE && G.bag.apple - (two ? 2 : 1) < NEED_APPLE) { AU.jingle('quest'); note('<small>돌사과를 다 모았다</small>할머니에게 가져가자'); ui('qprog'); }
     }
   }
   // fruit grows back on the crowns after a while: it pops onto the card
@@ -3603,7 +4155,7 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 const save = (() => {
   let soonT = -1, tickT = 0;
   const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
@@ -3625,6 +4177,8 @@ function applySave(d) {
   if (lazy) stream(true);
   G.mine = MQUEST[d.mine] ? d.mine : 'none'; G.tale = TQUEST[d.tale] ? d.tale : 'none'; if (G.tale === 'witchFight') G.tale = 'witch'; if (G.tale === 'spiritFight') G.tale = 'spirit';
   G.lantern = !!d.lantern || G.mine !== 'none'; G.charm = !!d.charm; G.heart = !!d.heart; G.light = +d.light || 1; G.chests = [0, 1, 2, 3].map((i) => (d.chests?.[i] ? 1 : 0));
+  G.gob = WQUEST[d.gob] ? d.gob : 'none'; if (G.gob === 'gobFight') G.gob = 'camp'; if (G.gob === 'eagleFight') G.gob = 'egg';
+  G.egg = !!d.egg || G.gob === 'egg'; G.pouch = !!d.pouch || gobAt('egg'); G.ride = !!d.ride || G.gob === 'done'; G.toldGob = !!d.toldGob;
   applyGiantStage(); applyLegendStage();
   ui();
 }
@@ -3715,7 +4269,7 @@ function releaseCamera() {
 const CS = { on: false, k: 0, want: 0, kind: null, who: null, t: 0, hold: 0, push: 0, anchor: new V3(), goal: { pos: new V3(), look: new V3() }, cur: { pos: new V3(), look: new V3() }, fresh: true };
 const _wp = new V3(), _wl = new V3(), _pp = new V3(), _pl = new V3(), _cb = new THREE.Box3(), _cr = new THREE.Raycaster();
 const DEG = Math.PI / 180;
-const npcBody = (o) => (o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
+const npcBody = (o) => (o === gobNpc ? gobH?.group : o === eagleNpc ? eagleRig?.root : o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
 function lensAt(out, look, yawD, pitD, dist) { const a = yawD * DEG, b = pitD * DEG; return out.set(look.x + Math.sin(a) * Math.cos(b) * dist, look.y + Math.sin(b) * dist, look.z + Math.cos(a) * Math.cos(b) * dist); }
 function shotCards(look, r, skip) {   // the standing cards near enough to the shot to get in its way
   return H.hinges.filter((h) => !skip.includes(h.group) && h.group.visible && Math.hypot(h.group.position.x - look.x, h.group.position.z - look.z) < r).map((h) => h.group);
@@ -3986,5 +4540,6 @@ if (capture || Q.has('play') || flags.TEST) {
   if (goNew) setMode('story'); else setMode('title');
 }
 window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, QUEST, act2, look, rebuildHero, save, applySave, readSave,
+  CB, ES, WQUEST, setGob, checkGob, applyWoodStage, applySave, saveNow: () => save.now(), readSave, eagleFly, gobLurkers, gobCrew, gobStumps, gobNpc: () => gobNpc, eagleNpc: () => eagleNpc, gobH: () => gobH, eagleRig: () => eagleRig, campEgg: () => campEgg, nestEgg: () => nestEgg,
   MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
 
