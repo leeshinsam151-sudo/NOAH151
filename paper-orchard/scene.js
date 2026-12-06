@@ -4256,10 +4256,27 @@ const camCtl = (time, dt, ctx) => {
     else heroDollNode.rotation.y = 0;
   }
   if (rebuildT > 0 && (rebuildT -= dt) <= 0) rebuildHero();
+  clearDressView(G.mode === 'dress');
 };
+// in the dressing room nothing may stand between the lens and her: the cards in a wedge from her to the lens are put
+// away while it is open (and only those: each one comes back as it was when the room closes)
+const dressHidden = new Set();
+function clearDressView(on) {
+  if (!on) { if (dressHidden.size) { for (const g of dressHidden) g.visible = true; dressHidden.clear(); } return; }
+  const p = hero(), c = camCur?.pos;
+  if (!c) return;
+  const reach = c.z - p.z + 1;
+  for (const h of H.hinges) {
+    if (h === H.hero) continue;
+    const g = h.group, dz = g.position.z - p.z, dx = g.position.x - p.x;
+    if (dz < -1.0 || dz > reach) continue;                                    // behind her: the backdrop stays
+    if (dz < 0.9 ? Math.abs(dx - 0.4) > 3.7 : Math.abs(dx - 0.6) > 2.4 + dz * 0.95) continue;   // beside her, or in the wedge to the lens
+    if (g.visible) { g.visible = false; dressHidden.add(g); }
+  }
+}
 function holdCamera() { camCur = null; H.setCameraController(camCtl); }
 function releaseCamera() {
-  H.setCameraController(null); camCur = null; if (heroDollNode) heroDollNode.rotation.y = 0;
+  clearDressView(false); H.setCameraController(null); camCur = null; if (heroDollNode) heroDollNode.rotation.y = 0;
   const p = hero(); window.__papercraft.place(p.x, p.z);
 }
 
