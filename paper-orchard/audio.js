@@ -134,9 +134,11 @@ export function createAudio(H) {
   // ---- the synth voices ----------------------------------------------------------------------------------------------
   let noiseBuf = null;
   const noise = () => { if (!noiseBuf) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noiseBuf; };
+  // an envelope: a quick rise, an exponential fall, and a fast close just before the source stops (a source cut while
+  // its gain is open pops; reading g.gain.value here would give the default 1, not the level then)
   function env(t, a, peak, decay, end, bus) {
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a);
-    g.gain.setTargetAtTime(0.0001, t + a, decay); g.gain.setValueAtTime(g.gain.value, end); g.connect(bus); return g;
+    g.gain.setTargetAtTime(0.0001, t + a, decay); g.gain.setTargetAtTime(0, Math.max(t + a, end - 0.04), 0.008); g.connect(bus); return g;
   }
   function osc(type, f, t, end, to, detune = 0) { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.detune.value = detune; o.connect(to); o.start(t); o.stop(end); return o; }
   const voice = {
@@ -175,7 +177,7 @@ export function createAudio(H) {
     },
     taiko(t, m, d, v, bus) { const end = t + 0.7, g = env(t, 0.002, 0.55 * v, 0.14, end, bus), o = osc('sine', 110, t, end, g); o.frequency.exponentialRampToValueAtTime(48, t + 0.25); const n = ctx.createBufferSource(); n.buffer = noise(); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 500; n.connect(lp); lp.connect(env(t, 0.001, 0.25 * v, 0.04, end, bus)); n.start(t); n.stop(end); },
     snare(t, m, d, v, bus) { const end = t + 0.3, n = ctx.createBufferSource(); n.buffer = noise(); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = 0.7; n.connect(bp); bp.connect(env(t, 0.001, 0.2 * v, 0.05, end, bus)); n.start(t); n.stop(end); },
-    brush(t, m, d, v, bus) { const end = t + 0.15, n = ctx.createBufferSource(); n.buffer = noise(); const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 5500; n.connect(hp); hp.connect(env(t, 0.008, 0.07 * v, 0.03, end, bus)); n.start(t); n.stop(end); },
+    brush(t, m, d, v, bus) { const end = t + 0.15, n = ctx.createBufferSource(); n.buffer = noise(); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 4200; bp.Q.value = 0.9; n.connect(bp); bp.connect(env(t, 0.01, 0.05 * v, 0.03, end, bus)); n.start(t); n.stop(end); },   // a soft shaker, not a hiss
   };
 
   // ---- the music player: a lookahead scheduler, crossfading between scores -------------------------------------------------
