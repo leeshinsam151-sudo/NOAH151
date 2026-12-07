@@ -57,6 +57,21 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd36b;outline-offse
 .rt h2{margin:0;font-weight:400;font-size:20px;color:var(--tc)}
 .rt p{margin:2px 0 0;font-size:16px}
 .ra{display:flex;flex-direction:column;gap:8px}
+#title{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center;padding:max(26px,env(safe-area-inset-top)) 20px max(30px,env(safe-area-inset-bottom));pointer-events:none;transition:opacity .7s}
+#title.off{opacity:0;visibility:hidden;transition:opacity .7s,visibility 0s .7s}
+#title .kick{margin:0;font-size:clamp(15px,2vw,19px);color:#ffb3bd;letter-spacing:.06em}
+#title h2{margin:0;font:400 clamp(66px,12vw,150px)/.95 "East Sea Dokdo",Jua,sans-serif;color:#fff1f3;text-shadow:0 0 18px rgba(255,40,70,.75),0 0 46px rgba(170,0,40,.55),0 4px 0 #3a0010}
+#title .tag{margin:6px auto 0;max-width:34em;font-size:clamp(15px,1.9vw,18px);color:#e6d8f2;text-shadow:0 2px 8px #000}
+#title .bot{display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
+#startBtn{min-width:240px;min-height:64px;padding:10px 40px;border-radius:999px;border:2px solid #ffb0bb;background:linear-gradient(180deg,#e2304e,#8e0a24);color:#fff;font:400 clamp(26px,3.4vw,32px)/1 Jua,sans-serif;cursor:pointer;box-shadow:0 0 0 0 rgba(255,60,90,.55),0 10px 30px rgba(120,0,30,.6);animation:beat 1.6s ease-in-out infinite}
+#startBtn:hover{filter:brightness(1.12)}#startBtn:focus-visible{outline:3px solid #fff;outline-offset:4px}#startBtn:disabled{animation:none;opacity:.7}
+@keyframes beat{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,60,90,.5),0 10px 30px rgba(120,0,30,.6)}50%{transform:scale(1.05);box-shadow:0 0 0 16px rgba(255,60,90,0),0 10px 30px rgba(120,0,30,.6)}}
+#title .tiny{margin:0;font-size:13px;color:#c9b6d8}
+#bubble{position:absolute;left:0;top:0;max-width:220px;padding:10px 14px;border-radius:16px 16px 16px 4px;background:rgba(18,6,20,.88);border:2px solid #d8324d;color:#ffe9ee;font-size:16px;line-height:1.35;text-align:left;opacity:0;transition:opacity .5s;will-change:transform}
+#bubble.on{opacity:1}
+#fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#app.titling .hud,#app.titling #names,#app.titling #hint,#app.titling #msg{visibility:hidden}#app.titling #tags,#app.titling #names{display:none}
+@media (prefers-reduced-motion:reduce){#startBtn{animation:none}}
 #load{position:absolute;inset:0;display:grid;place-items:center;font-size:20px;color:var(--soft);background:var(--bg);transition:opacity .6s}
 #load.off{opacity:0;pointer-events:none}
 .hint{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:14px;color:var(--soft);text-shadow:0 1px 2px #000;white-space:nowrap;pointer-events:none}
@@ -68,7 +83,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd36b;outline-offse
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="app">
+<div id="app" class="titling">
   <canvas id="gl"></canvas>
   <div class="vig"></div>
   <div id="flash"></div>
@@ -91,6 +106,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd36b;outline-offse
   </header>
   <section id="res" aria-live="polite"></section>
   <div class="hint" id="hint">캐릭터 아래 칸에 이름을 적어요 · 캐릭터를 누르면 할로윈 의상이 바뀌어요 · 처음 이름은 예시예요</div>
+  <section id="title" aria-label="시작 화면">
+    <div><p class="kick">뱀파이어 백작의 초대장</p><h2>귀신의 집 사다리</h2><p class="tag">보름달 뜨는 밤, 백작의 성에 친구 열 명이 초대받았어요. 사다리를 다 내려오면 누가 어느 조가 될까요?</p></div>
+    <div class="bot"><button id="startBtn" type="button">게임 시작</button><p class="tiny">누르면 소리가 나요</p></div>
+  </section>
+  <div id="bubble" aria-hidden="true">어서 오너라… 오늘 밤 사다리를 타 보겠느냐?</div>
+  <div id="fade"></div>
   <div id="load">촛불을 켜는 중…</div>
 </div>
 <script type="module">
@@ -151,7 +172,7 @@ const FOGC=new THREE.Color('#0b0714');
 scene.background=FOGC.clone();scene.fog=new THREE.FogExp2(FOGC,.04);
 const camera=new THREE.PerspectiveCamera(48,1,.1,160);
 const composer=new EffectComposer(renderer,new THREE.WebGLRenderTarget(1,1,{type:THREE.HalfFloatType}));
-composer.addPass(new RenderPass(scene,camera));
+const rpass=new RenderPass(scene,camera);composer.addPass(rpass);
 const bloom=new UnrealBloomPass(new THREE.Vector2(1,1),.6,.45,1.05);composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
@@ -414,8 +435,8 @@ function costume(id,o){
     for(const a of arms)for(const dx of[-.04,0,.04])a.add(cone(.02,.12,straw,dx,-.42,0,Math.PI,0,4));o.noSmile=true;break}
   }
 }
-function makeChar(i){
-  const cs=cos(i),root=new THREE.Group(),body=new THREE.Group();root.add(body);
+function makeChar(i,csO,par=scene){
+  const cs=csO||cos(i),root=new THREE.Group(),body=new THREE.Group();root.add(body);
   const cm=M({color:cs.c,roughness:.55}),dm=M({color:new THREE.Color(cs.c).multiplyScalar(.5),roughness:.6});
   const add=(p,m)=>{m.castShadow=true;p.add(m);return m};
   const blob=mesh(new THREE.CircleGeometry(.48,24),new THREE.MeshBasicMaterial({color:'#000',transparent:true,opacity:.5,depthWrite:false}),0,.015,0);blob.rotation.x=-Math.PI/2;root.add(blob);
@@ -433,7 +454,7 @@ function makeChar(i){
   lan.add(mesh(BOX,M({color:'#2a2a2a',metalness:.8}),0,-.04,0,.16,.03,.16));
   lan.add(mesh(SPH,glow('#ffcf7a',4),0,-.14,0,.08,.1,.08));
   lan.add(mesh(BOX,M({color:'#2a2a2a',metalness:.8}),0,-.25,0,.16,.03,.16));
-  root.scale.setScalar(1.15);scene.add(root);
+  root.scale.setScalar(1.15);par.add(root);
   return {i,root,body,head,legs,arms,lan,smile,oh,blob,fwd:!!cs.fwd,noSmile:o.noSmile};
 }
 const chars=[];
@@ -530,7 +551,7 @@ function burst(){if(spark)scene.remove(spark);const per=60,n=per*3,p=new Float32
 /* ---------- audio (synthesised) ---------- */
 let ac=null,master=null,drone=null,noiseBuf=null;
 /* ElevenLabs-generated effects in sfx/, each with a level; the synth versions remain as fallback */
-const SFXF={step:.55,creak:.7,heart:1,ghost:.85,thunder:.9,growl:1,gate:.6,cheer:.75,drip:1.6,warp:.7,pop:.8,bell:1.3,cackle:.7,drumroll:.8,impact:1,ambience:1.5},sbuf={};let sload=false;
+const SFXF={step:.55,creak:.7,heart:1,ghost:.85,thunder:.9,growl:1,gate:.6,cheer:.75,drip:1.6,warp:.7,pop:.8,bell:1.3,cackle:.7,drumroll:.8,impact:1,ambience:1.5,vlaugh:.9,bats:.8,organ:.8},sbuf={};let sload=false;
 function loadSamples(){if(sload||!ac)return;sload=true;Object.keys(SFXF).forEach(k=>fetch(`sfx/${k}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>{sbuf[k]=b}).catch(()=>{}))}
 function play(k,o={}){const b=sbuf[k];if(!b||!audio())return null;const s=ac.createBufferSource();s.buffer=b;s.loop=!!o.loop;s.playbackRate.value=o.rate||1;const g=ac.createGain();g.gain.value=(o.gain??1)*SFXF[k];s.connect(g).connect(o.to||master);s.start(ac.currentTime+(o.delay||0));return{s,g}}
 let roll=null;
@@ -559,6 +580,7 @@ const sfx={
     const os=[55,58.3,82.4].map((f,i)=>{const o=ac.createOscillator();o.type=i===2?'triangle':'sine';o.frequency.value=f;o.connect(g);o.start();return o});
     const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=1.2;const lfo=ac.createOscillator();lfo.frequency.value=.13;const lg=ac.createGain();lg.gain.value=220;lfo.connect(lg).connect(f.frequency);const ng=ac.createGain();ng.gain.value=.45;s.connect(f).connect(ng).connect(g);s.start();lfo.start();const amb=play('ambience',{loop:true,gain:9,to:g});drone={g,stop:[...os,s,lfo,...(amb?[amb.s]:[])]}},
   cackle(){play('cackle')},
+  titleGo(){if(!audio())return;if(!play('organ')){sfx.thunder()}play('bats',{delay:.15});play('vlaugh',{delay:.45})},
   impact(){if(!play('impact')&&audio()){const t=ac.currentTime;tone(t,70,1.4,.9,'sine',30);noise(t,1.6,400,.7,.6)}},
   rollOn(){if(roll||!audio())return;roll=play('drumroll',{loop:true,gain:.0001});if(roll)roll.g.gain.exponentialRampToValueAtTime(SFXF.drumroll,ac.currentTime+.8)},
   rollUp(){if(roll)roll.s.playbackRate.setTargetAtTime(1.18,ac.currentTime,.4)},
@@ -657,6 +679,101 @@ function camTarget(){
   return dist;
 }
 
+
+/* ---------- title screen: the vampire count's castle ---------- */
+const tscene=new THREE.Scene(),tcam=new THREE.PerspectiveCamera(48,1,.1,320);let titleOn=true,titleT=0,titleGoT=-1;
+{const c=document.createElement('canvas');c.width=4;c.height=256;const x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);
+  g.addColorStop(0,'#05020c');g.addColorStop(.42,'#1c0a2c');g.addColorStop(.72,'#4d1232');g.addColorStop(1,'#1a0716');x.fillStyle=g;x.fillRect(0,0,4,256);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;tscene.background=t}
+tscene.fog=new THREE.FogExp2('#2a0b24',.014);
+const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
+const vampWorld={bats:[],mist:[]};
+function buildTitle(){
+  const T=tscene,add=(...o)=>{T.add(...o);return o[0]};
+  add(new THREE.HemisphereLight('#7656a8','#16060f',.8));
+  const rim=new THREE.DirectionalLight('#cdb8ff',2.4);rim.position.set(14,22,-70);add(rim);
+  const fill=new THREE.DirectionalLight('#ff6a5a',.45);fill.position.set(-12,8,20);add(fill);
+  /* blood moon, halo and stars */
+  add(mesh(new THREE.SphereGeometry(7,40,20),new THREE.MeshBasicMaterial({color:new THREE.Color('#ffe2d2').multiplyScalar(1.7),fog:false}),40,30,-100));
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:'#ff5a6a',transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));halo.position.set(40,30,-101);halo.scale.setScalar(52);add(halo);
+  {const n=500,p=new Float32Array(n*3);for(let i=0;i<n;i++)p.set([(Math.random()-.5)*260,8+Math.random()*80,-140-Math.random()*20],i*3);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+    add(new THREE.Points(g,new THREE.PointsMaterial({color:'#efe6ff',size:.45,fog:false,transparent:true,opacity:.85})))}
+  /* ground, hill, foreground knolls */
+  const gm=M({color:'#150b1c',roughness:1});const gr=mesh(new THREE.PlaneGeometry(400,400),gm,0,0,-60);gr.rotation.x=-Math.PI/2;add(gr);
+  const hm=M({color:'#1f1228',roughness:1,flatShading:true});add(mesh(SPH,hm,0,-3,-30,26,8.5,13));
+  add(mesh(SPH,hm,-24,-2,-22,14,5,10),mesh(SPH,hm,25,-2.5,-24,15,5.5,10));
+  /* castle */
+  const C=new THREE.Group();C.position.set(0,5.1,-30);add(C);
+  const stone=M({color:'#4d4060',roughness:.9,flatShading:true}),roof=M({color:'#4f0d20',roughness:.6,flatShading:true}),dark=M({color:'#1b1222',roughness:1});
+  const wins=[glow('#ffb347',3.2),glow('#ff4a5e',2.8)],flagM=M({color:'#c4162f',side:THREE.DoubleSide,roughness:.6});
+  const win=(x,y,z,s=1)=>{const w=wins[Math.random()<.3?1:0];C.add(mesh(BOX,w,x,y,z,.34*s,.62*s,.06));C.add(mesh(SPH,w,x,y+.31*s,z,.17*s,.17*s,.03))};
+  const tower=(x,z,r,h)=>{const t=cyl(r,r*1.1,h,stone,x,h/2,z);C.add(t);
+    const rf=cone(r*1.38,h*.42,roof,x,h+h*.21,z,0,0,12);C.add(rf);
+    for(let k=0;k<8;k++){const a=k/8*Math.PI*2;C.add(mesh(BOX,stone,x+Math.cos(a)*r*1.05,h+.15,z+Math.sin(a)*r*1.05,.3,.4,.3))}
+    const pole=cyl(.04,.04,1.2,dark,x,h+h*.42+.55,z);C.add(pole);const fl=mesh(new THREE.PlaneGeometry(.9,.5),flagM,x+.45,h+h*.42+.9,z);C.add(fl);vampWorld.mist.push({flag:fl,ph:x});
+    for(let y=h*.35;y<h-1;y+=2.2)if(Math.random()<.75)win(x,y,z+r+.02,.9)};
+  const kp=mesh(BOX,stone,0,5,-1,7,10,5);C.add(kp);const kr=cone(5,4.6,roof,0,12.3,-1,0,0,4);kr.rotation.y=Math.PI/4;C.add(kr);
+  for(const x of[-2,0,2])for(const y of[3.2,5.6,8])if(Math.random()<.8)win(x,y,1.53,1.1);
+  [[-5.6,1.2,1.25,9],[5.6,1.2,1.25,9],[-3.1,-2.6,1.05,13],[3.1,-2.6,1.05,13],[0,-3.6,1.35,16.5],[-8.4,2.2,.9,6.6],[8.4,2.2,.9,6.6]].forEach(a=>tower(...a));
+  C.add(mesh(BOX,stone,0,2.1,3,14.5,4.2,1));for(let x=-6.9;x<=6.95;x+=.85)C.add(mesh(BOX,stone,x,4.45,3,.46,.55,1));
+  C.add(mesh(BOX,dark,0,1.45,3.52,2.6,2.9,.1));const gw=glow('#ff8a3a',2.4);C.add(mesh(new THREE.PlaneGeometry(2.1,2.4),gw,0,1.25,3.58));C.add(mesh(new THREE.CircleGeometry(1.05,24,0,Math.PI),gw,0,2.45,3.58));
+  for(let k=0;k<6;k++)C.add(mesh(BOX,dark,-.9+k*.36,1.4,3.6,.05,2.8,.05));
+  C.traverse(o=>{if(o.isMesh)o.castShadow=false});
+  const gl=new THREE.PointLight('#ff7a3a',30,16,1.6);gl.position.set(0,7,-24);add(gl);
+  /* winding path with lanterns down the hill */
+  const hillY=(x,z)=>{const q=1-((z+30)/13)**2-(x/26)**2;return q>0?Math.max(0,-3+8.5*Math.sqrt(q)):0};
+  const cur=new THREE.CatmullRomCurve3([new V3(0,0,-26.4),new V3(2.4,0,-22),new V3(-1.8,0,-17.5),new V3(1.4,0,-13),new V3(-.6,0,-8.5),new V3(.6,0,-3)]);
+  const n=70,ps=new THREE.InstancedMesh(BOX,M({color:'#5a4a5e',roughness:1,flatShading:true}),n),d=new THREE.Object3D();
+  for(let i=0;i<n;i++){const p=cur.getPoint(i/(n-1));d.position.set(p.x+(Math.random()-.5)*.5,hillY(p.x,p.z)+.06,p.z);d.rotation.set(0,Math.random()*3,0);d.scale.set(.9+Math.random()*.5,.12,.7+Math.random()*.4);d.updateMatrix();ps.setMatrixAt(i,d.matrix)}add(ps);
+  for(let i=1;i<9;i++){const p=cur.getPoint(i/9),s=i%2?1:-1,x=p.x+s*1.3,y=hillY(x,p.z);add(cyl(.05,.07,1.3,dark,x,y+.65,p.z));add(mesh(SPH,glow('#ffb347',3.5),x,y+1.4,p.z,.12))}
+  const pl=new THREE.PointLight('#ffa55a',14,9,1.6);pl.position.set(.5,2,-8);add(pl);
+  /* dead trees, graves, fence */
+  const bark=M({color:'#20171d',roughness:1});
+  for(const [x,z,sc] of[[-10,-11,1.7],[11,-14,1.9],[-16,-20,2.2],[17,-8,1.5]]){const t=new THREE.Group();t.position.set(x,0,z);t.scale.setScalar(sc);
+    t.add(cyl(.12,.24,3.4,bark,0,1.7,0));for(const [y,rz,ry,l] of[[2.3,.9,0,1.4],[2.8,-.8,1.2,1.2],[1.7,1.1,2.4,1],[3.1,.4,3.6,.9],[2.5,-1,4.6,1.1]]){const b=new THREE.Group();b.position.y=y;b.rotation.set(0,ry,rz);b.add(cyl(.03,.08,l,bark,0,l/2,0));t.add(b)}add(t)}
+  const gsm=M({color:'#4a4458',roughness:.95});for(const [x,z,r] of[[5.5,-7.5,-.2],[7.6,-10,.15],[4.4,-12,.3],[-7.8,-13,.2]]){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.set(0,r,r*.3);g.add(mesh(BOX,gsm,0,.6,0,.95,1.2,.22));g.add(mesh(SPH,gsm,0,1.2,0,.475,.34,.11));add(g)}
+  const iron=M({color:'#141018',metalness:.6,roughness:.5});for(let k=0;k<14;k++){const x=3.5+k*.5;add(cyl(.03,.03,1.5,iron,x,.75,-5.2+k*.06));add(cone(.06,.18,iron,x,1.55,-5.2+k*.06,0,0,4))}add(mesh(BOX,iron,6.75,1.25,-4.81,6.6,.05,.05));
+  /* drifting ground mist */
+  for(let k=0;k<14;k++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:'#8a6aa8',transparent:true,opacity:.16,depthWrite:false}));sp.position.set((Math.random()-.5)*36,.8+Math.random()*1.4,-4-Math.random()*26);sp.scale.set(10+Math.random()*8,3+Math.random()*2,1);add(sp);vampWorld.mist.push({sp,x:sp.position.x,sp2:.2+Math.random()*.4})}
+  /* bats */
+  const wing=new THREE.Shape([[0,0],[.35,.3],[.95,.38],[.85,.05],[.68,.16],[.56,-.06],[.4,.08],[.25,-.12]].map(([x,y])=>new THREE.Vector2(x,y)));
+  const bm=M({color:'#1a1022',roughness:.6,side:THREE.DoubleSide}),be=glow('#ff3a4a',4);
+  for(let k=0;k<18;k++){const g=new THREE.Group();g.add(mesh(SPH,bm,0,0,0,.2,.18,.18));for(const s of[-1,1]){g.add(cone(.05,.12,bm,s*.1,.17,0,0,-s*.3,4));g.add(mesh(SPH,be,s*.07,.03,.16,.025))}
+    const wings=[-1,1].map(s=>{const h=new THREE.Group();h.position.x=s*.12;const w=mesh(new THREE.ShapeGeometry(wing),bm);w.scale.set(s*.9,.9,.9);h.add(w);g.add(h);return h});
+    const sc=.7+Math.random()*.9;g.scale.setScalar(sc);add(g);vampWorld.bats.push({g,wings,r:5+Math.random()*13,y:9+Math.random()*10,sp:(.25+Math.random()*.4)*(Math.random()<.5?-1:1),ph:Math.random()*7,fl:14+Math.random()*8,vel:null})}
+  /* the count himself */
+  const v=makeChar(0,COS.find(c=>c.id==='vamp'),T);v.lan.visible=false;v.root.scale.setScalar(2.6);v.root.position.set(-3.4,0,-6);v.root.rotation.y=.42;
+  for(const s of[-1,1])v.head.add(mesh(SPH,glow('#ff2238',5),s*.14,.08,.42,.036,.046,.02));
+  add(mesh(new THREE.CylinderGeometry(1.3,1.5,.35,9),M({color:'#3b3344',roughness:1,flatShading:true}),-3.4,.15,-6));v.root.position.y=.32;
+  const vl=new THREE.PointLight('#ffb48a',7,9,1.6);vl.position.set(-.6,4.2,-2.6);add(vl);
+  vampWorld.v=v;
+}
+const ttl=new V3(),tcp=new V3(),bubbleP=new V3();
+function titleStep(dt){
+  titleT+=dt;const t=titleT,v=vampWorld.v,go=titleGoT>=0?clamp((t-titleGoT)/2,0,1):0;
+  v.body.position.y=Math.sin(t*2)*.03;v.head.rotation.z=Math.sin(t*1.2)*.07;v.head.rotation.x=-.08;
+  v.arms[0].rotation.set(0,0,-(2.05+Math.sin(t*4.2)*.32));v.arms[1].rotation.set(-.3,0,.35+Math.sin(t*1.6)*.06);v.smile.visible=go<.05;v.oh.visible=go>=.05;
+  if(go>0)v.arms[1].rotation.z=lerp(.35,2.4,Math.min(1,go*4));
+  vampWorld.bats.forEach((b,k)=>{const a=t*b.sp+b.ph;if(b.vel){b.g.position.addScaledVector(b.vel,dt)}else b.g.position.set(Math.cos(a)*b.r,b.y+Math.sin(t*1.7+k)*.8,-30+Math.sin(a)*b.r*.6);
+    b.g.rotation.y=b.vel?Math.atan2(b.vel.x,b.vel.z):-a+(b.sp>0?Math.PI:0);const f=Math.sin(t*b.fl+k)*.9;b.wings[0].rotation.y=f;b.wings[1].rotation.y=-f});
+  vampWorld.mist.forEach(m=>{if(m.sp)m.sp.position.x=m.x+Math.sin(t*m.sp2+m.x)*2.5;if(m.flag)m.flag.rotation.y=Math.sin(t*3+m.ph)*.35});
+  const aspect=tcam.aspect,back=aspect<1?(1-aspect)*26:0,e=ease(go);
+  tcp.set(Math.sin(t*.18)*.9*(1-e),2.6+Math.sin(t*.3)*.2,7+back);ttl.set(0,7.2,-28);
+  if(go>0){tcp.lerp(new V3(0,6.4,-21.5),e);ttl.lerp(new V3(0,6.4,-31),e)}
+  tcam.position.copy(tcp);tcam.lookAt(ttl);
+  if(go>0&&!RM)tcam.position.x+=Math.sin(t*40)*.06*(1-go);
+  $('#fade').style.opacity=go>.6?Math.min(1,(go-.6)/.3).toFixed(3):'0';
+  /* speech bubble over the count's head */
+  const bb=$('#bubble');v.head.getWorldPosition(bubbleP);bubbleP.y+=1.5;bubbleP.x+=.6;bubbleP.project(tcam);
+  const W2=cv.clientWidth,H2=cv.clientHeight,bx=clamp((bubbleP.x+1)/2*W2,8,W2-230),by=clamp((1-bubbleP.y)/2*H2-60,70,H2-200);
+  bb.style.transform=`translate(${bx.toFixed(1)}px,${by.toFixed(1)}px)`;bb.classList.toggle('on',t>1&&go===0);
+  if(go>=1)endTitle();
+}
+function titleStart(){if(titleGoT>=0)return;titleGoT=titleT;$('#startBtn').disabled=true;$('#title').classList.add('off');audio();sfx.titleGo();flashV=.9;trauma=0;
+  vampWorld.bats.forEach(b=>{b.vel=new V3((Math.random()-.5)*14,(Math.random()-.2)*6,12+Math.random()*12)});if(RM)titleGoT=titleT-1.8}
+function endTitle(){titleOn=false;rpass.scene=scene;rpass.camera=camera;$('#app').classList.remove('titling');$('#bubble').classList.remove('on');
+  const f=$('#fade');f.style.transition='opacity .7s';requestAnimationFrame(()=>{f.style.opacity='0'});setTimeout(()=>{f.style.transition=''},800)}
+$('#startBtn').addEventListener('click',titleStart);
 
 /* ---------- loop ---------- */
 const tmp=new V3(),gclock=new THREE.Timer();
@@ -768,13 +885,13 @@ function overlay(){
     if(phase==='setup'&&!narrow){const s=W(i,0);tmp.set(s.x,0,s.z+1).project(camera);inputs[i].style.transform=`translate(${((tmp.x+1)/2*Wd-43).toFixed(1)}px,${((1-tmp.y)/2*H).toFixed(1)}px)`}
   });
 }
-function resize(){const Wd=cv.clientWidth,H=cv.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,Wd<700?1.5:2));renderer.setSize(Wd,H,false);composer.setSize(Wd,H);bloom.setSize(Wd,H);camera.aspect=Wd/H;camera.updateProjectionMatrix();
+function resize(){const Wd=cv.clientWidth,H=cv.clientHeight;renderer.setPixelRatio(Math.min(devicePixelRatio,Wd<700?1.5:2));renderer.setSize(Wd,H,false);composer.setSize(Wd,H);bloom.setSize(Wd,H);camera.aspect=Wd/H;camera.updateProjectionMatrix();tcam.aspect=Wd/H;tcam.updateProjectionMatrix();
   const ph=phase;phase='setup';camTarget();phase=ph;camera.position.copy(tp);camera.lookAt(tl);camera.updateMatrixWorld();
   const a2=new V3(laneX(0),0,-LEN+1).project(camera),b2=new V3(laneX(1),0,-LEN+1).project(camera);const px=Math.abs(b2.x-a2.x)/2*Wd;
   narrow=px<90||Wd<620;document.getElementById('app').classList.toggle('narrow',narrow)}
 const ro=new ResizeObserver(()=>resize());ro.observe(cv);
 let firstFrame=true,TS=1;
-function frame(){gclock.update();const raw=Math.min(.05,gclock.getDelta()),dt=raw*TS*(hitstop>0?.18:1);hitstop=Math.max(0,hitstop-raw);step(dt);composer.render();overlay();if(firstFrame){firstFrame=false;$('#load').classList.add('off')}requestAnimationFrame(frame)}
+function frame(){gclock.update();const raw=Math.min(.05,gclock.getDelta()),dt=raw*TS*(hitstop>0?.18:1);hitstop=Math.max(0,hitstop-raw);if(titleOn)titleStep(dt);step(dt);composer.render();overlay();if(firstFrame){firstFrame=false;$('#load').classList.add('off')}requestAnimationFrame(frame)}
 
 /* click a character to change its Halloween costume */
 const ray=new THREE.Raycaster(),mv=new THREE.Vector2();
@@ -787,9 +904,9 @@ $('#spd').addEventListener('click',()=>{st.fast=!st.fast;save();setCtl()});
 
 /* boot */
 await Promise.race([Promise.all([document.fonts.load('100px Jua'),document.fonts.load('100px "East Sea Dokdo"')]),new Promise(r=>setTimeout(r,1800))]).catch(()=>{});
-makeLetterTextures();makeTiles();newLadder();shuffleSlots();makeGates();makeMascots();buildChars();placeStart();buildUI();renderCnts();setCtl();resize();
+buildTitle();rpass.scene=tscene;rpass.camera=tcam;makeLetterTextures();makeTiles();newLadder();shuffleSlots();makeGates();makeMascots();buildChars();placeStart();buildUI();renderCnts();setCtl();resize();
 camTarget();camPos.copy(tp);camLook.copy(tl);
-window.__game={get phase(){return phase},get sfx(){return Object.keys(sbuf)},get fin(){return !!finale},start,chars,set ts(v){TS=v},costume:i=>cos(i).n};
+window.__game={get title(){return titleOn},enter:titleStart,get phase(){return phase},get sfx(){return Object.keys(sbuf)},get fin(){return !!finale},start,chars,set ts(v){TS=v},costume:i=>cos(i).n};
 requestAnimationFrame(frame);
 
 </script>
