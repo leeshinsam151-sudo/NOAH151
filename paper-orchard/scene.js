@@ -72,7 +72,7 @@ const MILL = { x: -54.5, z: -0.5, yaw: 0.28 };      // the fisher's hut on the f
 const WALK = { x0: -150, x1: 110, z0: -150, z1: 9 };
 const REGION = (x, z) => {
   if (x > 150) return 'mine';
-  if (x > 30) return z < -119 && x > 38 ? 'giant' : z < -48 ? 'lake' : 'farm';
+  if (x > 30) return z < -119 ? 'giant' : z < -48 ? 'lake' : 'farm';
   if (z < -70) return x < -64 ? 'snow' : 'wood';
   if (x < -66) return z < -62 ? 'snow' : 'marsh';
   return x < -38.5 + (z > -6 ? -1.5 : 0) ? 'brook' : z < -38 ? 'ridge' : 'orchard';
@@ -166,6 +166,12 @@ const POOL = { x: PONDS[0][0], z: PONDS[0][1], rx: PONDS[0][2], rz: PONDS[0][3] 
 const poolAt = (a, k) => [POOL.x + Math.cos(a) * POOL.rx * k, POOL.z + Math.sin(a) * POOL.rz * k];
 const TOAD_A = 1.15, LANTERN_A = [-2.0, 0.15, 2.55], TOAD_AT = poolAt(TOAD_A, 1.42), LANTERNS = LANTERN_A.map((a) => poolAt(a, 1.4));
 const SWARM_SPOTS = [[-129.5, -1.5], [-110.5, 6.2], [-111.5, -49.5]], FROG_PADS = [0.5, 1.9, 3.4, 4.7].map((a, i) => poolAt(a, 0.42 + (i % 2) * 0.08)), FISH_S = 1.0;
+// the hollow's stone tale: the ring of five singing stones on the hollow's west lawn (low notes to the west), the old
+// goat by its south-east edge, the pangolin's scree den in its north-west corner, the ring's lawn where he rolls
+const RING = { x: 40.5, z: -136, rx: 11, rz: 9.5 };
+const STONE_A = [-2.9, -2.25, -1.57, -0.89, -0.24], STONES = STONE_A.map((a) => [RING.x + Math.cos(a) * 6.6, RING.z + Math.sin(a) * 4.3]);
+const STONE_S = [1.3, 1.18, 1.08, 0.98, 0.9], STONE_RATE = [0.75, 0.84, 0.94, 1.12, 1.25], STONE_GLOW = ['#ffb24a', '#ff8a7a', '#9adf6a', '#7ac8ff', '#c89aff'];
+const GOAT_AT = [48.8, -126.8], PANGO_DEN = [33.4, -146.2], PANGO_REST = [40.5, -136.4];
 const inPoly = (poly, x, z) => P2.polyInside(poly)(x, z);
 const inEll = (x, z, cx, cz, rx, rz, m = 0) => ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 < 1;
 const onDock = (x, z) => x > DOCK.x0 - 3 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.half;
@@ -1388,6 +1394,83 @@ Object.assign(K, {
     g.fillStyle = ink('#7a6440', 'print'); D.ell(g, -0.08, 0.42, 0.12, 0.07); g.fillStyle = ink('#4f7a3a', 'print'); D.rect(g, 0.04, 0.5, 0.2, 0.04, 0.02);
   }, { w: 0.9, h: 0.75, name: 'mudball' }),
 });
+// ---- the giant's hollow's stone tale: the old mountain goat by the singing stones, the stones themselves, the rock
+// pangolin who sleeps under the hollow's west scree. An annular band (scales, horns, carved rings) as a polygon.
+const band = (cx, cy, r0, r1, a0, a1, n = 14, sy = 1) => { const o = [], i = [];
+  for (let k = 0; k <= n; k++) { const a = a0 + (a1 - a0) * k / n; o.push([cx + Math.cos(a) * r1, cy + Math.sin(a) * r1 * sy]); i.unshift([cx + Math.cos(a) * r0, cy + Math.sin(a) * r0 * sy]); }
+  return [...o, ...i]; };
+// the old goat facing right on four thin legs: a shaggy cream coat with a fringe under the belly, a long white beard,
+// heavy horns curling back over his neck, a red collar with a brass bell
+const goatPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#cfc6b0'); for (const x of [-0.78, -0.52]) D.rect(g, x, 0, 0.15, 0.86, 0.04);
+  g.fillStyle = ink('#e2dac6'); for (const x of [0.42, 0.66]) D.rect(g, x, 0, 0.15, 0.86, 0.04);
+  g.fillStyle = ink('#4a3a2a'); for (const x of [-0.78, -0.52, 0.42, 0.66]) D.rect(g, x - 0.01, 0, 0.17, 0.1, 0.03);
+  g.fillStyle = ink('#ece6d4'); D.ell(g, -0.98, 1.36, 0.14, 0.2, 0.5);
+  g.fillStyle = ink('#ece6d4'); D.ell(g, -0.05, 1.12, 1.0, 0.46);
+  g.fillStyle = ink('#e2dac6'); D.poly(g, [[-0.9, 0.98], [-0.7, 0.62], [-0.5, 0.86], [-0.3, 0.58], [-0.1, 0.84], [0.12, 0.56], [0.34, 0.82], [0.56, 0.6], [0.76, 0.9], [0.6, 1.1], [-0.8, 1.1]]);
+  g.fillStyle = ink('#ece6d4'); D.poly(g, [[0.5, 1.0], [0.86, 1.0], [1.12, 1.62], [0.78, 1.82], [0.52, 1.42]]);
+  g.fillStyle = ink('#f2ecdc'); D.ell(g, 1.02, 1.78, 0.3, 0.21, -0.2); D.poly(g, [[1.12, 1.86], [1.5, 1.66], [1.5, 1.54], [1.16, 1.6]]);
+  g.fillStyle = ink('#f8f4ea'); D.poly(g, [[1.02, 1.62], [1.36, 1.56], [1.3, 1.2], [1.2, 0.96], [1.12, 1.12], [1.02, 0.92], [0.98, 1.3]]);
+  g.fillStyle = ink('#d8cfb8'); D.ell(g, 0.76, 1.84, 0.17, 0.07, 0.5);
+  g.fillStyle = ink('#8a7656'); D.poly(g, band(0.66, 1.92, 0.2, 0.36, -0.3, Math.PI * 1.25, 14));
+  g.fillStyle = ink('#8a7656'); D.poly(g, [[0.82, 1.84], [1.08, 1.96], [0.92, 2.08], [0.74, 2.0]]);
+  g.fillStyle = ink('#6a5a40', 'print'); for (let k = 0; k < 6; k++) { const a = -0.2 + k * 0.62, x = 0.66 + Math.cos(a) * 0.28, y = 1.92 + Math.sin(a) * 0.28; D.ell(g, x, y, 0.08, 0.02, a); }
+  g.fillStyle = ink('#b8433a', 'print'); D.poly(g, [[0.6, 1.3], [0.84, 1.18], [0.9, 1.28], [0.66, 1.4]]);
+  g.fillStyle = ink('#d8a83a'); D.ell(g, 0.8, 1.12, 0.1, 0.11); g.fillStyle = ink('#7a5a1a', 'print'); D.ell(g, 0.8, 1.06, 0.035, 0.03);
+  g.fillStyle = ink('#2a2018', 'print'); D.ell(g, 1.08, 1.82, 0.05, 0.035); D.ell(g, 1.47, 1.62, 0.03, 0.025);
+  g.fillStyle = ink('#ffffff', 'print'); D.poly(g, [[0.96, 1.88], [1.18, 1.9], [1.16, 1.94], [0.98, 1.95]]);
+  g.fillStyle = ink('#c8bea4', 'print'); for (const [x, y] of [[-0.6, 1.2], [-0.3, 1.36], [0.0, 1.1], [0.3, 1.3], [-0.4, 0.98], [0.2, 0.96], [-0.75, 1.0]]) D.rect(g, x, y, 0.2, 0.025, 0.01);
+}, { w: 3.3, h: 2.6, name: 'goat' });
+// a singing stone: a tall standing stone, a little crooked, its face carved with a ring and a groove (they glow when it
+// sings), moss at its foot. The carving's shape is the glow's shape too.
+const ringCarve = (g) => { D.poly(g, band(0, 1.62, 0.2, 0.3, 0, Math.PI * 2, 22)); D.rect(g, -0.05, 0.62, 0.1, 0.72, 0.04); D.ell(g, 0, 1.62, 0.07, 0.07); };
+const ringStonePiece = () => glowy(P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#8f897a'); D.poly(g, [[-0.62, 0], [0.6, 0], [0.66, 0.6], [0.56, 1.5], [0.46, 2.3], [0.2, 2.62], [-0.18, 2.56], [-0.46, 2.2], [-0.6, 1.4], [-0.68, 0.6]]);
+  g.fillStyle = ink('#a6a092', 'print'); D.poly(g, [[-0.5, 0.1], [0.08, 0.1], [0.1, 2.4], [-0.16, 2.48], [-0.4, 2.14], [-0.52, 1.4]]);
+  g.fillStyle = ink('#5a564a', 'print'); ringCarve(g);
+  g.fillStyle = ink('#6f8a4a', 'print'); D.ell(g, -0.32, 0.08, 0.36, 0.09); D.ell(g, 0.36, 0.06, 0.24, 0.07); D.ell(g, 0.4, 2.2, 0.1, 0.16);
+  g.fillStyle = ink('#7a7466', 'print'); D.rect(g, -0.5, 0.9, 0.3, 0.025, 0.01); D.rect(g, 0.26, 2.0, 0.22, 0.025, 0.01); D.rect(g, 0.3, 0.4, 0.24, 0.025, 0.01);
+}, { w: 1.5, h: 2.8, name: 'ringStone' }), ringCarve);
+// the rock pangolin, side on, facing right: a long bronze back of overlapping scales, a tapering scaly tail, a small
+// pink face with a long snout, a cross brow, short legs with big digging claws
+const pangoScales = (g, ink, cx, cy, rx, ry, rows) => {
+  for (let r = 0; r < rows; r++) { const k = 1 - r / rows, n = 5 + Math.round(k * 4);
+    for (let i = 0; i < n; i++) { const a = Math.PI * (0.12 + 0.76 * (i + 0.5 * (r % 2)) / n), x = cx - Math.cos(a) * rx * k, y = cy + Math.sin(a) * ry * k;
+      g.fillStyle = ink(r % 2 ? '#7a5a3a' : '#9a7448', 'print'); D.poly(g, [[x - 0.2, y + 0.04], [x + 0.2, y + 0.04], [x + 0.14, y - 0.12], [x, y - 0.2], [x - 0.14, y - 0.12]]); } } };
+const pangolinPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#6a4c30'); D.poly(g, [[-1.0, 0.5], [-1.7, 0.42], [-2.3, 0.22], [-2.55, 0.1], [-2.4, 0.3], [-1.9, 0.68], [-1.1, 0.96]]);
+  g.fillStyle = ink('#c89a84'); D.rect(g, -0.9, 0, 0.32, 0.6, 0.08); D.rect(g, 0.62, 0, 0.32, 0.6, 0.08);
+  g.fillStyle = ink('#3a2a1a'); for (const x of [-0.9, 0.62]) D.poly(g, [[x + 0.3, 0.12], [x + 0.56, 0.02], [x + 0.56, 0.08], [x + 0.34, 0.2]]);
+  g.fillStyle = ink('#8a6440'); D.ell(g, -0.1, 0.92, 1.25, 0.8);
+  g.fillStyle = ink('#d8b09a'); D.poly(g, [[0.8, 0.5], [1.2, 0.56], [1.66, 0.62], [1.98, 0.66], [1.98, 0.74], [1.6, 0.94], [1.2, 1.12], [0.9, 1.1]]);
+  g.fillStyle = ink('#3a2a1a', 'print'); D.ell(g, 1.98, 0.7, 0.05, 0.05);
+  g.fillStyle = ink('#14100c', 'print'); D.ell(g, 1.26, 0.9, 0.07, 0.07);
+  g.fillStyle = ink('#3a2a1a', 'print'); D.poly(g, [[1.1, 1.04], [1.42, 0.98], [1.42, 1.03], [1.12, 1.1]]);
+  pangoScales(g, ink, -0.1, 0.92, 1.12, 0.7, 4);
+  g.fillStyle = ink('#7a5a3a', 'print'); for (let i = 0; i < 5; i++) D.poly(g, [[-1.15 - i * 0.28, 0.66 - i * 0.08], [-0.95 - i * 0.28, 0.72 - i * 0.08], [-1.02 - i * 0.28, 0.5 - i * 0.07]]);
+}, { w: 4.8, h: 1.9, name: 'pangolin' });
+// curled up in a ball: rings of scales round a hidden face, the tail wrapped over the front; spun when it rolls
+const pangolinBallPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#8a6440'); D.ell(g, 0, 1.2, 1.2, 1.2);
+  for (let r = 0; r < 3; r++) { const R = 1.1 - r * 0.34, n = 12 - r * 3;
+    for (let i = 0; i < n; i++) { const a = (i + r * 0.5) / n * Math.PI * 2, x = Math.cos(a) * R, y = 1.2 + Math.sin(a) * R;
+      g.fillStyle = ink(r % 2 ? '#7a5a3a' : '#a07a4c', 'print'); D.ell(g, x, y, 0.2, 0.15, a + Math.PI / 2); } }
+  g.fillStyle = ink('#6a4c30'); D.poly(g, band(0, 1.2, 0.86, 1.14, -0.4, 1.6, 12));
+  g.fillStyle = ink('#d8b09a', 'print'); D.ell(g, 0.12, 1.12, 0.24, 0.16, 0.4); g.fillStyle = ink('#3a2a1a', 'print'); D.ell(g, 0.24, 1.18, 0.04, 0.04);
+}, { w: 2.5, h: 2.45, name: 'pangolinBall' });
+// flat on its back with its legs in the air, its soft pink belly up, the tail flopped, X eyes, its tongue out
+const pangolinDazedPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#6a4c30'); D.poly(g, [[-1.0, 0.5], [-1.7, 0.36], [-2.3, 0.14], [-2.55, 0.06], [-2.4, 0.26], [-1.9, 0.56], [-1.1, 0.8]]);
+  g.fillStyle = ink('#c89a84'); for (const x of [-0.7, -0.3, 0.3, 0.7]) D.poly(g, [[x - 0.12, 0.8], [x + 0.12, 0.8], [x + 0.1 + (x > 0 ? 0.08 : -0.08), 1.5], [x - 0.1 + (x > 0 ? 0.08 : -0.08), 1.5]]);
+  g.fillStyle = ink('#3a2a1a'); for (const x of [-0.7, -0.3, 0.3, 0.7]) { const s = x > 0 ? 0.08 : -0.08; D.poly(g, [[x - 0.1 + s, 1.46], [x + 0.14 + s, 1.66], [x + 0.06 + s, 1.68], [x - 0.14 + s, 1.5]]); }
+  g.fillStyle = ink('#8a6440'); D.ell(g, -0.1, 0.4, 1.25, 0.4);
+  g.fillStyle = ink('#e8c4b0'); D.ell(g, -0.1, 0.72, 1.1, 0.24);
+  g.fillStyle = ink('#d8b09a'); D.poly(g, [[0.9, 0.36], [1.3, 0.3], [1.7, 0.2], [2.0, 0.14], [2.02, 0.24], [1.64, 0.5], [1.2, 0.72], [0.92, 0.7]]);
+  g.fillStyle = ink('#c2546a'); D.poly(g, [[1.96, 0.2], [2.3, 0.12], [2.34, 0.18], [2.0, 0.28]]);
+  g.fillStyle = ink('#14100c', 'print'); D.poly(g, [[1.12, 0.42], [1.34, 0.6], [1.31, 0.63], [1.09, 0.45]]); D.poly(g, [[1.12, 0.6], [1.34, 0.42], [1.37, 0.45], [1.15, 0.63]]);
+  pangoScales(g, ink, -0.1, 0.1, 1.1, 0.28, 2);
+  g.fillStyle = ink('#d4a894', 'print'); for (let i = 0; i < 4; i++) D.rect(g, -0.9 + i * 0.5, 0.7, 0.3, 0.025, 0.01);
+}, { w: 4.9, h: 1.75, name: 'pangolinDazed' });
 const stamps = new Map();
 function stamp(key, n, make, opts = {}) {
   if (!stamps.has(key)) { const save = rnd; rnd = P2.rng(key.length * 977 + n * 31 + key.charCodeAt(0)); const list = []; for (let i = 0; i < n; i++) { const [pts, paint] = make(i); const mat = H.printed(pts, paint, opts); for (const m of mat) m.userData.shared = true; list.push({ pts, mat }); } stamps.set(key, list); rnd = save; }
@@ -2455,6 +2538,36 @@ function buildMarshTale() {
   npcs.push(fishNpc);
 }
 
+// the hollow's stone tale: the goat by the ring; the five singing stones (each its own card, glowing in its own colour
+// when it sings); the scree over the pangolin's den; the pangolin, a rig of three cards (on his feet, a ball that spins
+// as it rolls, belly up) that stays out of sight in his den until the stones wake him
+let goatH = null, goatNpc = null, pangoRig = null, pangoNpc = null;
+const ringStones = [];
+function buildRockTale() {
+  for (const [x, z, r] of [[RING.x, RING.z, 10.5], [RING.x - 8, RING.z + 5, 4.5], [RING.x + 8, RING.z + 5, 4.5], [RING.x - 9, RING.z - 4, 4], [GOAT_AT[0], GOAT_AT[1], 2.8], [GOAT_AT[0] - 1, GOAT_AT[1] + 3, 2.6], [PANGO_DEN[0], PANGO_DEN[1], 3.8]]) mark(x, z, r);
+  const [gp, gpaint] = goatPiece(); goatH = popup(gp, gpaint, { x: GOAT_AT[0], z: GOAT_AT[1], scale: 1.3, yaw: 0, solid: 0.9 });
+  goatH.group.children[0].children[0].name = 'goat';
+  goatNpc = { id: 'goat', x: GOAT_AT[0], z: GOAT_AT[1] + 1.4, r: 5, rig: true, who: '산양 할아버지', can: () => rockAt('meet') };
+  npcs.push(goatNpc);
+  const [sp, spaint] = ringStonePiece();
+  STONES.forEach(([x, z], i) => {
+    const m = makeCard(sp, { paint: spaint, paper: H.paper, thickness: 0.09, edgeWidth: 0.06, pxPerUnit: 46, folds: [], back: 'mirror', seed: 1001 + i, glowColor: STONE_GLOW[i], glow: 0 });
+    m.castShadow = true; m.name = 'ringStone';
+    const h = popup(null, null, { node: m, height: 2.8 * STONE_S[i], x, z, scale: STONE_S[i], solid: 0.55 });
+    m.userData.setGlow(0);
+    ringStones.push({ i, h, x, z, set: m.userData.setGlow, k: 0, ring: 0, wob: 0 });
+  });
+  for (const [dx, dz, s] of [[-1.6, 0.2, 1.3], [0.4, -0.5, 1.6], [2.2, 0.4, 1.1], [-0.4, 1.3, 0.8]]) rock(PANGO_DEN[0] + dx, PANGO_DEN[1] + dz, s);
+  const mk = ([p, pt], seed) => { const m = makeCard(p, { paint: pt, paper: H.paper, thickness: 0.06, edgeWidth: 0.04, pxPerUnit: 48, folds: [], back: 'mirror', seed }); m.castShadow = true; return m; };
+  const root = new H.THREE.Group(), face = new H.THREE.Group(), spin = new H.THREE.Group(); root.add(face);
+  const body = mk(pangolinPiece(), 1011), dazed = mk(pangolinDazedPiece(), 1012), ball = mk(pangolinBallPiece(), 1013);
+  spin.position.y = 1.22; ball.position.y = -1.22; spin.add(ball); face.add(body, dazed, spin); dazed.visible = false; spin.visible = false;
+  root.position.set(PANGO_DEN[0], 0, PANGO_DEN[1]); root.visible = false; H.scene.add(root);
+  pangoRig = { root, face, body, dazed, spin, ball };
+  pangoNpc = { id: 'pangolin', x: PANGO_REST[0], z: PANGO_REST[1] + 1.8, r: 5.5, rig: true, who: '천산갑 데굴대왕', can: () => rockAt('rollTalk') };
+  npcs.push(pangoNpc);
+}
+
 // ---- 11. the world: the hut and its yard, groves, dens, then the fill ---------------------------------------------
 function buildWorld() {
   // the hut, a door scene, a fence run along the yard
@@ -2538,7 +2651,7 @@ function buildWorld() {
   fisher = placeNpc('fisher', fisherPiece, FISHER_AT[0], FISHER_AT[1], 1.1);
   buildFarCountry();
   buildGiantHollow();
-  buildMine(); buildWitch(); buildSpirit(); buildWoodTale(); buildSnowTale(); buildMarshTale();   // the legends' beasts come last (a save keeps its order)
+  buildMine(); buildWitch(); buildSpirit(); buildWoodTale(); buildSnowTale(); buildMarshTale(); buildRockTale();   // the legends' beasts come last (a save keeps its order)
 
   // the fill: a slow noise decides wild trees (high), groups (middle) and clearings (low), only where the walking
   // camera can show it. Every cell draws from its own seed, so the same pieces stand at the same places.
@@ -2739,7 +2852,8 @@ ledger.innerHTML = `<div class="title">들판 일지<span class="region" id="reg
   <div class="side tale" id="side4"><span class="stag">전설</span><span class="stitle" id="stitle4"></span><span class="sprog" id="sprog4"></span></div>
   <div class="side wood" id="side5"><span class="stag">숲</span><span class="stitle" id="stitle5"></span><span class="sprog" id="sprog5"></span></div>
   <div class="side snow" id="side6"><span class="stag">고원</span><span class="stitle" id="stitle6"></span><span class="sprog" id="sprog6"></span></div>
-  <div class="side frog" id="side7"><span class="stag">늪</span><span class="stitle" id="stitle7"></span><span class="sprog" id="sprog7"></span></div></div>`;
+  <div class="side frog" id="side7"><span class="stag">늪</span><span class="stitle" id="stitle7"></span><span class="sprog" id="sprog7"></span></div>
+  <div class="side rock" id="side8"><span class="stag">돌</span><span class="stitle" id="stitle8"></span><span class="sprog" id="sprog8"></span></div></div>`;
 const sheet = document.createElement('div'); sheet.className = 'sheet';
 const talkEl = document.createElement('div'); talkEl.className = 'talk';
 const noteEl = document.createElement('div'); noteEl.className = 'note';
@@ -2752,10 +2866,11 @@ function ui(bump = null) {
   hearts.querySelectorAll('svg').forEach((s, i) => s.classList.toggle('lost', i >= G.hp));
   for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', (G.quest === 'fruit' && NEED[k] > G.bag[k]) || (G.quest === 'apple' && k === 'apple' && G.bag.apple < NEED_APPLE)); }
   const q = QUEST[G.quest]; $('qtitle').textContent = q.title; $('qprog').textContent = q.prog();
-  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리', G.pearl && '늪 진주', G.ffjar && '반딧불이 병'].filter(Boolean).join(' · ');
+  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리', G.pearl && '늪 진주', G.ffjar && '반딧불이 병', G.roll && '데굴 구르기', G.bell && '산양 방울'].filter(Boolean).join(' · ');
   { const mq = MQUEST[G.mine] || MQUEST.none, el = $('side3'); el.style.display = mineLive() ? '' : 'none'; $('stitle3').textContent = mq.title; $('sprog3').textContent = mq.prog(); }
   { const wq = WQUEST[G.gob] || WQUEST.none, el = $('side5'); el.style.display = gobLive() ? '' : 'none'; $('stitle5').textContent = wq.title; $('sprog5').textContent = wq.prog(); }
   { const kq = KQUEST[G.frog] || KQUEST.none, el = $('side7'); el.style.display = frogLive() ? '' : 'none'; $('stitle7').textContent = kq.title; $('sprog7').textContent = kq.prog(); }
+  { const rq = RQUEST[G.rock] || RQUEST.none, el = $('side8'); el.style.display = rockLive() ? '' : 'none'; $('stitle8').textContent = rq.title; $('sprog8').textContent = rq.prog(); }
   { const cq = CQUEST[G.crane] || CQUEST.none, el = $('side6'); el.style.display = craneLive() ? '' : 'none'; $('stitle6').textContent = cq.title; $('sprog6').textContent = cq.prog(); }
   { const tq = TQUEST[G.tale] || TQUEST.none, el = $('side4'); el.style.display = taleLive() ? '' : 'none'; $('stitle4').textContent = tq.title; $('sprog4').textContent = tq.prog(); }
   $('region').textContent = REGION_NAME[G.region] || '';
@@ -3628,7 +3743,7 @@ function applyLegendStage() {
     clearSpiritFx(); SS.hp = SPIRIT_MAX(); SS.broken = [false, false, false]; SS.bare = 0;
     SS.mode = taleAt('spiritTalk') ? 'calm' : 'hidden'; spiritRig.root.visible = SS.mode !== 'hidden'; spiritRig.root.scale.setScalar(1); spiritFaces();
   }
-  applyWoodStage(); applySnowStage(); applyMarshStage();
+  applyWoodStage(); applySnowStage(); applyMarshStage(); applyRockStage();
 }
 // the witch's and the spirit's lines
 const spiderWhere = () => (G.mine !== 'none' ? '거미들은 <b>바우의 수정 광산</b> 깊은 방에 숨어 있을 거야. 돌거미 대장이 지키는 보물 더미를 찾아보렴.'
@@ -3980,7 +4095,7 @@ function applyWoodStage() {
   ES.mode = gobAt('eagleTalk') ? 'home' : G.gob === 'egg' ? 'perch' : 'sky'; ES.landAt = [...EAGLE_LAND]; eagleNpc.x = EAGLE_LAND[0]; eagleNpc.z = EAGLE_LAND[1] + 1.6;
 }
 // the chief's and the eagle's lines; the eagle's rides
-const EAGLE_TRIPS = () => [['과수원 할머니 오두막', HERO_AT], ['안개 늪 마녀의 집', [WITCH.x + 2.5, WITCH.z + 3.5]], ['눈꽃 고원 얼어붙은 연못', [SPIRIT.x, SPIRIT.z + 13.5]], ['거인의 골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ['버섯 숲 도깨비 소굴', [GOB_CAMP.x, GOB_CAMP.z + 7]], ['눈꽃 고원 두루미 둥지', [CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.6]], ['안개 늪 깊은 웅덩이', [TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.4]]];
+const EAGLE_TRIPS = () => [['과수원 할머니 오두막', HERO_AT], ['안개 늪 마녀의 집', [WITCH.x + 2.5, WITCH.z + 3.5]], ['눈꽃 고원 얼어붙은 연못', [SPIRIT.x, SPIRIT.z + 13.5]], ['거인의 골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ['버섯 숲 도깨비 소굴', [GOB_CAMP.x, GOB_CAMP.z + 7]], ['눈꽃 고원 두루미 둥지', [CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.6]], ['안개 늪 깊은 웅덩이', [TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.4]], ['거인의 골짜기 울림돌', [GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6]]];
 function eagleFly(i) {
   const dest = EAGLE_TRIPS()[i];
   if (!dest) { note('<small>큰 독수리 바람깃</small>언제든 오너라!', 2.2); return; }
@@ -4656,24 +4771,336 @@ const SAY_FISH = {
   back: () => ({ lines: ['두꺼비 영감에게 가 보게. 꾸르륵.'] }),
   done: () => ({ lines: ['개구리들 자장가가 제법이야… 하아암… 꾸르륵.', '진주는 잘 지니고 있나? 꾸르르…'] }),
 };
+// ---- the hollow's stone tale (an eighth line in the ledger: '돌'). On the hollow's west lawn a ring of five singing
+// stones stands silent: the old goat who has grazed the hollow for a hundred winters remembers the wind playing them,
+// but they have forgotten their song. He hums it a phrase at a time and she taps the stones in his order (three
+// phrases, each longer). With the song back the scree shakes and the rock pangolin rolls out, sure someone is after
+// his stones: curled up he is a ball no staff can dent, and he bowls at her across the lawn. Stood before a stone she
+// can sidestep and let him butt it: the stone rings out, and he lies on his back dazed, his soft belly bare. Calmed, he
+// owns that the stones' song was his lullaby: without it he could not sleep and rolled about the hollow grumbling. He
+// teaches her his roll (Shift), and the goat gives her his bell (a heart more).
+const ROCK_ORDER = ['none', 'meet', 'song', 'roll', 'rollFight', 'rollTalk', 'back', 'done'];
+const rockAt = (s) => ROCK_ORDER.indexOf(G.rock) >= ROCK_ORDER.indexOf(s);
+Object.assign(G, { rock: 'none', tune: 0, roll: false, bell: false, rollT: 0, rolling: 0, rollDir: [0, 1], toldDull: false });
+const PANGO_MAX = () => Math.ceil(20 * DF().beastHp), TUNE_LEN = [3, 4, 5], PANGO_S = 1.4;
+const goatSpot = () => ({ x: goatNpc.x, z: goatNpc.z }), ringSpot = () => ({ x: RING.x, z: RING.z + 2.5 }), pangoSpot = () => ({ x: pangoNpc.x, z: pangoNpc.z });
+const PS = { mode: 'hide', t: 0, hp: 0, x: PANGO_DEN[0], z: PANGO_DEN[1], dx: 0, dz: 1, go: 0, half: false, hurt: 0, flip: 1, knocks: 0, wait: 0, told: false, toldHard: false, toldMiss: false,
+  from: null, to: null, spin: 0, dust: 0, hitHero: false, star: 0, again: false, zz: 0 };
+const SONG = { mode: 'idle', t: 0, seq: [], at: 0, wait: 1, idle: 0, queue: null, gap: 0.6, pt: 0, after: null, vol: 0.9, told: false, wind: 8 };
+const RQUEST = {
+  none: { title: '', prog: () => '', to: () => null },
+  meet: { title: '골짜기 서쪽의 산양 울음소리', prog: () => '돌기둥이 둥글게 선 풀밭', to: goatSpot },
+  song: { title: '울림돌의 노래 되찾기', prog: () => `가락 ${G.tune}/3 · ${SONG.mode === 'play' ? '들은 차례대로 울림돌을 톡톡 쳐요' : SONG.mode === 'listen' ? '잘 들어 봐요…' : '울림돌 사이로 가요'}`, to: ringSpot },
+  roll: { title: '돌무더기가 우르르 흔들린다', prog: () => '울림돌 곁으로 가 봐요', to: ringSpot },
+  rollFight: { title: '천산갑 데굴대왕 진정시키기', prog: () => (PS.mode === 'dazed' ? `지금이에요! 배를 쳐요 · 기운 ${Math.max(0, PS.hp)}/${PANGO_MAX()}` : `울림돌 앞에 섰다가 옆으로 비켜요 · 기운 ${Math.max(0, PS.hp)}/${PANGO_MAX()}`), to: ringSpot },
+  rollTalk: { title: '데굴대왕에게 말 걸기', prog: () => '눈을 끔뻑이며 앉아 있다', to: pangoSpot },
+  back: { title: '산양 할아버지에게 알리기', prog: () => '데굴대왕의 사연을 전해요', to: goatSpot },
+  done: { title: '', prog: () => '', to: () => null },
+};
+const rockLive = () => G.rock !== 'none' && G.rock !== 'done';
+function setRock(id, announce = true) {
+  G.rock = id; ui('stitle8'); save.soon();
+  if (announce && RQUEST[id].title) { note(`<small>골짜기의 울림돌</small>${RQUEST[id].title}`); AU.jingle('quest'); }
+}
+// the stones: each faces the lens, glows in its own colour as it rings and wobbles when struck; once the tale is done
+// they keep a faint glow and the wind plays a phrase on them now and then
+function ringStone(s, vol = 0.9, k = 1) {
+  s.ring = Math.max(s.ring, k); s.wob = 1;
+  sfxAt('stone_chime', s, { vol, rate: STONE_RATE[s.i] });
+  burst(s.x, 2.5 * STONE_S[s.i], s.z, [STONE_GLOW[s.i], '#ffffff', '#fff2c8'], 9, 0.8);
+}
+function dullStone(s) { s.wob = 1; sfxAt('stone_buzz', s, { vol: 0.8 }); burst(s.x, 1.6, s.z, ['#8f897a', '#cfc8b8'], 6, 0.6); }
+function stonesStep(t, dt, p) {
+  const cam = H.camera.position, sing = rockAt('rollTalk');
+  for (const s of ringStones) {
+    s.ring = Math.max(0, s.ring - dt * 1.4); s.wob = Math.max(0, s.wob - dt * 2.2);
+    const base = sing ? 0.22 + 0.1 * Math.sin(t * 1.3 + s.i * 1.1) : 0;
+    s.k += (base + s.ring * 3.4 - s.k) * (1 - Math.exp(-dt * 14)); s.set(Math.max(0, s.k));
+    const q = s.h.group.position; s.h.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), Math.sin(s.wob * 22) * 0.06 * s.wob);
+  }
+  if (sing && G.rock !== 'rollTalk' && !SONG.queue && Math.hypot(p.x - RING.x, p.z - RING.z) < 26 && (SONG.wind -= dt) <= 0) {
+    SONG.wind = 13 + Math.random() * 8; playPhrase(newPhrase(4 + Math.floor(Math.random() * 2)), 0.5, null, 0.45);
+  }
+}
+const nearStone = (p, r, fx = 0, fz = 0) => { let best = null, bs = 1e9;   // the nearest in reach, the one she faces first
+  for (const s of ringStones) { const dx = s.x - p.x, dz = s.z - p.z, d = Math.hypot(dx, dz); if (d > r) continue; const sc = d - 0.7 * (dx * fx + dz * fz) / (d || 1); if (sc < bs) { bs = sc; best = s; } } return best; };
+const newPhrase = (n) => { const q = []; while (q.length < n) { const i = Math.floor(Math.random() * 5); if (i !== q[q.length - 1]) q.push(i); } return q; };
+function playPhrase(seq, gap, then, vol = 0.9) { Object.assign(SONG, { queue: seq.slice(), gap, pt: 0.2, after: then, vol }); }
+function phraseStep(dt) {
+  const S = SONG; if (!S.queue || (S.pt -= dt) > 0) return;
+  if (S.queue.length) { ringStone(ringStones[S.queue.shift()], S.vol); S.pt = S.gap; }
+  else { const f = S.after; S.queue = null; S.after = null; f?.(); }
+}
+// the goat's tune: he hums a phrase on the stones, she plays it back; a wrong stone thuds and he hums it again
+function listen(again = false) {
+  const S = SONG; S.mode = 'listen'; S.at = 0; S.idle = 0; ui('sprog8');
+  sfxAt('goat_bleat', goatH.group.position, { vol: 0.55, rate: 1.1 }); goatH.hum = 1.2;
+  if (!again) note(`<small>음매에~ 산양 할아버지가 울림돌을 흥얼거린다</small>잘 들어 봐요 · 가락 ${G.tune + 1}/3`, 2.6);
+  playPhrase(S.seq, 0.72, () => { S.mode = 'play'; S.idle = 0; ui('sprog8');
+    if (!S.told) { S.told = true; note('<small>이제 네 차례다</small>들은 차례대로 울림돌 앞에 서서 톡톡 쳐요', 3.2); } }, 0.95);
+}
+function tapStone(s) {
+  const S = SONG; S.idle = 0;
+  if (s.i !== S.seq[S.at]) {
+    dullStone(s); S.mode = 'wrong'; S.wait = 1.5; ui('sprog8');
+    note('<small>퉁… 음이 틀렸다</small>다시 들려주마, 잘 들어 봐요', 2.2); return;
+  }
+  ringStone(s, 1); S.at++;
+  if (S.at < S.seq.length) return;
+  G.tune++; save.now(); ui('sprog8');
+  if (G.tune < 3) {
+    S.mode = 'clear'; S.wait = 2.4; AU.jingle('quest'); sfxAt('goat_bell', goatH.group.position, { vol: 0.6 });
+    note(`<small>울림돌이 맑게 운다!</small>가락 ${G.tune}/3 · 다음 가락은 조금 더 길어요`, 2.6); return;
+  }
+  S.mode = 'finale'; S.wait = 99; AU.jingle('quest');
+  setTimeout(() => playPhrase([0, 2, 4, 3, 1, 2, 3, 4, 2, 0], 0.34, songDone, 1), 900);
+}
+function songDone() {
+  SONG.mode = 'idle'; setRock('roll', false); PS.wait = 2.4;
+  sfxAt('ground_rumble', { x: PANGO_DEN[0], z: PANGO_DEN[1] }, { vol: 1 }); shake(0.5, 0.6); sound(0.6, true);
+  burst(PANGO_DEN[0], 1.0, PANGO_DEN[1], ['#8f897a', '#a9a293', '#cfc8b8'], 24, 1.6);
+  note('<small>다섯 울림돌이 다 함께 노래한다! …그런데 서쪽 돌무더기가 우르르</small>무언가가 깨어났다!', 4.2);
+}
+function songStep(t, dt, p, alive) {
+  phraseStep(dt);
+  if (G.rock !== 'song') return;
+  const S = SONG, d = Math.hypot(p.x - RING.x, p.z - RING.z), here = alive && d < 12 && !G.talk && !G.cine && !G.busy;
+  if (['listen', 'play', 'wrong'].includes(S.mode) && !(alive && d < 17)) { S.mode = 'idle'; S.wait = 1.2; S.queue = null; ui('sprog8'); return; }
+  if (S.mode === 'idle') { if (here && (S.wait -= dt) <= 0) { S.seq = newPhrase(TUNE_LEN[G.tune]); listen(); } }
+  else if (S.mode === 'wrong' || S.mode === 'clear') {
+    if ((S.wait -= dt) <= 0) { if (S.mode === 'clear') S.seq = newPhrase(TUNE_LEN[G.tune]); if (here) listen(S.mode === 'wrong'); else { S.mode = 'idle'; S.wait = 1; } }
+  } else if (S.mode === 'play' && (S.idle += dt) > 12) { note('<small>음매~ 잊어버렸느냐?</small>다시 한 번 들려주마', 2.2); listen(true); }
+}
+// the goat faces her and bleats now and then; he bobs as he hums
+function goatStep(t, dt, p, alive) {
+  if (!goatH) return;
+  const cam = H.camera.position, q = goatH.group.position;
+  if (G.rock === 'none' && G.mode === 'play' && G.started && alive && G.power >= 2 && G.quest !== 'meet' && Math.hypot(p.x - RING.x, p.z - RING.z) < 24) {
+    setRock('meet', false); AU.jingle('quest'); setTimeout(() => sfxAt('goat_bleat', q, { vol: 0.9 }), 300);
+    note('<small>음매에에~ 어디선가 산양 울음소리</small>돌기둥이 둥글게 선 풀밭의 산양에게 가 보자', 4.4);
+  }
+  if (rockLive() && G.rock !== 'rollFight' && Math.random() < dt * 0.05 && Math.hypot(p.x - q.x, p.z - q.z) < 28) sfxAt('goat_bleat', q, { vol: 0.45, rate: 0.95 + Math.random() * 0.15 });
+  const want = p.x >= q.x ? 1 : -1; goatH.pivot.scale.x += (want - goatH.pivot.scale.x) * (1 - Math.exp(-dt * 6)); if (Math.abs(goatH.pivot.scale.x) < 0.3) goatH.pivot.scale.x = 0.3 * want;
+  const talking = G.talk && talkWho === goatNpc; goatH.hum = Math.max(0, (goatH.hum || 0) - dt) + (SONG.mode === 'listen' ? dt : 0);
+  goatH.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), talking ? Math.sin(t * 6) * 0.04 : goatH.hum > 0 ? Math.sin(t * 7) * 0.05 : Math.sin(t * 0.8) * 0.02);
+  goatH.pivot.scale.y = 1 + (talking ? Math.abs(Math.sin(t * 9)) * 0.04 : Math.sin(t * 1.6) * 0.012);
+}
+// ---- the pangolin's fight. He comes out of his den rolling and takes his stand on the lawn's south side, across from
+// her: up on his feet he glares and paws the ground (a dusty track shows the line he means), then curls up and bowls
+// along it. A stone in his way rings out and lays him on his back, dazed; a crag or a tree only shakes him; past the
+// lawn's edge he skids to a stop. Angry (half his strength gone) he rolls faster, and after a miss bowls again at once.
+const rollTrack = decal(new THREE.PlaneGeometry(1, 1), '#4a3418', 0.3);
+const inRing = (x, z, k = 1) => ((x - RING.x) / (RING.rx * k)) ** 2 + ((z - RING.z) / (RING.rz * k)) ** 2 < 1;
+function standSpot(p) {
+  const ah = Math.atan2(p.z - RING.z, p.x - RING.x);
+  for (let k = 0; k < 12; k++) {
+    let a = (ah + Math.PI) + (Math.random() - 0.5) * (0.8 + k * 0.2); a = ((a % 6.2832) + 6.2832) % 6.2832; if (a > Math.PI) a = Math.random() < 0.5 ? 0.5 : 2.6;
+    a = Math.max(0.45, Math.min(2.7, a)); const x = RING.x + Math.cos(a) * RING.rx * 0.78, z = RING.z + Math.sin(a) * RING.rz * 0.78;
+    if (walk.surface(x, z) && Math.hypot(p.x - x, p.z - z) > 6) return { x, z };
+  }
+  return { x: RING.x + (p.x < RING.x ? 6 : -6), z: RING.z + 6.5 };
+}
+function rollTo(to, mode = 'go') { PS.mode = mode; PS.t = 0; PS.from = { x: PS.x, z: PS.z }; PS.to = to; const d = Math.hypot(to.x - PS.x, to.z - PS.z) || 1; PS.dx = (to.x - PS.x) / d; PS.dz = (to.z - PS.z) / d; PS.go = d; }
+function pangoAppear(p) {
+  PS.hp = PANGO_MAX(); PS.half = false; PS.x = PANGO_DEN[0]; PS.z = PANGO_DEN[1]; PS.knocks = 0; PS.again = false;
+  rollTo(standSpot(p), 'enter');
+  G.rock = 'rollFight'; ui('stitle8'); save.soon();
+  sfxAt('ground_rumble', PS, { vol: 1 }); AU.jingle('wake'); shake(0.5, 0.4); setTimeout(() => sfxAt('pangolin_roll', PS, { vol: 1 }), 300);
+  burst(PS.x, 1.0, PS.z, ['#8f897a', '#a9a293', '#cfc8b8'], 30, 1.8);
+  note('<small>우르르르… 돌무더기에서 비늘 덮인 공이 굴러 나온다</small>천산갑 데굴대왕이다!', 4.4);
+  closeShot('boss', bossShot({ x: (PANGO_DEN[0] + RING.x) / 2, z: (PANGO_DEN[1] + RING.z) / 2 + 2 }, 1.2, 18, 3.4, pangoRig.root), 2.8);
+}
+function pangoAim() { PS.mode = 'aim'; PS.t = 0; PS.hitHero = false; sfxAt('pangolin_grunt', PS, { vol: 0.9 }); }
+function bonk(s) {
+  PS.mode = 'dazed'; PS.t = 0; PS.knocks = 0; PS.x -= PS.dx * 0.6; PS.z -= PS.dz * 0.6; rollTrack.visible = false;
+  ringStone(s, 1.1, 1.6); sfxAt('pangolin_bonk', s, { vol: 1 }); shake(0.45, 0.3); sound(0.6, false);
+  burst(PS.x, 1.4, PS.z, ['#ffe25a', '#fff2b8', STONE_GLOW[s.i]], 22, 1.4); ui('sprog8');
+  if (!PS.told) { PS.told = true; note('<small>꽈당! 울림돌에 머리를 박고 벌러덩</small>지금이에요, 말랑한 배를 쳐요!', 2.8); }
+}
+function pangoCalms() {
+  PS.mode = 'calm'; PS.t = 0; rollTrack.visible = false; PS.from = { x: PS.x, z: PS.z };
+  const h = hero(), rest = [PANGO_REST, [PANGO_REST[0] - 4.5, PANGO_REST[1] + 1.4], [PANGO_REST[0] + 4.5, PANGO_REST[1] + 1.4]].find(([x, z]) => Math.hypot(h.x - x, h.z - z) > 3.6) || PANGO_REST;
+  PS.to = { x: rest[0], z: rest[1] }; pangoNpc.x = rest[0]; pangoNpc.z = rest[1] + 1.8;
+  G.rock = 'rollTalk'; ui('stitle8'); AU.jingle('quest'); save.now();
+  sfxAt('pangolin_grunt', PS, { vol: 0.8, rate: 0.8 }); burst(PS.x, 1.2, PS.z, ['#ffe25a', '#ffffff', '#cfc8b8'], 36, 1.8);
+  note('<small>데굴대왕이 데굴데굴 굴러가 울림돌 곁에 털썩 앉는다</small>데굴대왕에게 말을 걸어 보자', 4.2);
+  setTimeout(() => { if (G.rock === 'rollTalk' && !G.talk && !G.dead) startTalk(pangoNpc); }, 2400);
+}
+function strikeRock(p) {
+  const a = heading(), s = nearStone(p, 2.7, Math.sin(a), Math.cos(a));
+  if (G.rock === 'rollFight') {
+    if (PS.mode === 'dazed' && Math.hypot(p.x - PS.x, p.z - PS.z) < 4.2) {
+      if (++PS.knocks >= 3) PS.t = Math.max(PS.t, 3.2 * DF().cool);   // the third blow: he rolls over and up
+      PS.hp -= G.power; PS.hurt = 0.3; ui('sprog8'); save.soon();
+      AU.sfx('hit', { vol: 0.9 }); sfxAt('pangolin_grunt', PS, { vol: 0.8, rate: 1.3 }); burst(PS.x, 1.0, PS.z, ['#e8c4b0', '#ffffff', '#8a6440'], 12);
+      if (PS.hp <= 0) { pangoCalms(); return 1; }
+      if (!PS.half && PS.hp <= PANGO_MAX() / 2) { PS.half = true; note('<small>씩씩! 데굴대왕이 단단히 화가 났다</small>더 빨리 구르고, 놓치면 곧장 다시 굴러와요', 3.4); }
+      return 1;
+    }
+    if (PS.mode !== 'hide' && PS.mode !== 'dazed' && Math.hypot(p.x - PS.x, p.z - PS.z) < 3.2) {
+      AU.sfx('click', { vol: 0.8, rate: 0.6 }); burst(PS.x, 1.2, PS.z, ['#8a6440', '#cfc8b8'], 8, 0.7);
+      if (!PS.toldHard) { PS.toldHard = true; note('<small>딱! 비늘이 바위처럼 단단해요</small>울림돌에 머리를 박게 해야 해요', 3.0); }
+      return 1;
+    }
+    if (s) { ringStone(s, 0.6); return 1; }
+    return 0;
+  }
+  if (!s) return 0;
+  if (G.rock === 'song' && SONG.mode === 'play') { tapStone(s); return 1; }
+  if (G.rock === 'song' && SONG.mode === 'listen') { note('<small>쉿</small>먼저 끝까지 들어 봐요', 1.4); AU.sfx('click', { vol: 0.4 }); return 1; }
+  if (rockAt('roll')) { ringStone(s, 0.8); return 1; }
+  dullStone(s);
+  if (!G.toldDull) { G.toldDull = true; note(`<small>퉁…</small>${rockAt('meet') ? '울림돌이 아직 노래를 잊은 채다' : '오래된 돌기둥이 둔한 소리를 낸다'}`, 2.2); }
+  return 1;
+}
+function pangoStep(t, dt, p, alive) {
+  if (!pangoRig) return;
+  const R = pangoRig, cam = H.camera.position, P = PS, cool = DF().cool;
+  P.t += dt; if (P.hurt > 0) P.hurt -= dt;
+  if (G.rock === 'roll' && (P.wait -= dt) <= 0 && alive && !G.talk && !G.cine && Math.hypot(p.x - RING.x, p.z - RING.z) < 18) pangoAppear(p);
+  if (G.rock === 'rollFight' && P.mode === 'hide') { P.x = PANGO_DEN[0]; P.z = PANGO_DEN[1]; rollTo(standSpot(p), 'enter'); }
+  let pose = 'body', spinV = 0, hop = 0, lean = 0;
+  const step = (sp) => { const k = Math.min(P.go, sp * dt); P.x += P.dx * k; P.z += P.dz * k; P.go -= k; spinV = sp; return P.go <= 0.01; };
+  if (P.mode === 'hide') { R.root.visible = false; rollTrack.visible = false; return; }
+  if (P.mode === 'enter' || P.mode === 'go') {   // rolling to his stand (not at her)
+    pose = 'ball'; if (step((P.half ? 11 : 9) * DF().speed)) pangoAim();
+  } else if (P.mode === 'aim') {   // up on his feet across from her, glaring, pawing; the track he means to take
+    let dx = p.x - P.x, dz = p.z - P.z; const d = Math.hypot(dx, dz) || 1; P.dx = dx / d; P.dz = dz / d;
+    hop = Math.abs(Math.sin(P.t * 9)) * 0.12; lean = Math.sin(P.t * 18) * 0.04;
+    if ((P.dust -= dt) <= 0) { P.dust = 0.25; burst(P.x - P.dx * 1.2, 0.3, P.z - P.dz * 1.2, ['#cdb48a', '#e4d6b0'], 4, 0.6); }
+    rollTrack.visible = true; rollTrack.material.opacity = 0.26 + 0.18 * (0.5 + 0.5 * Math.sin(P.t * 12));
+    rollTrack.position.set(P.x + P.dx * 9, 0.06, P.z + P.dz * 9); rollTrack.rotation.z = groundAng(P.dx, P.dz); rollTrack.scale.set(18, 2.2, 1);
+    if (P.t > (P.half ? 0.85 : 1.35) * cool) { P.mode = 'curl'; P.t = 0; sfxAt('pangolin_grunt', P, { vol: 0.7, rate: 1.4 }); }
+  } else if (P.mode === 'curl') {   // tucked into a ball, a hop, a spin in place: the line is set, she can step aside
+    pose = 'ball'; spinV = 6 + P.t * 30; hop = Math.sin(Math.min(1, P.t / 0.4) * Math.PI) * 0.5;
+    rollTrack.material.opacity = 0.5;
+    if (P.t > 0.42) { P.mode = 'roll'; P.t = 0; P.go = 26; sfxAt('pangolin_roll', P, { vol: 1 }); }
+  } else if (P.mode === 'roll') {   // bowling along the line: a stone dazes him, a crag shakes him, the lawn's edge stops him
+    pose = 'ball'; const sp = (P.half ? 17 : 13) * DF().speed; let end = null;
+    for (let k = 0; k < 3 && !end; k++) {
+      const st = Math.min(P.go, sp * dt / 3); P.x += P.dx * st; P.z += P.dz * st; P.go -= st;
+      const s = ringStones.find((o) => Math.hypot(o.x - P.x, o.z - P.z) < 1.5); if (s) { end = 'stone'; bonk(s); break; }
+      if (!walk.surface(P.x + P.dx * 1.1, P.z + P.dz * 1.1)) { end = 'crag'; break; }
+      if (!inRing(P.x, P.z) || P.go <= 0) end = 'edge';
+    }
+    spinV = sp; if ((P.dust -= dt) <= 0) { P.dust = 0.08; burst(P.x - P.dx, 0.3, P.z - P.dz, ['#cdb48a', '#e4d6b0', '#a9a293'], 3, 0.6); }
+    if (alive && !P.hitHero && Math.hypot(p.x - P.x, p.z - P.z) < 1.6) { P.hitHero = true; hurtHero({ B: { dmg: P.half ? 2 : 1 } }); shake(0.3, 0.2); }
+    if (end === 'crag') { P.mode = 'stagger'; P.t = 0; rollTrack.visible = false; sfxAt('pangolin_bonk', P, { vol: 0.7, rate: 1.3 }); shake(0.25, 0.2); burst(P.x + P.dx, 1.2, P.z + P.dz, ['#8f897a', '#cfc8b8'], 12, 1.0);
+      if (!P.toldMiss) { P.toldMiss = true; note('<small>쿵! 바위에 부딪혔지만 끄떡없다</small>울림돌이어야 해요 · 울림돌 앞에 서 있다가 비켜요', 3.2); } }
+    else if (end === 'edge') { P.mode = 'skid'; P.t = 0; rollTrack.visible = false; }
+  } else if (P.mode === 'skid') {   // past the lawn's edge: he skids, uncurls, turns
+    pose = P.t < 0.4 ? 'ball' : 'body'; spinV = Math.max(0, 10 - P.t * 25); const k = Math.max(0, 0.4 - P.t) * 6 * dt; if (inRing(P.x + P.dx * k, P.z + P.dz * k, 1.08)) { P.x += P.dx * k; P.z += P.dz * k; }
+    if (P.t > 0.8 * cool) { if (P.half && !P.again && inRing(P.x, P.z, 1.05)) { P.again = true; pangoAim(); } else { P.again = false; rollTo(standSpot(p)); } }
+  } else if (P.mode === 'stagger') {   // shaking his head after a crag
+    lean = Math.sin(P.t * 20) * 0.12 * Math.max(0, 1 - P.t);
+    if ((P.star -= dt) <= 0) { P.star = 0.4; burst(P.x, 2.2, P.z, ['#ffe25a', '#fff2b8'], 4, 0.5); }
+    if (P.t > 1.0 * cool) { P.again = false; rollTo(standSpot(p)); }
+  } else if (P.mode === 'dazed') {   // on his back by the stone, legs in the air; stars
+    pose = 'dazed'; lean = Math.sin(P.t * 3) * 0.04;
+    if ((P.star -= dt) <= 0) { P.star = 0.45; burst(P.x, 1.9, P.z, ['#ffe25a', '#fff2b8'], 6, 0.6); }
+    if (P.t > 3.2 * cool + 0.4) { P.mode = 'wake'; P.t = 0; sfxAt('pangolin_grunt', P, { vol: 0.8 }); }
+  } else if (P.mode === 'wake') {   // he rolls back onto his feet and off to a new stand
+    pose = P.t < 0.25 ? 'dazed' : 'body'; hop = Math.sin(Math.min(1, P.t / 0.5) * Math.PI) * 0.4;
+    if (P.t > 0.6) { P.again = false; rollTo(standSpot(p)); }
+  } else if (P.mode === 'calm') {   // calmed: he rolls slowly to the ring's middle and sits up
+    const k = Math.min(1, P.t / 1.4), e = ease(k); P.x = P.from.x + (P.to.x - P.from.x) * e; P.z = P.from.z + (P.to.z - P.from.z) * e;
+    pose = k < 1 ? 'ball' : 'body'; spinV = k < 1 ? 4 : 0; if (k >= 1) P.mode = 'sit';
+  } else if (P.mode === 'sit') { const talking = G.talk && talkWho === pangoNpc; hop = talking ? Math.abs(Math.sin(t * 8)) * 0.06 : 0; }
+  else if (P.mode === 'doze') {   // asleep in a ball by the stones, a puff of breath now and then
+    pose = 'ball'; hop = Math.sin(t * 1.6) * 0.03;
+    if ((P.zz -= dt) <= 0) { P.zz = 2.2; if (Math.hypot(p.x - P.x, p.z - P.z) < 30) burst(P.x + 0.8, 2.6, P.z, ['#ffffff', '#e8eef4'], 3, 0.4); }
+  }
+  // the rig: the card faces the lens; the ball spins about its middle as it rolls
+  R.root.visible = true; R.root.position.set(P.x, hop, P.z);
+  R.face.rotation.y = Math.atan2(cam.x - P.x, cam.z - P.z);
+  R.body.visible = pose === 'body'; R.dazed.visible = pose === 'dazed'; R.spin.visible = pose === 'ball';
+  const sx = P.mode === 'roll' || P.mode === 'go' || P.mode === 'enter' || P.mode === 'curl' || P.mode === 'skid' ? P.dx : p.x - P.x, wantF = sx >= 0 ? 1 : -1;
+  P.flip += (wantF - P.flip) * (1 - Math.exp(-dt * 8)); if (Math.abs(P.flip) < 0.3) P.flip = 0.3 * wantF;
+  R.face.scale.set(PANGO_S * P.flip, PANGO_S, PANGO_S); R.face.rotation.z = lean * Math.sign(P.flip) + (P.hurt > 0 ? 0.12 : 0);
+  P.spin -= spinV * dt / 1.2; R.spin.rotation.z = P.spin;
+}
+function resetPangoFight() {
+  if (G.rock !== 'rollFight') return;
+  rollTrack.visible = false; PS.mode = 'hide'; G.rock = 'roll'; PS.wait = 1.5; PS.x = PANGO_DEN[0]; PS.z = PANGO_DEN[1]; ui('stitle8');
+}
+// the stage as the save says (and after the page opens)
+function applyRockStage() {
+  if (!goatH) return;
+  rollTrack.visible = false; PS.hp = PANGO_MAX(); PS.half = false; PS.t = 0; PS.again = false;
+  Object.assign(SONG, { mode: 'idle', wait: 1.2, queue: null, after: null });
+  if (rockAt('rollTalk')) { PS.mode = G.rock === 'rollTalk' ? 'sit' : 'doze'; PS.x = PANGO_REST[0]; PS.z = PANGO_REST[1]; pangoNpc.x = PANGO_REST[0]; pangoNpc.z = PANGO_REST[1] + 1.8; }
+  else { PS.mode = 'hide'; PS.x = PANGO_DEN[0]; PS.z = PANGO_DEN[1]; if (G.rock === 'roll') PS.wait = 1.5; }
+}
+// her roll (the pangolin's gift): Shift tumbles her a few steps forward, out of harm's way while she rolls
+const ROLL_TIME = 0.34, ROLL_COOL = 0.9, ROLL_SPEED = 15;
+let rollNode0 = null;
+function heroRoll() {
+  if (!G.roll || G.dead || G.won || G.talk || G.busy || G.cine || G.rolling > 0 || G.rollT > 0 || G.mode !== 'play') return;
+  const a = heading(); G.rollDir = [Math.sin(a), Math.cos(a)]; G.rolling = ROLL_TIME; G.rollT = ROLL_COOL; G.invuln = Math.max(G.invuln, ROLL_TIME + 0.15);
+  AU.sfx('swing', { vol: 0.55, rate: 0.7 }); const p = hero(); burst(p.x, 0.4, p.z, ['#cdb48a', '#e4d6b0'], 8, 0.7);
+}
+function heroRollStep(dt) {
+  if (G.rollT > 0) G.rollT -= dt;
+  const node = H.hero?.pivot.children[0]; if (!node) return;
+  rollNode0 ??= node.position.clone();
+  if (G.rolling > 0) {
+    G.rolling -= dt; const k = Math.min(1, 1 - Math.max(0, G.rolling) / ROLL_TIME), th = ease(k) * Math.PI * 2, c = 1.5;
+    H.heroWind = { x: G.rollDir[0] * ROLL_SPEED, z: G.rollDir[1] * ROLL_SPEED };
+    node.rotation.x = th; node.position.set(rollNode0.x, rollNode0.y + c * (1 - Math.cos(th)) + Math.sin(k * Math.PI) * 0.35, rollNode0.z - c * Math.sin(th));
+    if (G.rolling <= 0) { H.heroWind = null; node.rotation.x = 0; node.position.copy(rollNode0); const p = hero(); burst(p.x, 0.3, p.z, ['#cdb48a', '#e4d6b0'], 6, 0.6); }
+  }
+}
+function rockStep(t, dt, p, alive) { goatStep(t, dt, p, alive); stonesStep(t, dt, p); songStep(t, dt, p, alive); pangoStep(t, dt, p, alive); heroRollStep(dt); }
+// the goat's and the pangolin's lines
+const SAY_GOAT = {
+  meet: () => ({ lines: ['음매에… 이 늙은이 울음소리를 듣고 왔느냐? 허허, 반갑구나, 작은 길손.',
+    '나는 이 골짜기에서 백 번의 겨울을 난 <b>산양</b>이란다. 여기 둥글게 선 돌기둥들이 보이느냐? 골짜기의 <b>울림돌</b>이지.',
+    '옛날엔 바람이 불 때마다 이 다섯 돌이 노래를 불렀단다. 골짜기 짐승들이 그 노래를 들으며 잠들었지. 그런데 언제부턴가 돌들이 노래를 잊어버렸어.',
+    '나는 아직 그 가락을 기억한단다. 내가 울림돌로 한 소절씩 들려줄 테니, 너는 <b>들은 차례대로</b> 울림돌 앞에 서서 톡톡 쳐 다오.',
+    '세 소절을 다 맞히면 돌들도 노래를 떠올릴 게다. 자, 울림돌 사이로 가 보렴.'],
+    then: () => { setRock('song'); SONG.mode = 'idle'; SONG.wait = 1.4; } }),
+  song: () => ({ lines: [G.tune ? `벌써 ${G.tune}소절을 되찾았구나! 돌들이 기억을 되살리고 있어.` : '울림돌 사이에 서면 내가 가락을 들려주마.',
+    '잘 듣고, 들은 차례대로 쳐야 한다. 틀리면 다시 들려줄 테니 걱정 말거라.'] }),
+  roll: () => ({ lines: ['이 소리는… 서쪽 돌무더기 밑에 사는 <b>천산갑 데굴대왕</b>이 깼구나!',
+    '그 녀석 등비늘은 바위보다 단단해서 지팡이가 안 들어. 하지만 머리는 약하지.',
+    '<b>울림돌 앞에 서 있다가</b>, 녀석이 공처럼 굴러오면 옆으로 비켜라. 울림돌에 머리를 박으면 벌러덩 나자빠질 게다. 그때 말랑한 <b>배</b>를 치거라!'] }),
+  back: () => ({ lines: ['뭐라고? 데굴대왕이 울림돌 노래를 자장가 삼아 자던 녀석이었다고? 허허허, 그래서 그리 성을 내며 굴러다녔구먼.',
+    '이제 바람이 불 때마다 울림돌이 노래할 테니 녀석도 푹 자겠지. 이 늙은이도 오랜만에 그 노래를 들으니 젊어지는 것 같구나.',
+    '고맙다, 길손아. 이 <b>산양 방울</b>을 받거라. 내가 젊어서 골짜기 꼭대기까지 오를 때 달던 방울이란다. 방울 소리가 기운을 북돋아 줄 게다. <small>산양 방울 · 최대 마음 +1</small>'],
+    then: () => { G.bell = true; G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); ui('qstaff'); setRock('done', false); AU.jingle('win'); sfxAt('goat_bell', goatH.group.position, { vol: 1 }); PS.mode = 'doze'; SONG.wind = 1.5; save.now();
+      burst(GOAT_AT[0], 2.4, GOAT_AT[1], ['#d8a83a', '#ffffff', '#ffe25a'], 30, 1.4); note('<small>산양 할아버지의 선물</small>산양 방울 · 최대 마음 +1', 4.6); } }),
+  done: () => ({ lines: ['들리느냐? 바람이 울림돌을 타고 노래한단다.', '데굴대왕은 저기서 코를 골며 자는구나. 허허.'] }),
+};
+SAY_GOAT.rollFight = SAY_GOAT.roll; SAY_GOAT.rollTalk = () => ({ lines: ['데굴대왕이 얌전해졌구나. 녀석에게 무슨 일인지 물어보렴.'] });
+const SAY_PANGO = {
+  rollTalk: () => ({ lines: ['아이고 머리야… 띠잉— 아직도 머리가 울리네. 그만, 그만하자, 꼬마야.',
+    '나는 저 돌무더기 밑에 사는 <b>천산갑 데굴대왕</b>이다. 이 울림돌 노래는… 사실 내 <b>자장가</b>였어. 바람이 노래를 불러 주면 둥글게 말고 쿨쿨 잤지.',
+    '그런데 돌들이 노래를 잊은 뒤로 도무지 잠이 안 오는 거야. 그래서 골짜기를 데굴데굴 굴러다니며 심술을 부렸지.',
+    '오늘 갑자기 노래가 들리길래, 누가 내 돌을 훔쳐 가는 줄 알고 달려 나왔단다. …미안하다.',
+    '노래를 돌려준 답례로 내 <b>구르기 비법</b>을 알려 주마. 몸을 동그랗게 말고 데굴! 구르는 동안엔 아무것도 너를 다치게 못 해. <small>데굴 구르기 · Shift 키로 앞으로 재빨리 굴러요 (구르는 동안 다치지 않아요)</small>'],
+    then: () => { G.roll = true; ui('qstaff'); setRock('back'); sfxAt('pangolin_roll', PS, { vol: 0.6, rate: 1.2 });
+      note('<small>데굴대왕의 선물</small>데굴 구르기 · Shift 키로 앞으로 굴러요', 4.2); setTimeout(() => note(`<small>골짜기의 울림돌</small>${RQUEST.back.title}`, 3.4), 4300); } }),
+  back: () => ({ lines: ['산양 영감에게 가 보거라. 나는 여기서… 하아암… 한숨 자련다.'] }),
+  done: () => ({ lines: ['쿨… 쿨… 음냐, 자장가가 좋구나…'] }),
+};
 // the music and the light of the legends' fights
 const legendBattle = () => {
   const p = hero(), king = spiderKing();
   return (G.tale === 'witchFight' && WS.mode !== 'hidden' && Math.hypot(p.x - witchAt().x, p.z - witchAt().z) < 36) || (G.tale === 'spiritFight' && Math.hypot(p.x - SPIRIT.x, p.z - SPIRIT.z) < 36)
     || (inMine(p) && king && !king.dead && !king.dormant)
     || (G.gob === 'gobFight' && CB.mode !== 'hidden' && Math.hypot(p.x - GOB_CAMP.x, p.z - GOB_CAMP.z) < 34) || (G.gob === 'eagleFight' && Math.hypot(p.x - EAGLE_AT.x, p.z - EAGLE_AT.z) < 40)
-    || (G.crane === 'owlFight' && Math.hypot(p.x - OWL_AT.x, p.z - OWL_AT.z) < 36) || (G.frog === 'fishFight' && Math.hypot(p.x - POOL.x, p.z - POOL.z) < 34);
+    || (G.crane === 'owlFight' && Math.hypot(p.x - OWL_AT.x, p.z - OWL_AT.z) < 36) || (G.frog === 'fishFight' && Math.hypot(p.x - POOL.x, p.z - POOL.z) < 34) || (G.rock === 'rollFight' && PS.mode !== 'hide' && Math.hypot(p.x - RING.x, p.z - RING.z) < 34);
 };
-function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); craneStep(t, dt, p, alive); owlStep(t, dt, p, alive); whistleStep(t, dt, p); marshStep(t, dt, p, alive); }
+function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); craneStep(t, dt, p, alive); owlStep(t, dt, p, alive); whistleStep(t, dt, p); marshStep(t, dt, p, alive); rockStep(t, dt, p, alive); }
 
 let talkWho = null;
 function startTalk(who = nearestNpc()) {
   if (!who) return;
-  const s = who === toadNpc ? (SAY_TOAD[G.frog] || SAY_TOAD.done)() : who === fishNpc ? (SAY_FISH[G.frog] || SAY_FISH.done)() : who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
+  const s = who === goatNpc ? (SAY_GOAT[G.rock] || SAY_GOAT.done)() : who === pangoNpc ? (SAY_PANGO[G.rock] || SAY_PANGO.done)() : who === toadNpc ? (SAY_TOAD[G.frog] || SAY_TOAD.done)() : who === fishNpc ? (SAY_FISH[G.frog] || SAY_FISH.done)() : who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who; if (who === giantNpc) who.who = GNAME();
   G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who));
 }
-const VOICE = (who) => (who === toadNpc ? 46 : who === fishNpc ? 34 : who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
+const VOICE = (who) => (who === goatNpc ? 60 : who === pangoNpc ? 50 : who === toadNpc ? 46 : who === fishNpc ? 34 : who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
 const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
 function showTalk() {
   const ch = choosing() ? `<div class="choices">${G.talk.choices.map((c, i) => `<div class="ch${i === G.talk.sel ? ' on' : ''}">${c}</div>`).join('')}</div>` : '';
@@ -4835,7 +5262,7 @@ function drawMap(t) {
     const pr = (out ? 4.5 : 6) * (1 + 0.2 * Math.sin(t * 4 + 1)); g.strokeStyle = '#4f7d36'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#6f9a45', out ? 0.75 : 0.3); g.fill();
   }
   // the mine's errand (teal) and the legend's (plum)
-  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e'], [gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, '#4f6d2a', '#8ab35a'], [craneLive() ? CQUEST[G.crane].to?.() : null, '#3a6a8a', '#7fb0d0'], [frogLive() ? KQUEST[G.frog].to?.() : null, '#4a6a2a', '#a8c86a']]) {
+  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e'], [gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, '#4f6d2a', '#8ab35a'], [craneLive() ? CQUEST[G.crane].to?.() : null, '#3a6a8a', '#7fb0d0'], [frogLive() ? KQUEST[G.frog].to?.() : null, '#4a6a2a', '#a8c86a'], [rockLive() ? RQUEST[G.rock].to?.() : null, '#7a6040', '#c8a878']]) {
     if (!to) continue;
     let tx = MX(to.x), tz = MZ(to.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
     tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
@@ -4878,6 +5305,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyE' && !e.repeat) eat();
   else if (e.code === 'KeyM' && !e.repeat) setMapSize((mapSize + 1) % 3);
   else if (e.code === 'KeyQ' && !e.repeat) blowWhistle();
+  else if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) heroRoll();
   else if (e.code === 'KeyR' && !e.repeat && G.won) { store.del(SAVE_KEY); location.href = location.pathname; }
 });
 function space() {
@@ -4911,7 +5339,7 @@ function strike() {
     sound(0.3, false); AU.sfx('hit', { vol: 0.9 }); const [, ouch, r] = BEAST_VOICE[b.kind]; sfxAt(ouch, q, { vol: b.hp <= 0 ? 0.9 : 0.7, rate: r });
     if (b.hp <= 0) defeat(b);
   }
-  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p) + strikeMarsh(p);
+  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p) + strikeMarsh(p) + strikeRock(p);
   if (hit && (G.quest === 'chief' || G.quest === 'bear')) ui();
   if (!hit) pickFrom(p);
 }
@@ -4972,7 +5400,7 @@ function faint() {
 }
 // she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
 const WAKE_AT = () => { const p = hero(); if (inMine(p)) return [MINE_DOOR[0], MINE_DOOR[1], '광산 입구'];
-  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x + 2.5, WITCH.z + 3.5, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(frogAt('lights') ? [[TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.2, '두꺼비 영감']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
+  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x + 2.5, WITCH.z + 3.5, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(frogAt('lights') ? [[TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.2, '두꺼비 영감']] : []), ...(rockAt('song') ? [[GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6, '산양 할아버지']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
     ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8, '농부 아저씨']] : []), ...(ranger && !['none', 'rumor'].includes(G.giant) ? [[RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6, '산지기 아주머니']] : [])];
   return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
 function revive() {
@@ -4980,7 +5408,7 @@ function revive() {
   const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]); if (lazy) stream(true);
   H.fold(H.hero, true, 0);
   for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
-  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight(); resetOwlFight(); resetFishFight();
+  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight(); resetOwlFight(); resetFishFight(); resetPangoFight();
   ui();
 }
 const moveBeast = (b, dx, dz) => {
@@ -4989,10 +5417,11 @@ const moveBeast = (b, dx, dz) => {
   q.x = p.x; q.z = p.z;
 };
 // the errand arrow: from her to the goal as the camera sees it, turned in the ledger
+const nearer = (a, b) => { if (!a || !b) return a || b; const p = hero(); return Math.hypot(a.x - p.x, a.z - p.z) <= Math.hypot(b.x - p.x, b.z - p.z) ? a : b; };
 function pointArrow() {
   const gTo = giantLive() ? GQUEST[G.giant].to?.() : null, fTo = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
-  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, cTo = craneLive() ? CQUEST[G.crane].to?.() : null, kTo = frogLive() ? KQUEST[G.frog].to?.() : null;
-  const to = (G.region === 'mine' && mTo) || ((G.region === 'marsh' || G.region === 'snow') && tTo) || (G.region === 'snow' && cTo) || (G.region === 'marsh' && kTo) || (G.region === 'wood' && wTo) || (G.region === 'giant' && gTo) || QUEST[G.quest].to?.() || gTo || tTo || wTo || cTo || kTo || mTo || fTo;
+  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, cTo = craneLive() ? CQUEST[G.crane].to?.() : null, kTo = frogLive() ? KQUEST[G.frog].to?.() : null, rTo = rockLive() ? RQUEST[G.rock].to?.() : null;
+  const to = (G.region === 'mine' && mTo) || ((G.region === 'marsh' || G.region === 'snow') && tTo) || (G.region === 'snow' && cTo) || (G.region === 'marsh' && kTo) || (G.region === 'wood' && wTo) || (G.region === 'giant' && nearer(gTo, rTo)) || QUEST[G.quest].to?.() || gTo || tTo || wTo || cTo || kTo || rTo || mTo || fTo;
   if (!to || !arrowEl) { if (arrowEl) arrowEl.style.opacity = 0; return; }
   const p = hero(); _a.set(p.x, p.y + 1, p.z).project(H.camera); _b.set(to.x, 1, to.z).project(H.camera);
   const ang = Math.atan2((_b.x - _a.x) * H.camera.aspect, _b.y - _a.y), d = Math.hypot(to.x - p.x, to.z - p.z);
@@ -5117,7 +5546,7 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 const save = (() => {
   let soonT = -1, tickT = 0;
   const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, crane: G.crane, chicks: [...G.chicks], scarf: G.scarf, whistle: G.whistle, toldChick: G.toldChick, frog: G.frog, swarms: [...G.swarms], lit: [...G.lit], pearl: G.pearl, ffjar: G.ffjar, toldSwarm: G.toldSwarm, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, crane: G.crane, chicks: [...G.chicks], scarf: G.scarf, whistle: G.whistle, toldChick: G.toldChick, frog: G.frog, swarms: [...G.swarms], lit: [...G.lit], pearl: G.pearl, ffjar: G.ffjar, toldSwarm: G.toldSwarm, rock: G.rock, tune: G.tune, roll: G.roll, bell: G.bell, toldDull: G.toldDull, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
@@ -5145,6 +5574,7 @@ function applySave(d) {
   G.scarf = !!d.scarf || craneAt('owl'); G.whistle = !!d.whistle || G.crane === 'done'; G.toldChick = !!d.toldChick; G.whistleT = 0;
   G.frog = KQUEST[d.frog] ? d.frog : 'none'; if (G.frog === 'fishFight') G.frog = 'fish'; G.swarms = [0, 1, 2].map((i) => (d.swarms?.[i] || frogAt('fish') ? 1 : 0)); G.lit = [0, 1, 2].map((i) => (d.lit?.[i] || frogAt('fish') ? 1 : 0));
   G.pearl = !!d.pearl || frogAt('back'); G.ffjar = !!d.ffjar || G.frog === 'done'; G.toldSwarm = !!d.toldSwarm; G.pearlT = 0;
+  G.rock = RQUEST[d.rock] ? d.rock : 'none'; if (G.rock === 'rollFight') G.rock = 'roll'; G.tune = rockAt('roll') ? 3 : Math.min(2, d.tune | 0); G.roll = !!d.roll || rockAt('back'); G.bell = !!d.bell || G.rock === 'done'; G.toldDull = !!d.toldDull; G.rolling = 0; G.rollT = 0;
   applyGiantStage(); applyLegendStage();
   ui();
 }
@@ -5253,7 +5683,7 @@ function releaseCamera() {
 const CS = { on: false, k: 0, want: 0, kind: null, who: null, t: 0, hold: 0, push: 0, anchor: new V3(), goal: { pos: new V3(), look: new V3() }, cur: { pos: new V3(), look: new V3() }, fresh: true };
 const _wp = new V3(), _wl = new V3(), _pp = new V3(), _pl = new V3(), _cb = new THREE.Box3(), _cr = new THREE.Raycaster();
 const DEG = Math.PI / 180;
-const npcBody = (o) => (o === toadNpc ? toadH?.group : o === fishNpc ? fishRig?.root : o === craneNpc ? craneH?.group : o === owlNpc ? owlRig?.root : o === gobNpc ? gobH?.group : o === eagleNpc ? eagleRig?.root : o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
+const npcBody = (o) => (o === goatNpc ? goatH?.group : o === pangoNpc ? pangoRig?.root : o === toadNpc ? toadH?.group : o === fishNpc ? fishRig?.root : o === craneNpc ? craneH?.group : o === owlNpc ? owlRig?.root : o === gobNpc ? gobH?.group : o === eagleNpc ? eagleRig?.root : o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
 function lensAt(out, look, yawD, pitD, dist) { const a = yawD * DEG, b = pitD * DEG; return out.set(look.x + Math.sin(a) * Math.cos(b) * dist, look.y + Math.sin(b) * dist, look.z + Math.cos(a) * Math.cos(b) * dist); }
 function shotCards(look, r, skip) {   // the standing cards near enough to the shot to get in its way
   return H.hinges.filter((h) => !skip.includes(h.group) && h.group.visible && Math.hypot(h.group.position.x - look.x, h.group.position.z - look.z) < r).map((h) => h.group);
@@ -5376,7 +5806,7 @@ front.innerHTML = `
     <div class="row"><span>난이도</span>${seg('diff', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']])}</div>
     <details class="help"><summary>조작법</summary><ul>
       <li><b>방향키</b> 걷기</li><li><b>M</b> 지도 크게 · 작게 · 숨기기 (지도를 눌러도 커져요)</li><li><b>스페이스</b> 말 걸기 · 지팡이 휘두르기 · 열매 따기</li>
-      <li><b>E</b> 산딸기 먹기 (마음 1칸)</li><li><b>Q</b> 두루미 피리 불기 (받은 뒤)</li><li><b>Esc</b> 잠깐 쉬기 메뉴</li><li><b>드래그</b> 둘러보기</li></ul></details>
+      <li><b>E</b> 산딸기 먹기 (마음 1칸)</li><li><b>Q</b> 두루미 피리 불기 (받은 뒤)</li><li><b>Shift</b> 데굴 구르기 (배운 뒤)</li><li><b>Esc</b> 잠깐 쉬기 메뉴</li><li><b>드래그</b> 둘러보기</li></ul></details>
     <nav class="menu row-menu"><button type="button" class="opt" data-act="back">돌아가기</button></nav>
   </section>
   <section class="panel dress-card" id="p-dress">
@@ -5525,7 +5955,7 @@ if (capture || Q.has('play') || flags.TEST) {
   if (goNew) setMode('story'); else setMode('title');
 }
 window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, hurtHero, QUEST, act2, look, rebuildHero, save, applySave, readSave,
-  OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers, FS, KQUEST, setFrog, swarms, lanterns, frogs, applyMarshStage, strikeMarsh, toadNpc: () => toadNpc, fishNpc: () => fishNpc, fishRig: () => fishRig, POOL, LANTERN_A, poolAt,
+  OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers, FS, KQUEST, setFrog, swarms, lanterns, frogs, applyMarshStage, strikeMarsh, PS, SONG, RQUEST, setRock, ringStones, applyRockStage, strikeRock, tapStone, heroRoll, RING, STONES, goatNpc: () => goatNpc, pangoNpc: () => pangoNpc, pangoRig: () => pangoRig, goatH: () => goatH, toadNpc: () => toadNpc, fishNpc: () => fishNpc, fishRig: () => fishRig, POOL, LANTERN_A, poolAt,
   CB, ES, WQUEST, setGob, checkGob, applyWoodStage, applySave, saveNow: () => save.now(), readSave, eagleFly, gobLurkers, gobCrew, gobStumps, gobNpc: () => gobNpc, eagleNpc: () => eagleNpc, gobH: () => gobH, eagleRig: () => eagleRig, campEgg: () => campEgg, nestEgg: () => nestEgg,
   MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
 
