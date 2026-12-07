@@ -101,7 +101,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd36b;outline-offse
   <header class="hud">
     <div>
       <h1>귀신의 집 사다리</h1>
-      <p class="sub">이름을 적고 출발. 할로윈 친구들이 3명, 3명, 4명씩 차례로 동굴과 수풀 사이 꼬불꼬불한 길을 뚜벅뚜벅 내려가요. 같은 문으로 모인 친구끼리 만세!</p>
+      <p class="sub">이름을 적고 출발. 할로윈 친구들이 3명, 3명, 4명씩 차례로 숲속 꼬불꼬불한 오솔길을 뚜벅뚜벅 내려가요. 같은 문으로 모인 친구끼리 만세!</p>
     </div>
     <div class="ctl">
       <div id="cnts" style="display:flex;flex-wrap:wrap;gap:6px"></div>
@@ -277,14 +277,9 @@ moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);Object.assign(moon.shado
 const lantern=new THREE.PointLight('#ffb35c',20,13,1.4);lantern.position.set(0,2.4,0);scene.add(lantern);
 
 
-/* ---------- winding ladder, caves and undergrowth ---------- */
+/* ---------- winding ladder and undergrowth ---------- */
 const ladder=new THREE.Group();scene.add(ladder);
-let rungs=[],slots=[],caves=[];const startMarks=[];
-function pickCaves(){return [[5,9.5],[14,18.5],[23.5,28],[33,37.5]].map(([v0,v1])=>{const w=Math.random()<.5?2:3,a=Math.floor(Math.random()*(N-w));return{a,b:a+w,v0,v1}})}
-const caveCX=(cv,v)=>(W(cv.a,v).x+W(cv.b,v).x)/2;
-const caveR=cv=>(cv.b-cv.a)*SP/2+.95;
-const nearCave=(g,v,pad)=>caves.some(cv=>v>cv.v0-pad&&v<cv.v1+pad&&g>=cv.a-1&&g<=cv.b);
-function inCave(p){const v=p.z+LEN;return caves.some(cv=>v>cv.v0+.2&&v<cv.v1-.2&&Math.abs(p.x-caveCX(cv,v))<caveR(cv)-.4)}
+let rungs=[],slots=[];const startMarks=[];
 function genRungs(){
   const RS=LEN/(ROWS+1),grid=Array.from({length:ROWS},()=>[]);
   grid.forEach((r,ri)=>{const pr=ri>=ROWS-7?.7:.42;for(let g=0;g<N-1;g++)r[g]=!r[g-1]&&Math.random()<pr});
@@ -293,8 +288,6 @@ function genRungs(){
   grid.forEach((r,ri)=>r.forEach((on,g)=>{if(!on)return;const v=RS*(ri+1);
     const s=Math.random()<.6?(Math.random()<.5?-1:1)*(.3+Math.random()*.5)*RS:0;
     out.push({g,va:v-s/2,vb:v+s/2,bow:(Math.random()-.5)*1.4})}));
-  /* no rung may cut through a cave wall */
-  out=out.filter(R=>!caves.some(cv=>(R.g===cv.a-1||R.g===cv.b)&&Math.max(R.va,R.vb)>cv.v0-.8&&Math.min(R.va,R.vb)<cv.v1+.8));
   out.forEach(R=>{const a=W(R.g,R.va),b=W(R.g+1,R.vb),m=a.clone().add(b).multiplyScalar(.5);m.z+=R.bow;R.curve=new THREE.QuadraticBezierCurve3(a,m,b)});
   /* magic portals: step in at one lane, pop out at a far one (edge to edge first) */
   const WV=[40.8,...[3.2,11.7,21,30.6].sort(()=>Math.random()-.5)],pairs=[[0,N-1]];
@@ -330,35 +323,14 @@ function buildPortal(lane,v,k){const p=W(lane,v),g=new THREE.Group();g.position.
   const disc=mesh(new THREE.CircleGeometry(.74,40),new THREE.MeshBasicMaterial({map:swirlTex,color:new THREE.Color(col).multiplyScalar(1.3),transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),0,.95,0);g.add(disc);
   ladder.add(g);portals.push({g,disc,rm,col:new THREE.Color(col),lane,v,pulse:0})}
 const portalAt=(lane,p)=>portals.find(o=>o.lane===lane&&Math.abs(o.g.position.z-p.z)<.05);
-const rockM=M({color:'#ffffff',vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide}),rockS=M({color:'#6e5f56',roughness:1,flatShading:true}),CY=.48;
-function buildCave(cv){const grp=new THREE.Group();ladder.add(grp);
-  const R=caveR(cv),pts=[];for(let v=cv.v0;v<=cv.v1+1e-6;v+=.5)pts.push(new V3(caveCX(cv,v),0,-LEN+v));
-  const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),pts.length*2,R,22,false);
-  const p=geo.attributes.position,col=new Float32Array(p.count*3),base=new THREE.Color('#7a685c'),mossC=new THREE.Color('#4f6a3a'),cc=new THREE.Color();
-  for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k),z=p.getZ(k);const n=Math.sin(x*2.1+z*1.3)*.5+Math.sin(z*3.7-x*1.1)*.35+Math.sin((x+z)*5.3)*.15;
-    const cx=caveCX(cv,clamp(z+LEN,cv.v0,cv.v1)),dx=x-cx,l=Math.hypot(dx,y)||1,d=n*.22+.12,ny=y+y/l*d;p.setXYZ(k,x+dx/l*d,Math.max(-.05,ny)*CY,z);
-    cc.copy(base).multiplyScalar(.7+n*.35);if(ny>R*.55&&Math.sin(x*1.7+z*2.3)+n>.4)cc.lerp(mossC,.75);col.set([cc.r,cc.g,cc.b],k*3)}
-  geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();const m=new THREE.Mesh(geo,rockM);m.castShadow=true;m.receiveShadow=true;grp.add(m);
-  const rimM=M({color:'#5a4c44',roughness:1,flatShading:true}),moss=M({color:'#3f6b34',roughness:1});
-  for(const v of[cv.v0,cv.v1]){const cx=caveCX(cv,v),z=-LEN+v,sgn=v===cv.v0?1:-1;
-    const rim=mesh(new THREE.TorusGeometry(R+.12,.34,6,22,Math.PI),rimM,cx,0,z);rim.scale.y=CY;rim.castShadow=true;grp.add(rim);
-    for(let k=0;k<7;k++){const a=.3+k/6*(Math.PI-.6);grp.add(cone(.08+Math.random()*.06,.3+Math.random()*.35,rockS,cx+Math.cos(a)*(R-.2),Math.sin(a)*(R-.2)*CY-.15,z+sgn*.2,Math.PI,0,5))}
-    for(let k=0;k<6;k++){const a=.4+Math.random()*(Math.PI-.8),l=.5+Math.random()*.7;grp.add(cyl(.025,.025,l,moss,cx+Math.cos(a)*(R+.3),Math.sin(a)*(R+.3)*CY-l/2+.2,z-sgn*.05))}}
-  const ex=caveCX(cv,cv.v1-.6),em=glow('#ffde4a',3);
-  for(const s of[-1,1])grp.add(mesh(SPH,em,ex+R*.55+s*.12,.6,-LEN+cv.v1-.7,.06,.04,.03),mesh(SPH,em,ex-R*.6+s*.1,.9,-LEN+cv.v1-.9,.05,.035,.03));
-  /* boulders and shrubs heaped on the cave roof */
-  for(let k=0;k<5;k++){const v=lerp(cv.v0+.6,cv.v1-.6,Math.random()),a=.5+Math.random()*(Math.PI-1),b=mesh(new THREE.DodecahedronGeometry(1,0),rockS,caveCX(cv,v)+Math.cos(a)*R*.9,Math.sin(a)*R*CY+.05,-LEN+v,.25+Math.random()*.25);b.rotation.set(Math.random()*3,Math.random()*3,0);b.castShadow=true;grp.add(b)}
-  cv.mats=[];cv.op=1;const seen=new Map();grp.traverse(o=>{if(!o.isMesh)return;let m=seen.get(o.material);if(!m){m=o.material.clone();m.transparent=true;seen.set(o.material,m);cv.mats.push(m)}o.material=m});
-}
 function buildDecor(){
   const bushes=[],grass=[],mush=[],rocks=[];
   for(let g=0;g<N-1;g++)for(let v=1.8;v<LEN-1.4;v+=1.2){const vv=v+(Math.random()-.5)*.5;
-    if(nearCave(g,vv,1))continue;
     if(rungs.some(R=>R.warp&&Math.abs(vv-R.va)<1.4&&(g===R.g||g===R.g-1||g===R.gb||g===R.gb-1)))continue;
     if(rungs.some(R=>R.g===g&&vv>Math.min(R.va,R.vb)-.9-Math.abs(R.bow)*.5&&vv<Math.max(R.va,R.vb)+.9+Math.abs(R.bow)*.5))continue;
     const a=W(g,vv),b=W(g+1,vv),x=(a.x+b.x)/2,z=a.z,r=Math.random();
     if(r<.36)bushes.push([x,z,1]);else if(r<.62)grass.push([x,z,1]);else if(r<.73)mush.push([x,z]);else if(r<.81)rocks.push([x,z,1])}
-  for(let v=.5;v<LEN;v+=1.4)for(const side of[-1,1]){const lane=side<0?0:N-1;if(caves.some(cv=>v>cv.v0-1.2&&v<cv.v1+1.2&&(side<0?cv.a===0:cv.b===N-1)))continue;
+  for(let v=.5;v<LEN;v+=1.4)for(const side of[-1,1]){const lane=side<0?0:N-1;
     const p=W(lane,v),x=p.x+side*(1.4+Math.random()*1.3);if(Math.abs(x)>11.8)continue;const r=Math.random();(r<.55?bushes:r<.85?grass:rocks).push([x,p.z,1.35])}
   const d=new THREE.Object3D(),rr=()=>Math.random();
   const add=(geo,mat,list,per,fn)=>{const im=new THREE.InstancedMesh(geo,mat,Math.max(1,list.length*per));let n=0;list.forEach(it=>{for(let j=0;j<per;j++){fn(it,j);d.updateMatrix();im.setMatrixAt(n,d.matrix);if(im.userData.col)im.setColorAt(n,im.userData.col());n++}});im.count=n;im.castShadow=true;im.receiveShadow=true;ladder.add(im);return im};
@@ -375,12 +347,12 @@ function buildDecor(){
   add(new THREE.DodecahedronGeometry(1,0),M({color:'#5b5562',roughness:1,flatShading:true}),rocks,2,([x,z,s],j)=>{const sc=(.18+rr()*.16)*s;d.position.set(x+(j?.18:-.14)*s,sc*.5,z+(rr()-.5)*.3);d.rotation.set(rr()*3,rr()*3,rr()*3);d.scale.set(sc,sc*.75,sc)});
 }
 function newLadder(){
-  for(let tries=0;tries<40;tries++){caves=pickCaves();rungs=genRungs();const ends=new Set();for(let i=0;i<N;i++)ends.add(follow(i).end);if(ends.size===N)break}
+  for(let tries=0;tries<40;tries++){rungs=genRungs();const ends=new Set();for(let i=0;i<N;i++)ends.add(follow(i).end);if(ends.size===N)break}
   ladder.clear();startMarks.length=0;
   for(let i=0;i<N;i++){
     const s=W(i,0),mk=mesh(new THREE.CircleGeometry(.5,32),new THREE.MeshBasicMaterial({color:new THREE.Color(cos(i).t).multiplyScalar(.5),transparent:true,opacity:.55}),s.x,.02,s.z);mk.rotation.x=-Math.PI/2;ladder.add(mk);startMarks.push(mk)}
   portals.length=0;rungs.forEach(R=>{if(R.warp){buildPortal(R.g,R.va,R.pair);buildPortal(R.gb,R.vb,R.pair);return}});
-  caves.forEach(buildCave);buildDecor();
+  buildDecor();
   tiles.forEach((t,i)=>t.position.x=W(i,LEN).x);
 }
 function shuffleSlots(){if(sum()!==N)return;slots=[];st.counts.forEach((n,k)=>{for(let j=0;j<n;j++)slots.push(k)});buildFunnels()}
@@ -696,7 +668,7 @@ function showRes(){resEl.innerHTML=TEAMS.map((t,k)=>`<div class="rt" style="--tc
   $('#again').addEventListener('click',()=>reset(true));resEl.classList.add('on')}
 
 /* ---------- game flow ---------- */
-let phase='setup',beatT=0,beatIdx=0,freeze=0,events=[],countT=0,timer=0,trauma=0,gameT=0,flashV=0,candleDim=0,cheerT=0,narrow=false,stepped=false;const caveSeen=new Set();
+let phase='setup',beatT=0,beatIdx=0,freeze=0,events=[],countT=0,timer=0,trauma=0,gameT=0,flashV=0,candleDim=0,cheerT=0,narrow=false,stepped=false;
 let lastMsg=false,moveBeat=0;const soloChar=()=>{if(round!==rounds.length-1||active.length<2)return null;const r=active.filter(c=>!c.done);return r.length===1?r[0]:null};
 const beatDur=()=>{const so=soloChar();return(st.fast?.26:.36)*(so?(so.d/so.len>.86?2:1.4):leaderFrac()>.82?1.12:1)};
 let soloDim=0,hitstop=0,finale=null;const shocks=[];
@@ -717,7 +689,7 @@ function rndBar(label,list){rndEl.textContent='';const d=document.createElement(
   list.forEach(([t,cc,tm])=>{const w=document.createElement('span');w.className='who';w.style.setProperty('--cc',cc);w.textContent=t;rndEl.appendChild(w);
     if(tm){const x=document.createElement('span');x.className='tm';x.style.setProperty('--tc',tm.c);x.textContent=`→ ${tm.k}조`;rndEl.appendChild(x)}});rndEl.classList.add('on')}
 function startRound(r){round=r;active=rounds[r];phase='count';countT=-1.5;setCtl();chars.forEach(c=>setTag(c.i));
-  sfx.droneOn();caveSeen.clear();lastMsg=false;moveBeat=0;beatIdx=0;freeze=0;
+  sfx.droneOn();lastMsg=false;moveBeat=0;beatIdx=0;freeze=0;
   if(r===0){gates.forEach((g,k)=>g.open=st.counts[k]?1:0);sfx.door()}
   chars.forEach(c=>{if(c.arrived&&c.trail&&!c.trail.dim){c.trail.dim=true;c.trail.m.material.color.multiplyScalar(.28)}});
   showMsg(r===rounds.length-1?`마지막 라운드!`:`${r+1}라운드!`,1400,1);
@@ -963,8 +935,7 @@ function step(dt){
     chars.forEach(c=>{const w=c.warp;if(!w)return;w.t+=dt/(bd*1.75);
       if(!w.jumped&&w.t>=.5){w.jumped=true;c.d=c.d0=c.d1=w.j.d+1e-3;const pt=portalAt(laneOf(w.j.to),w.j.to);if(pt)pt.pulse=1;sfx.pop();trauma=Math.min(1,trauma+.22);showMsg('순간이동!',800)}
       if(w.t>=1)c.warp=null});
-    if(!stepped&&pr>=.82&&chars.some(c=>c.mv)){stepped=true;chars.forEach(c=>{if(c.mv&&!inCave(c.root.position))puff(c.root.position.x,c.root.position.z)});sfx.step();if(chars.some(c=>c.mv&&inCave(c.root.position)))sfx.echo()}
-    caves.forEach((cv,i)=>{if(!caveSeen.has(i)&&chars.some(c=>inCave(c.root.position)&&Math.abs(c.root.position.z+LEN-(cv.v0+cv.v1)/2)<(cv.v1-cv.v0)/2)){caveSeen.add(i);showMsg('동굴 속으로…',900);sfx.drip()}});
+    if(!stepped&&pr>=.82&&chars.some(c=>c.mv)){stepped=true;chars.forEach(c=>{if(c.mv)puff(c.root.position.x,c.root.position.z)});sfx.step()}
     const so=soloChar();if(so&&!lastMsg){lastMsg=true;showMsg(`마지막 한 명… ${nm(so.i)}!`,2000);trauma=Math.min(1,trauma+.25);sfx.cackle();sfx.rollOn();duck(.25,1.2);flashV=.6}
     if(so&&so.d/so.len>.86&&!so.rollUp){so.rollUp=true;sfx.rollUp();showMsg('두근… 두근…',1400)}
     if(active.every(c=>c.done)){phase='reveal';timer=0;sfx.droneOff()}
@@ -1024,7 +995,7 @@ function step(dt){
     if(c.fainting>0){const f=c.fainting;c.body.rotation.x=-1.45*f;c.body.position.y=.3*f;c.body.rotation.z=0;L.forEach(l=>{l.rotation.x=-.25*f});A[0].rotation.set(0,0,-1.3*f);A[1].rotation.set(0,0,1.3*f);c.smile.visible=false;c.oh.visible=true}
     c.lan.rotation.set(-A[1].rotation.x,0,-A[1].rotation.z+Math.sin(gameT*3+idx)*.15*(walking||running?2:1));
   });
-  portals.forEach(o=>{o.disc.rotation.z-=dt*(3+o.pulse*10);o.pulse=Math.max(0,o.pulse-dt*1.4);o.vis=lerp(o.vis??1,phase==='setup'&&o.v<8?0:1,1-Math.exp(-dt*5));o.g.visible=o.vis>.02;o.g.scale.setScalar((1+o.pulse*.35+Math.sin(gameT*3+o.v)*.03)*Math.max(.001,o.vis));o.rm.color.copy(o.col).multiplyScalar(2.4+o.pulse*6)});
+  {let fz=-1e9;if(phase==='walk')active.forEach(c=>{if(!c.done)fz=Math.max(fz,c.root.position.z)});portals.forEach(o=>{o.disc.rotation.z-=dt*(3+o.pulse*10);o.pulse=Math.max(0,o.pulse-dt*1.4);o.vis=lerp(o.vis??1,phase==='setup'&&o.v<8?0:fz>-1e8&&o.g.position.z>fz+2.4?.38:1,1-Math.exp(-dt*5));o.g.visible=o.vis>.02;o.g.scale.setScalar((1+o.pulse*.35+Math.sin(gameT*3+o.v)*.03)*Math.max(.001,o.vis));o.rm.color.copy(o.col).multiplyScalar(2.4+o.pulse*6)})}
   for(let k=0;k<PUFFN;k++){const q=puffD[k];if(q&&q.t<.7){q.t+=dt;const u=q.t/.7,sc=Math.max(.001,(.12+u*.32)*(1-u));pd.position.set(q.x+q.dx*u,.12+u*.35,q.z+q.dz*u);pd.scale.set(sc,sc*.7,sc)}else pd.scale.setScalar(0);pd.updateMatrix();puffs.setMatrixAt(k,pd.matrix)}puffs.instanceMatrix.needsUpdate=true;
   if(gag&&catcher.visible){const c=gag.c,t=c.gagT,p=c.root.position,mt=catcher.userData.mat;
     if(t<.4){const u=ease(t/.4);catcher.position.set(lerp(p.x+3.5,p.x,u),lerp(6,2.3,u),lerp(p.z-3,p.z+.1,u));mt.opacity=.85*u}
@@ -1036,9 +1007,6 @@ function step(dt){
   const a=avg(),soc=phase==='walk'?soloChar():null;lantern.position.set(a.x,2.6,a.z+.5);
   soloDim=lerp(soloDim,soc||(finale&&phase==='reveal')?1:0,1-Math.exp(-dt*3));
   {const fc=soc||(finale&&phase==='reveal'?finale.c:null);if(fc){spot.position.set(fc.root.position.x,9,fc.root.position.z+2.5);spot.target.position.copy(fc.root.position)}spot.intensity=soloDim*(soc?220:90)}
-  {let minZ=1e9,maxZ=-1e9;grp().forEach(c=>{minZ=Math.min(minZ,c.root.position.z);maxZ=Math.max(maxZ,c.root.position.z)});const walking=phase==='walk'||phase==='reveal'||phase==='setup'||phase==='count';
-   caves.forEach(cv=>{if(!cv.mats)return;const zA=-LEN+cv.v0,zB=-LEN+cv.v1,tgt=walking&&zB>minZ+.3&&zA<maxZ+12?.4:1;cv.op=lerp(cv.op,tgt,1-Math.exp(-dt*4));
-     cv.mats.forEach(m=>{m.opacity=cv.op;m.depthWrite=cv.op>.97})})}
   shocks.forEach(o=>{o.t+=dt;const u=o.t/1.1;o.m.scale.setScalar(.3+u*11*(o.m.userData.big||1));o.m.material.opacity=Math.max(0,1-u)*(o.m.userData.big<1?.55:1)});for(let i=shocks.length-1;i>=0;i--)if(shocks[i].t>1.1){scene.remove(shocks[i].m);shocks.splice(i,1)}
   candleDim=Math.max(0,candleDim-dt);const dim=candleDim>0?.08:1;
   candleLights.forEach((l,k)=>l.intensity=lerp(l.intensity,9*dim*(1-.8*soloDim)*(.8+.25*Math.sin(gameT*13+k*3)+.1*Math.sin(gameT*31+k)),.3));
@@ -1076,7 +1044,7 @@ function doFinale(c){const t=TEAMS[c.team],p=c.root.position;finale={c};setMusic
 function overlay(){
   const Wd=cv.clientWidth,H=cv.clientHeight;
   chars.forEach((c,i)=>{
-    const p=c.root.position;tags[i].classList.toggle('dim',phase!=='setup'&&(inCave(p)||(active.length>0&&!active.includes(c)&&!c.arrived)));
+    const p=c.root.position;tags[i].classList.toggle('dim',phase!=='setup'&&active.length>0&&!active.includes(c)&&!c.arrived);
     tmp.set(p.x,p.y+2.15+c.body.position.y,p.z).project(camera);
     tags[i].style.transform=`translate(${((tmp.x+1)/2*Wd).toFixed(1)}px,${((1-tmp.y)/2*H).toFixed(1)}px) translate(-50%,-100%)`;tags[i].style.visibility=tmp.z<1?'visible':'hidden';
     if(phase==='setup'&&!narrow){const s=W(i,0);tmp.set(s.x,0,s.z+1).project(camera);inputs[i].style.transform=`translate(${((tmp.x+1)/2*Wd-43).toFixed(1)}px,${((1-tmp.y)/2*H).toFixed(1)}px)`}
