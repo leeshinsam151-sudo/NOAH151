@@ -680,10 +680,10 @@ function camTarget(){
   let dist,elev;
   if(phase==='setup'){tl.set(0,.5,-LEN+2.9);dist=fitDist(9.7);elev=.84}
   else if(phase==='count'){tl.set(0,0,-LEN/2+3);dist=Math.max(fitDist(13),LEN*.95);elev=1.05}
-  else if(phase==='walk'&&soloChar()){const so=soloChar(),p=so.root.position,u=clamp((so.d/so.len-.7)/.3,0,1);tl.set(p.x*.85,.75,p.z+.6);dist=fitDist(7-2.2*u);elev=.82-.18*u}
+  else if(phase==='walk'&&soloChar()){const so=soloChar(),p=so.root.position,u=clamp((so.d/so.len-.7)/.3,0,1),g=clamp((p.z+9)/7,0,1);tl.set(p.x*.85,1,p.z+.6);dist=fitDist(7-2.2*u);elev=.26+.4*g}
   else if(phase==='reveal'&&finale){const p=finale.c.root.position;tl.set(p.x*.85,.8,p.z-.2);dist=fitDist(5.2);elev=1.08}
   else if(phase==='walk'||phase==='reveal'){const a=avg();let hw=0,zs=0,fz=-1e9;chars.forEach(c=>{const p=c.root.position;hw=Math.max(hw,Math.abs(p.x-a.x));zs=Math.max(zs,Math.abs(p.z-a.z));fz=Math.max(fz,p.z)});
-    const u=clamp((fz+9)/7,0,1);tl.set(a.x*.85,1.1,a.z+.9);dist=fitDist(Math.max(6,hw+1.6+zs*.25));elev=.42+.22*u}
+    const u=clamp((fz+9)/7,0,1);tl.set(a.x*.85,1.25,a.z+1.1);dist=fitDist(Math.max(6,hw+1.5+zs*.2));elev=.2+.34*u}
   else{tl.set(0,1.1,ZONEZ+1.4);dist=fitDist(10.8)*1.05;elev=.66}
   tp.set(0,Math.sin(elev)*dist,Math.cos(elev)*dist).add(tl);
   return dist;
