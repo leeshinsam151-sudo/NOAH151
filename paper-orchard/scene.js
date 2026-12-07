@@ -1115,7 +1115,7 @@ const gobChiefPiece = () => P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#5a1a14', 'print'); D.poly(g, [[-0.42, 2.58], [0.72, 2.58], [0.48, 2.3], [-0.2, 2.3]]);
   g.fillStyle = ink('#f6efd8', 'print'); D.poly(g, [[-0.3, 2.58], [-0.18, 2.58], [-0.24, 2.4]]); D.poly(g, [[0.5, 2.58], [0.62, 2.58], [0.56, 2.4]]); for (const x of [-0.06, 0.1, 0.26]) D.poly(g, [[x, 2.58], [x + 0.12, 2.58], [x + 0.06, 2.5]]);
   g.fillStyle = ink('#cfc6b2', 'print'); for (const [x, y] of [[1.36, 3.4], [1.5, 3.62], [1.44, 3.86], [1.62, 3.82], [1.3, 3.66]]) D.ell(g, x, y, 0.05, 0.05);
-}, { w: 3.4, h: 4.3, name: 'gobChief' });
+}, { w: 3.7, h: 4.3, name: 'gobChief' });
 const eagleBodyPiece = () => P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#4a3020'); D.poly(g, [[-0.32, 0.9], [-0.7, 0.1], [-0.3, 0], [0, 0.12], [0.3, 0], [0.7, 0.1], [0.32, 0.9]]);
   g.fillStyle = ink('#5a3a22'); D.ell(g, 0, 1.6, 0.76, 0.96);
@@ -5394,17 +5394,17 @@ function steal(b) {
   note(`<small>앗, 가방이 가벼워졌다</small>${b.kind === 'goblin' ? '도깨비' : '여우'}가 ${NAME[k]}${'을를'[(NAME[k].charCodeAt(NAME[k].length - 1) - 0xac00) % 28 ? 0 : 1]} ${b.kind === 'goblin' ? '낚아채' : '물고'} 달아났다!`, 2.6);
 }
 function faint() {
-  G.dead = true; G.deadT = 0; G.atk = -1; dispatchEvent(new Event('blur')); AU.jingle('faint');
+  G.dead = true; G.deadT = 0; G.atk = -1; G.rolling = Math.min(G.rolling || 0, 1e-6); dispatchEvent(new Event('blur')); AU.jingle('faint');
   H.fold(H.hero, false, 0.05);
   showSheet(`<h2>털썩…</h2>잠깐 쉬었다가 ${WAKE_AT()[2]} 곁에서 다시 일어나요.<small>짐승들도 기운을 되찾았어요</small>`);
 }
 // she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
 const WAKE_AT = () => { const p = hero(); if (inMine(p)) return [MINE_DOOR[0], MINE_DOOR[1], '광산 입구'];
-  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x + 2.5, WITCH.z + 3.5, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(frogAt('lights') ? [[TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.2, '두꺼비 영감']] : []), ...(rockAt('song') ? [[GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6, '산양 할아버지']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
+  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x - 3.2, WITCH.z + 4, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(frogAt('lights') ? [[TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.2, '두꺼비 영감']] : []), ...(rockAt('song') ? [[GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6, '산양 할아버지']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
     ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8, '농부 아저씨']] : []), ...(ranger && !['none', 'rumor'].includes(G.giant) ? [[RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6, '산지기 아주머니']] : [])];
   return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
 function revive() {
-  G.dead = false; G.hp = G.maxHp; G.invuln = 1.5; hideSheet();
+  G.dead = false; G.hp = G.maxHp; G.invuln = 1.5; G.calm = 5; hideSheet();
   const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]); if (lazy) stream(true);
   H.fold(H.hero, true, 0);
   for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
@@ -5464,6 +5464,7 @@ H.onStep((t, dt) => {
     if (!G.atkHit && u >= 0.42) { G.atkHit = true; strike(); }
     if (u >= 1) { G.atk = -1; heroDollNode.userData.swing(0); }
   }
+  if (G.calm > 0) G.calm -= dt;   // just woken: the beasts by her bed let her get her bearings
   if (G.flinch > 0) { G.flinch = Math.max(0, G.flinch - dt); heroDollNode.userData.body.rotation.z = Math.sin(G.flinch * 30) * 0.12 * (G.flinch / 0.45); }
   if (G.dead) { G.deadT += dt; if (G.deadT > 2.6) revive(); }
   // the beasts: roam round the den, chase and lunge when she comes near (once she has set out), flinch, fold
@@ -5482,7 +5483,7 @@ H.onStep((t, dt) => {
     } else if (b.daze > 0) {                               // the cranes' wings: it reels a while, stars round its head
       b.daze -= dt; b.wind = -1; b.tilt = Math.sin(t * 7 + b.home[0]) * 0.2;
       if ((b.starT = (b.starT || 0) - dt) <= 0) { b.starT = 0.5; burst(q.x, 2.4 * b.B.scale, q.z, ['#ffe25a', '#fff2b8'], 4, 0.5); }
-    } else if (alive && G.armed && t > 2.5 && d < b.B.aggro && homeD < b.B.aggro + 10) {
+    } else if (alive && G.armed && t > 2.5 && !(G.calm > 0) && d < b.B.aggro && homeD < b.B.aggro + 10) {
       if (!b.alert) { b.alert = true; const [grr, , r] = BEAST_VOICE[b.kind]; sfxAt(grr, q, { vol: 0.8, rate: r }); }
       if (b.wind >= 0) {                                     // the lunge: a crouch, then a short dash at her
         b.wind += dt;
@@ -5552,7 +5553,8 @@ const save = (() => {
 })();
 const readSave = () => { const d = store.get(SAVE_KEY, null); return d && d.v === 1 && QUEST[d.quest] && (d.quest !== 'done' || d.ended) ? d : null; };
 function applySave(d) {
-  G.quest = d.quest; Object.assign(G.bag, d.bag || {}); G.bonusHp = d.bonusHp | 0; G.power = d.power || 1; G.picked = d.picked | 0; G.taken = d.taken | 0;
+  const n0 = (v, hi) => Math.max(0, Math.min(hi, Math.floor(+v) || 0));   // a hand-edited or damaged save: counts stay small whole numbers
+  G.quest = d.quest; for (const k of Object.keys(G.bag)) G.bag[k] = n0(d.bag?.[k], 999); G.bonusHp = n0(d.bonusHp, 20); G.power = Math.max(1, n0(d.power, 4)); G.picked = d.picked | 0; G.taken = d.taken | 0;
   G.playT = +d.playT || 0; G.toldFruit = !!d.toldFruit;
   G.giant = GQUEST[d.giant] ? d.giant : 'none'; G.toldFeast = !!d.toldFeast; if (G.giant === 'freed') G.giant = 'feast';
   G.farm = FQUEST[d.farm] ? d.farm : 'meet'; G.toldRabbit = !!d.toldRabbit; G.toldEgg = !!d.toldEgg; G.ended = !!d.ended;
@@ -5564,10 +5566,10 @@ function applySave(d) {
   G.boots = !!d.boots; applyBoots();
   if (d.seen) Object.assign(G.seen, d.seen); else G.seen = { orchard: true, brook: !!d.boots || ['fox', 'foxBack', 'badger', 'bear', 'apple'].includes(G.quest), ridge: ['bear', 'apple'].includes(G.quest) };
   mapDirty = true;
-  if (d.pos && window.__papercraft.place(d.pos[0], d.pos[1]) == null) window.__papercraft.place(HERO_AT[0], HERO_AT[1]);
+  if (Array.isArray(d.pos) && Number.isFinite(d.pos[0]) && Number.isFinite(d.pos[1]) && window.__papercraft.place(d.pos[0], d.pos[1]) == null) window.__papercraft.place(HERO_AT[0], HERO_AT[1]);
   if (lazy) stream(true);
   G.mine = MQUEST[d.mine] ? d.mine : 'none'; G.tale = TQUEST[d.tale] ? d.tale : 'none'; if (G.tale === 'witchFight') G.tale = 'witch'; if (G.tale === 'spiritFight') G.tale = 'spirit';
-  G.lantern = !!d.lantern || G.mine !== 'none'; G.charm = !!d.charm; G.heart = !!d.heart; G.light = +d.light || 1; G.chests = [0, 1, 2, 3].map((i) => (d.chests?.[i] ? 1 : 0));
+  G.lantern = !!d.lantern || G.mine !== 'none'; G.charm = !!d.charm; G.heart = !!d.heart; G.light = Math.max(1, Math.min(1.5, +d.light || 1)); G.chests = [0, 1, 2, 3].map((i) => (d.chests?.[i] ? 1 : 0));
   G.gob = WQUEST[d.gob] ? d.gob : 'none'; if (G.gob === 'gobFight') G.gob = 'camp'; if (G.gob === 'eagleFight') G.gob = 'egg';
   G.egg = !!d.egg || G.gob === 'egg'; G.pouch = !!d.pouch || gobAt('egg'); G.ride = !!d.ride || G.gob === 'done'; G.toldGob = !!d.toldGob;
   G.crane = CQUEST[d.crane] ? d.crane : 'none'; if (G.crane === 'owlFight') G.crane = 'owl'; G.chicks = [0, 1, 2, 3].map((i) => (d.chicks?.[i] || craneAt('owl') ? 1 : 0));
@@ -5956,6 +5958,6 @@ if (capture || Q.has('play') || flags.TEST) {
 }
 window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, hurtHero, QUEST, act2, look, rebuildHero, save, applySave, readSave,
   OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers, FS, KQUEST, setFrog, swarms, lanterns, frogs, applyMarshStage, strikeMarsh, PS, SONG, RQUEST, setRock, ringStones, applyRockStage, strikeRock, tapStone, heroRoll, RING, STONES, goatNpc: () => goatNpc, pangoNpc: () => pangoNpc, pangoRig: () => pangoRig, goatH: () => goatH, toadNpc: () => toadNpc, fishNpc: () => fishNpc, fishRig: () => fishRig, POOL, LANTERN_A, poolAt,
-  CB, ES, WQUEST, setGob, checkGob, applyWoodStage, applySave, saveNow: () => save.now(), readSave, eagleFly, gobLurkers, gobCrew, gobStumps, gobNpc: () => gobNpc, eagleNpc: () => eagleNpc, gobH: () => gobH, eagleRig: () => eagleRig, campEgg: () => campEgg, nestEgg: () => nestEgg,
+  CB, ES, WQUEST, setGob, checkGob, applyWoodStage, WAKE_AT, saveNow: () => save.now(), eagleFly, gobLurkers, gobCrew, gobStumps, gobNpc: () => gobNpc, eagleNpc: () => eagleNpc, gobH: () => gobH, eagleRig: () => eagleRig, campEgg: () => campEgg, nestEgg: () => nestEgg,
   MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
 

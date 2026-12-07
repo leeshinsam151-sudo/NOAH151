@@ -962,7 +962,14 @@ export function fromDrawing(draw, { w = 2, h = 2, res = 80, simplify = 0.8, name
     let edge = 0;
     for (let i = 0; i < W; i++) edge += (inside(i, 0) ? 1 : 0) + (inside(i, H - 1) ? 1 : 0);
     for (let j = 0; j < H; j++) edge += (inside(0, j) ? 1 : 0) + (inside(W - 1, j) ? 1 : 0);
-    if (edge > (W + H) * 0.02) console.warn(`papercraft fromDrawing${name ? ' "' + name + '"' : ''} (${w} x ${h}): the drawing runs off its box and is cut there: give it a bigger w / h`);
+    if (edge > (W + H) * 0.02) {   // draw it again on a sheet three times the size, to say how far it really reaches
+      const W3 = W * 3, H3 = H * 3, c3 = makeCanvas(W3, H3), g3 = c3.getContext('2d', { willReadFrequently: true });
+      g3.setTransform(res, 0, 0, -res, W3 / 2, H3 / 2 + h * res / 2); g3.fillStyle = '#000'; draw(g3);
+      const d3 = g3.getImageData(0, 0, W3, H3).data; let x0 = W3, x1 = -1, y0 = H3, y1 = -1;
+      for (let y = 0; y < H3; y++) for (let x = 0; x < W3; x++) if (d3[(y * W3 + x) * 4 + 3] > 127) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      const ux = (x) => ((x - W3 / 2) / res).toFixed(2), uy = (y) => ((H3 / 2 + h * res / 2 - y) / res).toFixed(2);
+      console.warn(`papercraft fromDrawing${name ? ' "' + name + '"' : ''} (${w} x ${h}): the drawing runs off its box and is cut there: give it a bigger w / h (it reaches x ${ux(x0)}..${ux(x1)}, y ${uy(y1)}..${uy(y0)}; the box is x ${(-w / 2).toFixed(2)}..${(w / 2).toFixed(2)}, y 0..${h})`);
+    }
   }
   if (all - bestN > all * 0.01) console.warn(`papercraft fromDrawing${name ? ' "' + name + '"' : ''} (${w} x ${h}): ${nLab} separate parts; ${Math.round((1 - bestN / all) * 100)} % of the filled area was dropped, the largest part kept (overlap the parts, or cut them as separate cards)`);
   // Moore-neighbour boundary tracing (clockwise in image space)
