@@ -100,7 +100,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
-const N=10,ROWS=15,SP=1.7,LEN=30,SLOTZ=1.4,GATEZ=4.6,ZONEZ=6.6,DX=[-6,0,6],STEP=1.0,AMP=2.6,K=4*Math.PI/LEN;
+const N=10,ROWS=15,SP=1.7,LEN=30,SLOTZ=1.4,GATEZ=4.6,ZONEZ=6.6,DX=[-6,0,6],STEP=1.2,AMP=2.6,K=4*Math.PI/LEN;
 const TEAMS=[{k:'A',c:'#ff8a1f',m:'호박 도깨비'},{k:'B',c:'#5ee0ff',m:'꼬마 유령'},{k:'C',c:'#b47cff',m:'박쥐'}];
 const COS=[
   {id:'witch',n:'마녀',c:'#6a3dad',t:'#a66bff'},
@@ -250,24 +250,42 @@ function genRungs(){
   /* no rung may cut through a cave wall */
   out=out.filter(R=>!caves.some(cv=>(R.g===cv.a-1||R.g===cv.b)&&Math.max(R.va,R.vb)>cv.v0-.8&&Math.min(R.va,R.vb)<cv.v1+.8));
   out.forEach(R=>{const a=W(R.g,R.va),b=W(R.g+1,R.vb),m=a.clone().add(b).multiplyScalar(.5);m.z+=R.bow;R.curve=new THREE.QuadraticBezierCurve3(a,m,b)});
+  /* magic portals: step in at one lane, pop out at a far one (edge to edge first) */
+  const WV=[3.4,11,18.25,26.2].sort(()=>Math.random()-.5),pairs=[[0,N-1]];
+  for(let t=0;t<50;t++){const a=Math.floor(Math.random()*N),b=Math.floor(Math.random()*N),lo=Math.min(a,b),hi=Math.max(a,b);if(hi-lo>=4&&!(lo===0&&hi===N-1)){pairs.push([lo,hi]);break}}
+  pairs.forEach(([a,b],k)=>{const v=WV[k];out=out.filter(R=>!([R.g,R.g+1].some(l=>l===a||l===b)&&Math.max(R.va,R.vb)>v-1.2&&Math.min(R.va,R.vb)<v+1.2));out.push({g:a,gb:b,va:v,vb:v,bow:0,warp:true,pair:k})});
   return out;
 }
 function follow(i){
-  let lane=i,v=0,guard=0;const pts=[W(i,0)],tIdx=[];
+  let lane=i,v=0,guard=0;const pts=[W(i,0)],tIdx=[],jumps=[];
   const walkLane=(v0,v1)=>{const n=Math.max(1,Math.ceil((v1-v0)/.45));for(let k=1;k<=n;k++)pts.push(W(lane,v0+(v1-v0)*k/n))};
   while(guard++<200){
     let best=null;
-    for(const R of rungs){if(R.g===lane&&R.va>v+1e-6&&(!best||R.va<best.v))best={v:R.va,R,to:R.g+1,vo:R.vb,fw:true};
-      if(R.g+1===lane&&R.vb>v+1e-6&&(!best||R.vb<best.v))best={v:R.vb,R,to:R.g,vo:R.va,fw:false}}
+    for(const R of rungs){const gb=R.gb??R.g+1;if(R.g===lane&&R.va>v+1e-6&&(!best||R.va<best.v))best={v:R.va,R,to:gb,vo:R.vb,fw:true};
+      if(gb===lane&&R.vb>v+1e-6&&(!best||R.vb<best.v))best={v:R.vb,R,to:R.g,vo:R.va,fw:false}}
     if(!best){walkLane(v,LEN);break}
     walkLane(v,best.v);tIdx.push(pts.length-1);
-    for(let k=1;k<=10;k++)pts.push(best.R.curve.getPoint(best.fw?k/10:1-k/10));
+    if(best.R.warp){jumps.push(pts.length-1);pts.push(W(best.to,best.vo))}
+    else for(let k=1;k<=10;k++)pts.push(best.R.curve.getPoint(best.fw?k/10:1-k/10));
     lane=best.to;v=best.vo;
   }
   const e=W(lane,LEN);pts.push(new V3(e.x,0,SLOTZ));
-  return {pts,tIdx,end:lane};
+  return {pts,tIdx,end:lane,jumps};
 }
-const rockM=M({color:'#ffffff',vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide}),rockS=M({color:'#6e5f56',roughness:1,flatShading:true}),CY=.6;
+const portals=[],PCOL=['#d05bff','#3dffb0'];
+const swirlTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');x.translate(64,64);
+  const g=x.createRadialGradient(0,0,0,0,0,64);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.6,'rgba(255,255,255,.25)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.beginPath();x.arc(0,0,64,0,7);x.fill();
+  x.strokeStyle='#fff';x.lineWidth=6;for(let k=0;k<3;k++){x.rotate(Math.PI*2/3);x.beginPath();for(let t=0;t<62;t++){const a=t*.085;x.lineTo(Math.cos(a)*t,Math.sin(a)*t)}x.stroke()}
+  const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;return tx})();
+const portalStone=M({color:'#5a5464',roughness:.9,flatShading:true});
+function buildPortal(lane,v,k){const p=W(lane,v),g=new THREE.Group();g.position.set(p.x,0,p.z);const col=PCOL[k%2];
+  g.add(mesh(BOX,portalStone,0,.06,0,1.9,.12,.55));
+  const rm=glow(col,2.4),ring=mesh(new THREE.TorusGeometry(.8,.09,10,40),rm,0,.95,0);g.add(ring);
+  for(let j=0;j<9;j++){const a=j/9*Math.PI*2+.2,st=mesh(new THREE.DodecahedronGeometry(.12,0),portalStone,Math.cos(a)*.86,.95+Math.sin(a)*.86,0);st.castShadow=true;g.add(st)}
+  const disc=mesh(new THREE.CircleGeometry(.74,40),new THREE.MeshBasicMaterial({map:swirlTex,color:new THREE.Color(col).multiplyScalar(1.3),transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),0,.95,0);g.add(disc);
+  ladder.add(g);portals.push({g,disc,rm,col:new THREE.Color(col),lane,v,pulse:0})}
+const portalAt=(lane,p)=>portals.find(o=>o.lane===lane&&Math.abs(o.g.position.z-p.z)<.05);
+const rockM=M({color:'#ffffff',vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide}),rockS=M({color:'#6e5f56',roughness:1,flatShading:true}),CY=.48;
 function buildCave(cv){
   const R=caveR(cv),pts=[];for(let v=cv.v0;v<=cv.v1+1e-6;v+=.5)pts.push(new V3(caveCX(cv,v),0,-LEN+v));
   const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),pts.length*2,R,22,false);
@@ -290,6 +308,7 @@ function buildDecor(){
   const bushes=[],grass=[],mush=[],rocks=[];
   for(let g=0;g<N-1;g++)for(let v=1.8;v<LEN-1.4;v+=1.2){const vv=v+(Math.random()-.5)*.5;
     if(nearCave(g,vv,1))continue;
+    if(rungs.some(R=>R.warp&&Math.abs(vv-R.va)<1.4&&(g===R.g||g===R.g-1||g===R.gb||g===R.gb-1)))continue;
     if(rungs.some(R=>R.g===g&&vv>Math.min(R.va,R.vb)-.9-Math.abs(R.bow)*.5&&vv<Math.max(R.va,R.vb)+.9+Math.abs(R.bow)*.5))continue;
     const a=W(g,vv),b=W(g+1,vv),x=(a.x+b.x)/2,z=a.z,r=Math.random();
     if(r<.36)bushes.push([x,z,1]);else if(r<.62)grass.push([x,z,1]);else if(r<.73)mush.push([x,z]);else if(r<.81)rocks.push([x,z,1])}
@@ -314,7 +333,7 @@ function newLadder(){
   ladder.clear();startMarks.length=0;
   for(let i=0;i<N;i++){const pts=[];for(let v=0;v<=LEN+1e-6;v+=.5)pts.push(W(i,v).setY(.07));const b=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),200,.075,6),beamM);b.receiveShadow=true;ladder.add(b);
     const s=W(i,0),mk=mesh(new THREE.CircleGeometry(.5,32),new THREE.MeshBasicMaterial({color:new THREE.Color(cos(i).t).multiplyScalar(.5),transparent:true,opacity:.55}),s.x,.02,s.z);mk.rotation.x=-Math.PI/2;ladder.add(mk);startMarks.push(mk)}
-  rungs.forEach(R=>{const c=R.curve.clone();c.v0=c.v0.clone().setY(.07);c.v1=c.v1.clone().setY(.07);c.v2=c.v2.clone().setY(.07);const b=new THREE.Mesh(new THREE.TubeGeometry(c,16,.065,6),beamM);b.receiveShadow=true;ladder.add(b)});
+  portals.length=0;rungs.forEach(R=>{if(R.warp){buildPortal(R.g,R.va,R.pair);buildPortal(R.gb,R.vb,R.pair);return}const c=R.curve.clone();c.v0=c.v0.clone().setY(.07);c.v1=c.v1.clone().setY(.07);c.v2=c.v2.clone().setY(.07);const b=new THREE.Mesh(new THREE.TubeGeometry(c,16,.065,6),beamM);b.receiveShadow=true;ladder.add(b)});
   caves.forEach(buildCave);buildDecor();
   tiles.forEach((t,i)=>t.position.x=W(i,LEN).x);
 }
@@ -428,16 +447,28 @@ function computePaths(){
   trailG.clear();
   chars.forEach(c=>{
     const f=follow(c.i),p=f.pts;c.path=p;c.end=f.end;c.team=slots[f.end];c.cum=[0];
-    for(let k=1;k<p.length;k++)c.cum.push(c.cum[k-1]+p[k].distanceTo(p[k-1]));
+    const js=new Set(f.jumps);for(let k=1;k<p.length;k++)c.cum.push(c.cum[k-1]+(js.has(k-1)?0:p[k].distanceTo(p[k-1])));
+    c.jumps=f.jumps.map(k=>({d:c.cum[k],from:p[k],to:p[k+1]}));
     c.len=c.cum[c.cum.length-1];c.turns=f.tIdx.map(k=>c.cum[k]);
     const nseg=p.length-1,pos=new Float32Array(nseg*18),hw=.09;
-    for(let k=0;k<nseg;k++){const a=p[k],b=p[k+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*hw,nz=dx/l*hw;
+    for(let k=0;k<nseg;k++){const a=p[k],b=js.has(k)?p[k]:p[k+1],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*hw,nz=dx/l*hw;
       pos.set([a.x+nx,.17,a.z+nz,a.x-nx,.17,a.z-nz,b.x+nx,.17,b.z+nz,a.x-nx,.17,a.z-nz,b.x-nx,.17,b.z-nz,b.x+nx,.17,b.z+nz],k*18)}
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos.slice(),3));g.setDrawRange(0,0);
     const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:new THREE.Color(cos(c.i).t).multiplyScalar(1.7),side:THREE.DoubleSide}));m.frustumCulled=false;trailG.add(m);c.trail={m,orig:pos,last:-1};
   });
-  TEAMS.forEach((t,k)=>chars.filter(c=>c.team===k).sort((a,b)=>a.end-b.end).forEach((c,j)=>c.rank=j));
+  /* pacing: everyone lands on the same beat except one straggler, who becomes the last member of the biggest team */
+  const big=Math.max(...st.counts),cand=chars.filter(c=>st.counts[c.team]===big),last=cand[Math.floor(Math.random()*cand.length)];
+  const B=Math.max(10,Math.round(chars.reduce((a,c)=>a+simBeats(c,STEP),0)/N));
+  chars.forEach(c=>{c.last=c===last;c.tB=c.last?B+8:B});
+  TEAMS.forEach((t,k)=>chars.filter(c=>c.team===k).sort((a,b)=>(a.last-b.last)||(a.end-b.end)).forEach((c,j)=>c.rank=j));
+  pacedBeats=B;
 }
+let pacedBeats=0;
+/* mirrors onBeat: how many beats a character needs with a given stride (portal = 2 extra beats) */
+function simBeats(c,stp,d=0){let b=0,wait=0,skip=0;while(d<c.len-1e-3&&b<999){b++;if(skip){skip--;continue}
+  if(wait){wait=0;skip=1;d+=1e-3;continue}
+  const j=c.jumps.find(j=>j.d>d+1e-4);let t=Math.min(d+stp,c.len);if(j&&t>=j.d-1e-3){t=j.d;wait=1}d=t}return b}
+function stepFor(c,target,d=0){let lo=.25,hi=8;for(let k=0;k<26;k++){const m=(lo+hi)/2;if(simBeats(c,m,d)<=target)hi=m;else lo=m}return hi}
 function segAt(c,d){let lo=1,hi=c.path.length-1;while(lo<hi){const m=(lo+hi)>>1;if(c.cum[m]<d)lo=m+1;else hi=m}return lo}
 function posAt(c,d,out){const k=segAt(c,d),s=c.cum[k]-c.cum[k-1],t=s?clamp((d-c.cum[k-1])/s,0,1):1;return out.lerpVectors(c.path[k-1],c.path[k],t)}
 function dirAt(c,d,after){const p=c.path;let k=segAt(c,d+(after?1e-3:-1e-3));k=clamp(k,1,p.length-1);return Math.atan2(p[k].x-p[k-1].x,p[k].z-p[k-1].z)}
@@ -506,6 +537,8 @@ const sfx={
   step(){if(!audio())return;const t=ac.currentTime;tone(t,90,.16,.55,'sine',42);noise(t,.09,700,.7,.35);noise(t+.03,.07,500,.7,.18)},
   echo(){if(!audio())return;const t=ac.currentTime;for(const [d,v] of[[.16,.22],[.33,.12],[.5,.06]]){tone(t+d,80,.14,v,'sine',40);noise(t+d,.08,450,.7,v*.5)}},
   drip(){if(!audio())return;const t=ac.currentTime;[0,.45,.7].forEach((d,i)=>tone(t+d,1400-i*200,.18,.12,'sine',520))},
+  warp(){if(!audio())return;const t=ac.currentTime;tone(t,260,.55,.16,'sine',1900);tone(t+.06,390,.5,.07,'triangle',2600);const f=noise(t,.6,700,6,.22,'bandpass');f.frequency.exponentialRampToValueAtTime(4200,t+.5)},
+  pop(){if(!audio())return;const t=ac.currentTime;tone(t,1800,.3,.16,'sine',420);tone(t,900,.25,.1,'triangle',300);noise(t,.12,3200,.8,.22,'highpass')},
   creak(){if(!audio())return;const t=ac.currentTime,o=ac.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(140,t);for(let k=0;k<6;k++)o.frequency.linearRampToValueAtTime(130+Math.random()*90,t+.1*(k+1));const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=900;f.Q.value=9;const g=ac.createGain();env(g,t,.05,.22,.6);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+.8)},
   heart(){if(!audio())return;const t=ac.currentTime;tone(t,62,.13,.8,'sine',40);tone(t+.2,56,.16,.6,'sine',38)},
   whoosh(){if(!audio())return;const t=ac.currentTime,f=noise(t,1.3,300,4,.5,'bandpass');f.frequency.setValueAtTime(300,t);f.frequency.exponentialRampToValueAtTime(2400,t+.55);f.frequency.exponentialRampToValueAtTime(260,t+1.3);tone(t+.1,520,1.1,.08,'sine',260)},
@@ -549,17 +582,19 @@ function showRes(){resEl.innerHTML=TEAMS.map((t,k)=>`<div class="rt" style="--tc
 
 /* ---------- game flow ---------- */
 let phase='setup',beatT=0,beatIdx=0,freeze=0,events=[],countT=0,timer=0,trauma=0,gameT=0,flashV=0,candleDim=0,cheerT=0,narrow=false,stepped=false;const caveSeen=new Set();
-const beatDur=()=>(st.fast?.36:.56)*(leaderFrac()>.82?1.3:1);
+let lastMsg=false,moveBeat=0;const soloChar=()=>{const r=chars.filter(c=>!c.done);return r.length===1&&chars.length>1?r[0]:null};
+const beatDur=()=>(st.fast?.26:.36)*(soloChar()?1.3:leaderFrac()>.82?1.12:1);
+const laneOf=p=>{let b=0,bd=1e9;for(let i=0;i<N;i++){const d=Math.abs(W(i,p.z+LEN).x-p.x);if(d<bd){bd=d;b=i}}return b};
 function leaderFrac(){let m=0;chars.forEach(c=>{if(c.len)m=Math.max(m,c.d/c.len)});return m}
-function placeStart(){chars.forEach(c=>{const s=W(c.i,0);c.root.position.set(s.x,0,s.z);c.yaw=c.yawT=0;c.root.rotation.y=0;c.d=c.d0=c.d1=0;c.wait=0;c.mv=false;c.done=false;c.arrived=false;c.gd=0;c.shiver=0;c.scare=0;c.smile.visible=!c.noSmile;c.oh.visible=false;if(c.trail)c.trail.m.geometry.setDrawRange(0,0)})}
+function placeStart(){chars.forEach(c=>{const s=W(c.i,0);c.root.position.set(s.x,0,s.z);c.yaw=c.yawT=0;c.root.rotation.y=0;c.d=c.d0=c.d1=0;c.wait=0;c.mv=false;c.warp=null;c.warpNext=null;c.root.scale.setScalar(1.15);c.done=false;c.arrived=false;c.gd=0;c.shiver=0;c.scare=0;c.smile.visible=!c.noSmile;c.oh.visible=false;if(c.trail)c.trail.m.geometry.setDrawRange(0,0)})}
 function start(){
   if(phase!=='setup'||sum()!==N)return;
   computePaths();placeStart();caveSeen.clear();
   audio();sfx.droneOn();
   phase='count';countT=0;setCtl();resEl.classList.remove('on');
   chars.forEach(c=>setTag(c.i));
-  const est=Math.max(...chars.map(c=>c.len/STEP+c.turns.length));
-  const types=['lightning','ghost','candles','ghost'].sort(()=>Math.random()-.5);
+  const est=pacedBeats-2;lastMsg=false;moveBeat=0;
+  const types=['lightning','ghost','candles','lightning'].sort(()=>Math.random()-.5);
   events=[.16,.36,.56,.74].map((f,i)=>({b:Math.round(est*f)+Math.floor(Math.random()*3),type:types[i]}));
 }
 function reset(regen){phase='setup';sfx.droneOff();resEl.classList.remove('on');msgEl.classList.remove('on');
@@ -570,12 +605,14 @@ function onBeat(){
   beatIdx++;stepped=false;
   const ev=events.find(e=>e.b===beatIdx);if(ev)scare(ev.type);
   if(freeze>0){freeze--;chars.forEach(c=>{c.d0=c.d1=c.d;c.mv=false});return}
+  moveBeat++;
   chars.forEach(c=>{c.d0=c.d;c.mv=false;if(c.done){c.d1=c.d;return}
-    if(c.wait>0){c.wait--;c.d1=c.d;c.yawT=dirAt(c,c.d,true);return}
-    const nt=c.turns.find(t=>t>c.d+1e-3);let tgt=Math.min(c.d+STEP,c.len);if(nt!==undefined&&tgt>=nt-1e-3){tgt=nt;c.wait=1}
+    if(c.warp){c.d1=c.d;return}
+    if(c.wait>0){c.wait--;c.d1=c.d;if(c.warpNext){c.warp={t:0,j:c.warpNext,jumped:false};c.warpNext=null;c.yawT=0;sfx.warp();const pt=portalAt(laneOf(c.warp.j.from),c.warp.j.from);if(pt)pt.pulse=1}else c.yawT=dirAt(c,c.d,true);return}
+    const j=c.jumps.find(j=>j.d>c.d+1e-4);let tgt=Math.min(c.d+stepFor(c,Math.max(1,c.tB-moveBeat+1),c.d),c.len);if(j&&tgt>=j.d-1e-3){tgt=j.d;c.wait=1;c.warpNext=j}
     c.d1=tgt;c.mv=true});
   if(Math.random()<.12)sfx.creak();
-  const lf=leaderFrac();if(lf>.62&&beatIdx%2===0)sfx.heart();if(lf>.85)sfx.heart();
+  const lf=leaderFrac(),solo=soloChar();if(solo||lf>.85)sfx.heart();else if(lf>.62&&beatIdx%2===0)sfx.heart();
 }
 function scare(type){
   trauma=Math.min(1,trauma+(type==='lightning'?.5:type==='ghost'?.32:.2));
@@ -599,7 +636,8 @@ function camTarget(){
   let dist,elev;
   if(phase==='setup'){tl.set(0,.5,-LEN+2.9);dist=fitDist(9.7);elev=.84}
   else if(phase==='count'){tl.set(0,0,-LEN/2+3);dist=Math.max(fitDist(13),32);elev=1.02}
-  else if(phase==='walk'||phase==='reveal'){const lf=leaderFrac(),a=avg();tl.set(a.x*.6,.6,a.z+2.2);dist=fitDist(11.5)*(lf>.82?.92:1);elev=lf>.82?.72:.92}
+  else if(phase==='walk'&&soloChar()){const p=soloChar().root.position;tl.set(p.x*.8,.7,p.z+.6);dist=fitDist(6.8);elev=.82}
+  else if(phase==='walk'||phase==='reveal'){const lf=leaderFrac(),a=avg();tl.set(a.x*.7,.7,a.z+1.4);dist=fitDist(10.3)*(lf>.82?.92:1);elev=lf>.82?.68:.78}
   else{tl.set(0,1.1,ZONEZ+1.4);dist=fitDist(10.8)*1.05;elev=.66}
   tp.set(0,Math.sin(elev)*dist,Math.cos(elev)*dist).add(tl);
   return dist;
@@ -610,22 +648,26 @@ function camTarget(){
 const tmp=new V3(),gclock=new THREE.Timer();
 function step(dt){
   gameT+=dt;
-  if(phase==='count'){countT+=dt;const n=3-Math.floor(countT/.9);if(n>=1&&showMsg.last!==n){showMsg.last=n;showMsg(['','하나','둘','셋'][n]);sfx.heart()}
-    if(countT>=2.7){showMsg.last=0;showMsg('출발…',700);phase='walk';beatT=0;beatIdx=0;freeze=0;onBeat()}}
+  if(phase==='count'){countT+=dt;const n=3-Math.floor(countT/.65);if(n>=1&&showMsg.last!==n){showMsg.last=n;showMsg(['','하나','둘','셋'][n]);sfx.heart()}
+    if(countT>=1.95){showMsg.last=0;showMsg('출발…',700);phase='walk';beatT=0;beatIdx=0;freeze=0;onBeat()}}
   const bd=beatDur();
   if(phase==='walk'){
     beatT+=dt;if(beatT>=bd){beatT-=bd;onBeat()}
     const pr=clamp(beatT/(bd*.8),0,1),p=ease(pr);
-    chars.forEach(c=>{c.d=lerp(c.d0,c.d1,p);if(!c.done&&c.d>=c.len-1e-3&&pr>=1){c.done=true;revealTile(c.end);sfx.sting(slots[c.end]);c.yawT=0}
+    let stung=false;chars.forEach(c=>{c.d=lerp(c.d0,c.d1,p);if(!c.done&&c.d>=c.len-1e-3&&pr>=1){c.done=true;revealTile(c.end);if(!stung){stung=true;sfx.sting(slots[c.end])}c.yawT=0}
       if(c.mv&&pr<1)c.yawT=dirAt(c,c.d,false)});
-    if(!stepped&&pr>=.82&&chars.some(c=>c.mv)){stepped=true;sfx.step();if(chars.some(c=>c.mv&&inCave(c.root.position)))sfx.echo()}
+    chars.forEach(c=>{const w=c.warp;if(!w)return;w.t+=dt/(bd*1.75);
+      if(!w.jumped&&w.t>=.5){w.jumped=true;c.d=c.d0=c.d1=w.j.d+1e-3;const pt=portalAt(laneOf(w.j.to),w.j.to);if(pt)pt.pulse=1;sfx.pop();trauma=Math.min(1,trauma+.22);showMsg('순간이동!',800)}
+      if(w.t>=1)c.warp=null});
+    if(!stepped&&pr>=.82&&chars.some(c=>c.mv)){stepped=true;chars.forEach(c=>{if(c.mv&&!inCave(c.root.position))puff(c.root.position.x,c.root.position.z)});sfx.step();if(chars.some(c=>c.mv&&inCave(c.root.position)))sfx.echo()}
     caves.forEach((cv,i)=>{if(!caveSeen.has(i)&&chars.some(c=>inCave(c.root.position)&&Math.abs(c.root.position.z+LEN-(cv.v0+cv.v1)/2)<(cv.v1-cv.v0)/2)){caveSeen.add(i);showMsg('동굴 속으로…',900);sfx.drip()}});
+    const so=soloChar();if(so&&!lastMsg){lastMsg=true;showMsg(`마지막 한 명… ${nm(so.i)}!`,1600);trauma=Math.min(1,trauma+.15)}
     if(chars.every(c=>c.done)){phase='reveal';timer=0;sfx.droneOff()}
   }
   if(phase==='reveal'){timer+=dt;if(timer>.35){phase='gather';gates.forEach((g,k)=>g.open=st.counts[k]?1:0);sfx.door();sfx.run();showMsg('모여라!',800);
-    chars.forEach(c=>{c.gp=gatherPath(c);c.gd=-c.rank*.05;c.arrived=false})}}
+    chars.forEach(c=>{c.gp=gatherPath(c);c.gd=-c.rank*.03;c.arrived=false})}}
   if(phase==='gather'){let all=true;chars.forEach(c=>{if(c.arrived)return;c.gd+=dt;if(c.gd<0){all=false;return}
-      const g=c.gp,L=g.cum[g.cum.length-1],s=Math.min(L,c.gd*9);let k=1;while(k<g.p.length-1&&g.cum[k]<s)k++;
+      const g=c.gp,L=g.cum[g.cum.length-1],s=Math.min(L,c.gd*13);let k=1;while(k<g.p.length-1&&g.cum[k]<s)k++;
       const sl=g.cum[k]-g.cum[k-1],t=sl?(s-g.cum[k-1])/sl:1;c.root.position.lerpVectors(g.p[k-1],g.p[k],t);c.hop=Math.abs(Math.sin(s*2.4))*.28;
       c.yawT=Math.atan2(g.p[k].x-g.p[k-1].x,g.p[k].z-g.p[k-1].z);if(s>=L){c.arrived=true;c.hop=0;c.yawT=0}else all=false});
     if(all){phase='done';cheerT=0;gates.forEach((g,k)=>g.lit=st.counts[k]?1:0);setTimeout(()=>sfx.cheer(),100);trauma=Math.min(1,trauma+.35);burst();showRes();setCtl();showMsg('만세!',1600)}}
@@ -639,8 +681,10 @@ function step(dt){
     let dy=c.yawT-c.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));c.yaw+=dy*(1-Math.exp(-dt*(phase==='gather'?18:9)));
     const lk=c.wait>0&&phase==='walk'&&!c.mv?Math.sin(gameT*6+idx)*.4:0;
     c.root.rotation.y=c.yaw+lk;
+    if(c.warp){const t=c.warp.t,bo=x=>1+2.7*(x-1)**3+1.7*(x-1)**2,ws=t<.45?1-ease(t/.45):t<.55?0:bo(Math.min(1,(t-.55)/.45));c.root.scale.setScalar(1.15*Math.max(.001,ws));c.root.rotation.y+=(t<.5?t:1-t)*28;c.root.position.y=Math.sin(Math.min(1,t)*Math.PI)*.35}
+    else if(c.root.scale.x!==1.15){c.root.scale.setScalar(1.15);c.root.position.y=0}
     const L=c.legs,A=c.arms,walking=phase==='walk'&&c.mv&&pr<1,running=phase==='gather'&&!c.arrived&&c.gd>0,cheering=phase==='done'&&c.arrived;
-    if(walking){const s=Math.sin(pr*Math.PI),sw=lerp(.62,-.62,ease(pr));
+    if(walking){const s=Math.sin(pr*Math.PI),sw=lerp(.78,-.78,ease(pr));
       L[si].rotation.x=sw;L[si].position.y=.42+s*.13;L[oi].rotation.x=-sw*.55;L[oi].position.y=.42;
       c.body.position.y=s*.13;c.body.rotation.z=(si?-1:1)*.09*s;
       const land=pr>.8?Math.sin((pr-.8)/.2*Math.PI):0;c.body.scale.set(1+land*.07,1-land*.1,1+land*.07);c.head.rotation.x=-.06*s+land*.08;
@@ -649,7 +693,7 @@ function step(dt){
       c.body.position.y=Math.abs(cyc)*.08+(c.hop||0);c.body.rotation.z=0;c.body.scale.set(1,1,1);c.head.rotation.x=0;A[0].rotation.x=-cyc;A[1].rotation.x=cyc}
     else{L.forEach(l=>{l.rotation.x*=.8;l.position.y=.42});c.body.position.y=lerp(c.body.position.y,c.wait>0&&phase==='walk'?-.04:Math.sin(gameT*2+idx)*.012,.2);
       c.body.rotation.z*=.85;c.head.rotation.x*=.85;if(!cheering)c.body.scale.set(1,1,1)}
-    c.body.rotation.x=running?.28:0;
+    c.body.rotation.x=running?.3:walking?.14:0;
     c.shiver=Math.max(0,c.shiver-dt);c.scare=Math.max(0,c.scare-dt*.9);
     c.body.position.x=c.shiver>0&&!RM?Math.sin(gameT*70+idx)*.03*c.shiver:0;
     if(cheering){const t=cheerT+c.rank*.08,up=Math.min(1,cheerT*3);A[0].rotation.set(0,0,-(lerp(.2,2.7,up)+Math.sin(t*9)*.22));A[1].rotation.set(0,0,lerp(.2,2.7,up)+Math.sin(t*9+1)*.22);
@@ -660,6 +704,8 @@ function step(dt){
       c.smile.visible=!c.noSmile&&sc<.3;c.oh.visible=sc>=.3}
     c.lan.rotation.set(-A[1].rotation.x,0,-A[1].rotation.z+Math.sin(gameT*3+idx)*.15*(walking||running?2:1));
   });
+  portals.forEach(o=>{o.disc.rotation.z-=dt*(3+o.pulse*10);o.pulse=Math.max(0,o.pulse-dt*1.4);o.g.scale.setScalar(1+o.pulse*.35+Math.sin(gameT*3+o.v)*.03);o.rm.color.copy(o.col).multiplyScalar(2.4+o.pulse*6)});
+  for(let k=0;k<PUFFN;k++){const q=puffD[k];if(q&&q.t<.7){q.t+=dt;const u=q.t/.7,sc=Math.max(.001,(.12+u*.32)*(1-u));pd.position.set(q.x+q.dx*u,.12+u*.35,q.z+q.dz*u);pd.scale.set(sc,sc*.7,sc)}else pd.scale.setScalar(0);pd.updateMatrix();puffs.setMatrixAt(k,pd.matrix)}puffs.instanceMatrix.needsUpdate=true;
   tiles.forEach(t=>{if(t.userData.pop>0){t.userData.pop=Math.max(0,t.userData.pop-dt*1.5);t.scale.setScalar(1+t.userData.pop*.25)}});
   const a=avg();lantern.position.set(a.x,2.6,a.z+.5);
   candleDim=Math.max(0,candleDim-dt);const dim=candleDim>0?.08:1;
@@ -679,11 +725,13 @@ function step(dt){
   if(swoop.visible){const u=swoop.userData;u.t+=dt/1.3;if(u.t>=1)swoop.visible=false;else{swoop.position.set(lerp(-15,15,u.t),1.2+Math.sin(u.t*Math.PI)*1.5,u.z);swoop.rotation.y=Math.PI/2;u.mat.opacity=Math.sin(u.t*Math.PI)*.85}}
   dust.rotation.y=Math.sin(gameT*.05)*.02;dust.position.y=Math.sin(gameT*.3)*.2;
   if(spark){const u=spark.userData;u.t+=dt;const pa=spark.geometry.attributes.position;u.vel.forEach((v,i)=>{v.y-=dt*3.2;pa.setXYZ(i,pa.getX(i)+v.x*dt,Math.max(.05,pa.getY(i)+v.y*dt),pa.getZ(i)+v.z*dt)});pa.needsUpdate=true;spark.material.opacity=Math.max(0,1-u.t/3);if(u.t>3.2){scene.remove(spark);spark=null}}
-  camTarget();const k=1-Math.exp(-dt*(phase==='done'?1.6:phase==='gather'?2.6:phase==='count'?1.8:2.2));camPos.lerp(tp,k);camLook.lerp(tl,k);
+  camTarget();const k=1-Math.exp(-dt*(phase==='done'?1.6:phase==='gather'?3.2:phase==='count'?1.8:3));camPos.lerp(tp,k);camLook.lerp(tl,k);
   camera.position.copy(camPos);camera.lookAt(camLook);
   trauma=Math.max(0,trauma-dt*1.3);if(trauma>0&&!RM){const s=trauma*trauma;camera.position.x+=Math.sin(gameT*37)*.5*s;camera.position.y+=Math.sin(gameT*29+1)*.35*s;camera.rotation.z+=Math.sin(gameT*23+2)*.06*s}
   camera.rotation.z+=Math.sin(gameT*.6)*.004;
 }
+const PUFFN=90,puffs=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:'#9a8cb8',transparent:true,opacity:.32,depthWrite:false}),PUFFN),puffD=[],pd=new THREE.Object3D();let puffI=0;puffs.frustumCulled=false;scene.add(puffs);
+function puff(x,z){for(let j=0;j<3;j++){puffD[puffI]={x:x+(Math.random()-.5)*.35,z:z-.15,dx:(Math.random()-.5)*.6,dz:-.25-Math.random()*.3,t:0};puffI=(puffI+1)%PUFFN}}
 function overlay(){
   const Wd=cv.clientWidth,H=cv.clientHeight;
   chars.forEach((c,i)=>{
