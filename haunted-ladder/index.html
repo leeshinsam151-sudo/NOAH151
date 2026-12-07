@@ -108,7 +108,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd36b;outline-offse
   <div class="hint" id="hint">캐릭터 아래 칸에 이름을 적어요 · 캐릭터를 누르면 할로윈 의상이 바뀌어요 · 처음 이름은 예시예요</div>
   <section id="title" aria-label="시작 화면">
     <div><p class="kick">뱀파이어 백작의 초대장</p><h2>귀신의 집 사다리</h2><p class="tag">보름달 뜨는 밤, 백작의 성에 친구 열 명이 초대받았어요. 사다리를 다 내려오면 누가 어느 조가 될까요?</p></div>
-    <div class="bot"><button id="startBtn" type="button">게임 시작</button><p class="tiny">누르면 소리가 나요</p></div>
+    <div class="bot"><button id="startBtn" type="button">게임 시작</button><p class="tiny">화면을 누르면 음악이 나와요</p></div>
   </section>
   <div id="bubble" aria-hidden="true">어서 오너라… 오늘 밤 사다리를 타 보겠느냐?</div>
   <div id="fade"></div>
@@ -307,23 +307,24 @@ function buildPortal(lane,v,k){const p=W(lane,v),g=new THREE.Group();g.position.
   ladder.add(g);portals.push({g,disc,rm,col:new THREE.Color(col),lane,v,pulse:0})}
 const portalAt=(lane,p)=>portals.find(o=>o.lane===lane&&Math.abs(o.g.position.z-p.z)<.05);
 const rockM=M({color:'#ffffff',vertexColors:true,roughness:1,flatShading:true,side:THREE.DoubleSide}),rockS=M({color:'#6e5f56',roughness:1,flatShading:true}),CY=.48;
-function buildCave(cv){
+function buildCave(cv){const grp=new THREE.Group();ladder.add(grp);
   const R=caveR(cv),pts=[];for(let v=cv.v0;v<=cv.v1+1e-6;v+=.5)pts.push(new V3(caveCX(cv,v),0,-LEN+v));
   const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),pts.length*2,R,22,false);
   const p=geo.attributes.position,col=new Float32Array(p.count*3),base=new THREE.Color('#7a685c'),mossC=new THREE.Color('#4f6a3a'),cc=new THREE.Color();
   for(let k=0;k<p.count;k++){const x=p.getX(k),y=p.getY(k),z=p.getZ(k);const n=Math.sin(x*2.1+z*1.3)*.5+Math.sin(z*3.7-x*1.1)*.35+Math.sin((x+z)*5.3)*.15;
     const cx=caveCX(cv,clamp(z+LEN,cv.v0,cv.v1)),dx=x-cx,l=Math.hypot(dx,y)||1,d=n*.22+.12,ny=y+y/l*d;p.setXYZ(k,x+dx/l*d,Math.max(-.05,ny)*CY,z);
     cc.copy(base).multiplyScalar(.7+n*.35);if(ny>R*.55&&Math.sin(x*1.7+z*2.3)+n>.4)cc.lerp(mossC,.75);col.set([cc.r,cc.g,cc.b],k*3)}
-  geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();const m=new THREE.Mesh(geo,rockM);m.castShadow=true;m.receiveShadow=true;ladder.add(m);
+  geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.computeVertexNormals();const m=new THREE.Mesh(geo,rockM);m.castShadow=true;m.receiveShadow=true;grp.add(m);
   const rimM=M({color:'#5a4c44',roughness:1,flatShading:true}),moss=M({color:'#3f6b34',roughness:1});
   for(const v of[cv.v0,cv.v1]){const cx=caveCX(cv,v),z=-LEN+v,sgn=v===cv.v0?1:-1;
-    const rim=mesh(new THREE.TorusGeometry(R+.12,.34,6,22,Math.PI),rimM,cx,0,z);rim.scale.y=CY;rim.castShadow=true;ladder.add(rim);
-    for(let k=0;k<7;k++){const a=.3+k/6*(Math.PI-.6);ladder.add(cone(.08+Math.random()*.06,.3+Math.random()*.35,rockS,cx+Math.cos(a)*(R-.2),Math.sin(a)*(R-.2)*CY-.15,z+sgn*.2,Math.PI,0,5))}
-    for(let k=0;k<6;k++){const a=.4+Math.random()*(Math.PI-.8),l=.5+Math.random()*.7;ladder.add(cyl(.025,.025,l,moss,cx+Math.cos(a)*(R+.3),Math.sin(a)*(R+.3)*CY-l/2+.2,z-sgn*.05))}}
+    const rim=mesh(new THREE.TorusGeometry(R+.12,.34,6,22,Math.PI),rimM,cx,0,z);rim.scale.y=CY;rim.castShadow=true;grp.add(rim);
+    for(let k=0;k<7;k++){const a=.3+k/6*(Math.PI-.6);grp.add(cone(.08+Math.random()*.06,.3+Math.random()*.35,rockS,cx+Math.cos(a)*(R-.2),Math.sin(a)*(R-.2)*CY-.15,z+sgn*.2,Math.PI,0,5))}
+    for(let k=0;k<6;k++){const a=.4+Math.random()*(Math.PI-.8),l=.5+Math.random()*.7;grp.add(cyl(.025,.025,l,moss,cx+Math.cos(a)*(R+.3),Math.sin(a)*(R+.3)*CY-l/2+.2,z-sgn*.05))}}
   const ex=caveCX(cv,cv.v1-.6),em=glow('#ffde4a',3);
-  for(const s of[-1,1])ladder.add(mesh(SPH,em,ex+R*.55+s*.12,.6,-LEN+cv.v1-.7,.06,.04,.03),mesh(SPH,em,ex-R*.6+s*.1,.9,-LEN+cv.v1-.9,.05,.035,.03));
+  for(const s of[-1,1])grp.add(mesh(SPH,em,ex+R*.55+s*.12,.6,-LEN+cv.v1-.7,.06,.04,.03),mesh(SPH,em,ex-R*.6+s*.1,.9,-LEN+cv.v1-.9,.05,.035,.03));
   /* boulders and shrubs heaped on the cave roof */
-  for(let k=0;k<5;k++){const v=lerp(cv.v0+.6,cv.v1-.6,Math.random()),a=.5+Math.random()*(Math.PI-1),b=mesh(new THREE.DodecahedronGeometry(1,0),rockS,caveCX(cv,v)+Math.cos(a)*R*.9,Math.sin(a)*R*CY+.05,-LEN+v,.25+Math.random()*.25);b.rotation.set(Math.random()*3,Math.random()*3,0);b.castShadow=true;ladder.add(b)}
+  for(let k=0;k<5;k++){const v=lerp(cv.v0+.6,cv.v1-.6,Math.random()),a=.5+Math.random()*(Math.PI-1),b=mesh(new THREE.DodecahedronGeometry(1,0),rockS,caveCX(cv,v)+Math.cos(a)*R*.9,Math.sin(a)*R*CY+.05,-LEN+v,.25+Math.random()*.25);b.rotation.set(Math.random()*3,Math.random()*3,0);b.castShadow=true;grp.add(b)}
+  cv.mats=[];cv.op=1;const seen=new Map();grp.traverse(o=>{if(!o.isMesh)return;let m=seen.get(o.material);if(!m){m=o.material.clone();m.transparent=true;seen.set(o.material,m);cv.mats.push(m)}o.material=m});
 }
 function buildDecor(){
   const bushes=[],grass=[],mush=[],rocks=[];
@@ -555,9 +556,17 @@ const SFXF={step:.55,creak:.7,heart:1,ghost:.85,thunder:.9,growl:1,gate:.6,cheer
 function loadSamples(){if(sload||!ac)return;sload=true;Object.keys(SFXF).forEach(k=>fetch(`sfx/${k}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>{sbuf[k]=b}).catch(()=>{}))}
 function play(k,o={}){const b=sbuf[k];if(!b||!audio())return null;const s=ac.createBufferSource();s.buffer=b;s.loop=!!o.loop;s.playbackRate.value=o.rate||1;const g=ac.createGain();g.gain.value=(o.gain??1)*SFXF[k];s.connect(g).connect(o.to||master);s.start(ac.currentTime+(o.delay||0));return{s,g}}
 let roll=null;
+/* background music: ElevenLabs loops in bgm/, cross-faded by game phase */
+const BGM={title:.34,walk:1.7,party:.28},mbuf={};let music=null,musicWant=null,mbus=null,mload=false;
+function loadMusic(){if(mload||!ac)return;mload=true;Object.keys(BGM).forEach(k=>fetch(`bgm/${k}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>{mbuf[k]=b;if(musicWant===k&&(!music||music.k!==k))setMusic(k)}).catch(()=>{}))}
+function setMusic(k){musicWant=k;if(!ac||!mbus)return;if(music&&music.k===k)return;const t=ac.currentTime;
+  if(music){const o=music;music=null;o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+1.2);setTimeout(()=>{try{o.s.stop()}catch(e){}},1500)}
+  const b=k&&mbuf[k];if(!b)return;const s=ac.createBufferSource();s.buffer=b;s.loop=true;s.loopStart=.04;s.loopEnd=b.duration-.04;
+  const g=ac.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(BGM[k],t+1.4);s.connect(g).connect(mbus);s.start(t,.04);music={k,s,g}}
+function duck(v,sec=.6){if(!mbus)return;const t=ac.currentTime;mbus.gain.cancelScheduledValues(t);mbus.gain.setValueAtTime(mbus.gain.value,t);mbus.gain.linearRampToValueAtTime(v,t+sec)}
 function audio(){if(!st.sound)return null;if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=.9;master.connect(ac.destination);
   noiseBuf=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}catch(e){return null}}
-  loadSamples();if(ac.state==='suspended')ac.resume().catch(()=>{});return ac}
+  if(!mbus){mbus=ac.createGain();mbus.connect(master)}loadSamples();loadMusic();if(ac.state==='suspended')ac.resume().catch(()=>{});return ac}
 function env(g,t,a,peak,dec){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+dec)}
 function noise(t,dur,freq,q,peak,type='lowpass'){const s=ac.createBufferSource();s.buffer=noiseBuf;const f=ac.createBiquadFilter();f.type=type;f.frequency.value=freq;f.Q.value=q;const g=ac.createGain();env(g,t,.005,peak,dur);s.connect(f).connect(g).connect(master);s.start(t,Math.random());s.stop(t+dur+.1);return f}
 function tone(t,freq,dur,peak,type='sine',to){const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(freq,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+dur);const g=ac.createGain();env(g,t,.01,peak,dur);o.connect(g).connect(master);o.start(t);o.stop(t+dur+.1)}
@@ -576,9 +585,9 @@ const sfx={
   run(){if(!audio())return;const t=ac.currentTime;for(let k=0;k<6;k++){tone(t+k*.11,110,.07,.25,'sine',60);noise(t+k*.11,.05,900,.7,.15)}},
   door(){if(!audio())return;if(play('gate'))return;const t=ac.currentTime,o=ac.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(90,t);o.frequency.linearRampToValueAtTime(220,t+1.3);const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=700;f.Q.value=12;const g=ac.createGain();env(g,t,.1,.3,1.3);o.connect(f).connect(g).connect(master);o.start(t);o.stop(t+1.6)},
   cheer(){if(!audio())return;if(play('cheer'))return;const t=ac.currentTime+.2;[523,659,784,1047].forEach((f,i)=>{tone(t+i*.12,f,.7,.22,'triangle');tone(t+i*.12,f*2,.4,.05,'sine')});[262,330,392].forEach(f=>tone(t+.5,f,1.6,.12,'sawtooth'));noise(t+.4,1.5,2500,.5,.25,'highpass')},
-  droneOn(){if(!audio()||drone)return;const t=ac.currentTime,g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.11,t+2);g.connect(master);
+  droneOn(){if(!audio()||drone)return;const t=ac.currentTime,g=ac.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(.07,t+2);g.connect(master);
     const os=[55,58.3,82.4].map((f,i)=>{const o=ac.createOscillator();o.type=i===2?'triangle':'sine';o.frequency.value=f;o.connect(g);o.start();return o});
-    const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=1.2;const lfo=ac.createOscillator();lfo.frequency.value=.13;const lg=ac.createGain();lg.gain.value=220;lfo.connect(lg).connect(f.frequency);const ng=ac.createGain();ng.gain.value=.45;s.connect(f).connect(ng).connect(g);s.start();lfo.start();const amb=play('ambience',{loop:true,gain:9,to:g});drone={g,stop:[...os,s,lfo,...(amb?[amb.s]:[])]}},
+    const s=ac.createBufferSource();s.buffer=noiseBuf;s.loop=true;const f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=420;f.Q.value=1.2;const lfo=ac.createOscillator();lfo.frequency.value=.13;const lg=ac.createGain();lg.gain.value=220;lfo.connect(lg).connect(f.frequency);const ng=ac.createGain();ng.gain.value=.45;s.connect(f).connect(ng).connect(g);s.start();lfo.start();const amb=play('ambience',{loop:true,gain:10,to:g});drone={g,stop:[...os,s,lfo,...(amb?[amb.s]:[])]}},
   cackle(){play('cackle')},
   titleGo(){if(!audio())return;if(!play('organ')){sfx.thunder()}play('bats',{delay:.15});play('vlaugh',{delay:.45})},
   impact(){if(!play('impact')&&audio()){const t=ac.currentTime;tone(t,70,1.4,.9,'sine',30);noise(t,1.6,400,.7,.6)}},
@@ -626,13 +635,13 @@ function start(){
   if(phase!=='setup'||sum()!==N)return;
   computePaths();placeStart();caveSeen.clear();
   audio();sfx.droneOn();
-  phase='count';countT=0;setCtl();resEl.classList.remove('on');
+  phase='count';countT=0;setMusic('walk');duck(1);setCtl();resEl.classList.remove('on');
   chars.forEach(c=>setTag(c.i));
   const est=pacedBeats-2;lastMsg=false;moveBeat=0;finale=null;chars.forEach(c=>c.rollUp=false);
   const types=['lightning','ghost','candles','lightning','ghost'].sort(()=>Math.random()-.5);
   events=[.12,.28,.44,.6,.74].map((f,i)=>({b:Math.round(est*f)+Math.floor(Math.random()*3),type:types[i]}));
 }
-function reset(regen){phase='setup';finale=null;soloDim=0;sfx.rollOff();$('#flash').style.background='';chars.forEach(c=>c.rollUp=false);sfx.droneOff();resEl.classList.remove('on');msgEl.classList.remove('on');
+function reset(regen){phase='setup';setMusic('title');duck(1);finale=null;soloDim=0;sfx.rollOff();$('#flash').style.background='';chars.forEach(c=>c.rollUp=false);sfx.droneOff();resEl.classList.remove('on');msgEl.classList.remove('on');
   gates.forEach(g=>{g.open=0;g.lit=0});resetTiles();if(spark){scene.remove(spark);spark=null}
   ghosts.forEach(g=>{g.visible=true;g.userData.mat.opacity=.6});
   if(regen){newLadder();shuffleSlots()}trailG.clear();chars.forEach(c=>c.trail=null);placeStart();chars.forEach(c=>setTag(c.i));setCtl()}
@@ -673,7 +682,8 @@ function camTarget(){
   else if(phase==='count'){tl.set(0,0,-LEN/2+3);dist=Math.max(fitDist(13),LEN*.95);elev=1.05}
   else if(phase==='walk'&&soloChar()){const so=soloChar(),p=so.root.position,u=clamp((so.d/so.len-.7)/.3,0,1);tl.set(p.x*.85,.75,p.z+.6);dist=fitDist(7-2.2*u);elev=.82-.18*u}
   else if(phase==='reveal'&&finale){const p=finale.c.root.position;tl.set(p.x*.85,.8,p.z-.2);dist=fitDist(5.2);elev=1.08}
-  else if(phase==='walk'||phase==='reveal'){const lf=leaderFrac(),a=avg();tl.set(a.x*.7,.7,a.z+1.4);dist=fitDist(10.3)*(lf>.82?.92:1);elev=lf>.82?.68:.78}
+  else if(phase==='walk'||phase==='reveal'){const a=avg();let hw=0,zs=0,fz=-1e9;chars.forEach(c=>{const p=c.root.position;hw=Math.max(hw,Math.abs(p.x-a.x));zs=Math.max(zs,Math.abs(p.z-a.z));fz=Math.max(fz,p.z)});
+    const u=clamp((fz+9)/7,0,1);tl.set(a.x*.85,1.1,a.z+.9);dist=fitDist(Math.max(6,hw+1.6+zs*.25));elev=.42+.22*u}
   else{tl.set(0,1.1,ZONEZ+1.4);dist=fitDist(10.8)*1.05;elev=.66}
   tp.set(0,Math.sin(elev)*dist,Math.cos(elev)*dist).add(tl);
   return dist;
@@ -769,11 +779,13 @@ function titleStep(dt){
   bb.style.transform=`translate(${bx.toFixed(1)}px,${by.toFixed(1)}px)`;bb.classList.toggle('on',t>1&&go===0);
   if(go>=1)endTitle();
 }
-function titleStart(){if(titleGoT>=0)return;titleGoT=titleT;$('#startBtn').disabled=true;$('#title').classList.add('off');audio();sfx.titleGo();flashV=.9;trauma=0;
+function titleStart(){if(titleGoT>=0)return;titleGoT=titleT;$('#startBtn').disabled=true;$('#title').classList.add('off');audio();setMusic('title');sfx.titleGo();flashV=.9;trauma=0;
   vampWorld.bats.forEach(b=>{b.vel=new V3((Math.random()-.5)*14,(Math.random()-.2)*6,12+Math.random()*12)});if(RM)titleGoT=titleT-1.8}
 function endTitle(){titleOn=false;rpass.scene=scene;rpass.camera=camera;$('#app').classList.remove('titling');$('#bubble').classList.remove('on');
   const f=$('#fade');f.style.transition='opacity .7s';requestAnimationFrame(()=>{f.style.opacity='0'});setTimeout(()=>{f.style.transition=''},800)}
 $('#startBtn').addEventListener('click',titleStart);
+/* browsers only allow sound after a tap: the first tap on the title screen starts its music */
+const unlockTitle=()=>{if(titleOn&&titleGoT<0&&st.sound){audio();setMusic('title')}};document.addEventListener('pointerdown',unlockTitle);document.addEventListener('keydown',unlockTitle);
 
 /* ---------- loop ---------- */
 const tmp=new V3(),gclock=new THREE.Timer();
@@ -792,7 +804,7 @@ function step(dt){
       if(w.t>=1)c.warp=null});
     if(!stepped&&pr>=.82&&chars.some(c=>c.mv)){stepped=true;chars.forEach(c=>{if(c.mv&&!inCave(c.root.position))puff(c.root.position.x,c.root.position.z)});sfx.step();if(chars.some(c=>c.mv&&inCave(c.root.position)))sfx.echo()}
     caves.forEach((cv,i)=>{if(!caveSeen.has(i)&&chars.some(c=>inCave(c.root.position)&&Math.abs(c.root.position.z+LEN-(cv.v0+cv.v1)/2)<(cv.v1-cv.v0)/2)){caveSeen.add(i);showMsg('동굴 속으로…',900);sfx.drip()}});
-    const so=soloChar();if(so&&!lastMsg){lastMsg=true;showMsg(`마지막 한 명… ${nm(so.i)}!`,2000);trauma=Math.min(1,trauma+.25);sfx.cackle();sfx.rollOn();flashV=.6}
+    const so=soloChar();if(so&&!lastMsg){lastMsg=true;showMsg(`마지막 한 명… ${nm(so.i)}!`,2000);trauma=Math.min(1,trauma+.25);sfx.cackle();sfx.rollOn();duck(.25,1.2);flashV=.6}
     if(so&&so.d/so.len>.86&&!so.rollUp){so.rollUp=true;sfx.rollUp();showMsg('두근… 두근…',1400)}
     if(chars.every(c=>c.done)){phase='reveal';timer=0;sfx.droneOff()}
   }
@@ -802,7 +814,7 @@ function step(dt){
       const g=c.gp,L=g.cum[g.cum.length-1],s=Math.min(L,c.gd*13);let k=1;while(k<g.p.length-1&&g.cum[k]<s)k++;
       const sl=g.cum[k]-g.cum[k-1],t=sl?(s-g.cum[k-1])/sl:1;c.root.position.lerpVectors(g.p[k-1],g.p[k],t);c.hop=Math.abs(Math.sin(s*2.4))*.28;
       c.yawT=Math.atan2(g.p[k].x-g.p[k-1].x,g.p[k].z-g.p[k-1].z);if(s>=L){c.arrived=true;c.hop=0;c.yawT=0}else all=false});
-    if(all){phase='done';cheerT=0;gates.forEach((g,k)=>g.lit=st.counts[k]?1:0);setTimeout(()=>sfx.cheer(),100);trauma=Math.min(1,trauma+.35);burst();showRes();setCtl();showMsg('만세!',1600)}}
+    if(all){phase='done';cheerT=0;setMusic('party');duck(1,1.5);gates.forEach((g,k)=>g.lit=st.counts[k]?1:0);setTimeout(()=>sfx.cheer(),100);trauma=Math.min(1,trauma+.35);burst();showRes();setCtl();showMsg('만세!',1600)}}
   if(phase==='done')cheerT+=dt;
 
   /* characters: 뚜벅뚜벅 walk cycle, run, cheer */
@@ -844,6 +856,9 @@ function step(dt){
   const a=avg(),soc=phase==='walk'?soloChar():null;lantern.position.set(a.x,2.6,a.z+.5);
   soloDim=lerp(soloDim,soc||(finale&&phase==='reveal')?1:0,1-Math.exp(-dt*3));
   {const fc=soc||(finale&&phase==='reveal'?finale.c:null);if(fc){spot.position.set(fc.root.position.x,9,fc.root.position.z+2.5);spot.target.position.copy(fc.root.position)}spot.intensity=soloDim*(soc?220:90)}
+  {let minZ=1e9,maxZ=-1e9;chars.forEach(c=>{minZ=Math.min(minZ,c.root.position.z);maxZ=Math.max(maxZ,c.root.position.z)});const walking=phase==='walk'||phase==='reveal';
+   caves.forEach(cv=>{if(!cv.mats)return;const zA=-LEN+cv.v0,zB=-LEN+cv.v1,tgt=walking&&zB>minZ+.3&&zA<maxZ+12?.4:1;cv.op=lerp(cv.op,tgt,1-Math.exp(-dt*4));
+     cv.mats.forEach(m=>{m.opacity=cv.op;m.depthWrite=cv.op>.97})})}
   shocks.forEach(o=>{o.t+=dt;const u=o.t/1.1;o.m.scale.setScalar(.3+u*11);o.m.material.opacity=Math.max(0,1-u)});for(let i=shocks.length-1;i>=0;i--)if(shocks[i].t>1.1){scene.remove(shocks[i].m);shocks.splice(i,1)}
   candleDim=Math.max(0,candleDim-dt);const dim=candleDim>0?.08:1;
   candleLights.forEach((l,k)=>l.intensity=lerp(l.intensity,9*dim*(1-.8*soloDim)*(.8+.25*Math.sin(gameT*13+k*3)+.1*Math.sin(gameT*31+k)),.3));
@@ -871,7 +886,7 @@ function step(dt){
 const PUFFN=90,puffs=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshBasicMaterial({color:'#9a8cb8',transparent:true,opacity:.32,depthWrite:false}),PUFFN),puffD=[],pd=new THREE.Object3D();let puffI=0;puffs.frustumCulled=false;scene.add(puffs);
 function puff(x,z){for(let j=0;j<3;j++){puffD[puffI]={x:x+(Math.random()-.5)*.35,z:z-.15,dx:(Math.random()-.5)*.6,dz:-.25-Math.random()*.3,t:0};puffI=(puffI+1)%PUFFN}}
 const spot=new THREE.SpotLight('#fff2dc',0,18,.3,.55,1.2);scene.add(spot,spot.target);
-function doFinale(c){const t=TEAMS[slots[c.end]],tile=tiles[c.end];finale={c};
+function doFinale(c){const t=TEAMS[slots[c.end]],tile=tiles[c.end];finale={c};setMusic(null);
   sfx.rollOff();sfx.impact();sfx.sting(slots[c.end]);hitstop=.55;trauma=1;flashV=1;$('#flash').style.background=t.c;tile.userData.pop=2.4;
   const m=mesh(new THREE.RingGeometry(.85,1,64),new THREE.MeshBasicMaterial({color:new THREE.Color(t.c).multiplyScalar(2.5),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}),tile.position.x,.06,tile.position.z);m.rotation.x=-Math.PI/2;scene.add(m);shocks.push({m,t:0});
   burstAt(tile.position.x,tile.position.z,t.c);
@@ -906,7 +921,7 @@ $('#spd').addEventListener('click',()=>{st.fast=!st.fast;save();setCtl()});
 await Promise.race([Promise.all([document.fonts.load('100px Jua'),document.fonts.load('100px "East Sea Dokdo"')]),new Promise(r=>setTimeout(r,1800))]).catch(()=>{});
 buildTitle();rpass.scene=tscene;rpass.camera=tcam;makeLetterTextures();makeTiles();newLadder();shuffleSlots();makeGates();makeMascots();buildChars();placeStart();buildUI();renderCnts();setCtl();resize();
 camTarget();camPos.copy(tp);camLook.copy(tl);
-window.__game={get title(){return titleOn},enter:titleStart,get phase(){return phase},get sfx(){return Object.keys(sbuf)},get fin(){return !!finale},start,chars,set ts(v){TS=v},costume:i=>cos(i).n};
+window.__game={get music(){return (music?music.k:'-')+'|'+Object.keys(mbuf).join(',')},get title(){return titleOn},enter:titleStart,get phase(){return phase},get sfx(){return Object.keys(sbuf)},get fin(){return !!finale},start,chars,set ts(v){TS=v},costume:i=>cos(i).n};
 requestAnimationFrame(frame);
 
 </script>
