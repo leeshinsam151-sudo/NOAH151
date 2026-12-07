@@ -159,6 +159,13 @@ const CRANE_AT = [-124, -82], CRANE_NEST = [-124.6, -84.6], OWL_NEST = [-119.6, 
 const CHICK_SPOTS = [[-85.6, -115.0], [-91.2, -94.0], [-109.4, -134.0], [-141.2, -88.4]], CHICK_HEAP = [-141.6, -90.0];
 const OWL_TREE = [-133, -131.8], OWL_AT = { x: -130, z: -124 }, OWL_SIT = 1.3;
 const OWL_PERCHES = [[-131.6, 7.2, -131.55], [-140.5, 2.4, -122.4], [-120.5, 2.4, -121.6]];
+// the marsh's firefly tale: the old toad on the south bank of the deep pool (the marsh's biggest pond), three stone
+// lanterns round it, the three swarms' haunts by the other ponds (the west pond, the little south pond, the north-west
+// pond), the choir's lily pads, the catfish's size
+const POOL = { x: PONDS[0][0], z: PONDS[0][1], rx: PONDS[0][2], rz: PONDS[0][3] };
+const poolAt = (a, k) => [POOL.x + Math.cos(a) * POOL.rx * k, POOL.z + Math.sin(a) * POOL.rz * k];
+const TOAD_A = 1.15, LANTERN_A = [-2.0, 0.15, 2.55], TOAD_AT = poolAt(TOAD_A, 1.42), LANTERNS = LANTERN_A.map((a) => poolAt(a, 1.4));
+const SWARM_SPOTS = [[-129.5, -1.5], [-110.5, 6.2], [-111.5, -49.5]], FROG_PADS = [0.5, 1.9, 3.4, 4.7].map((a, i) => poolAt(a, 0.42 + (i % 2) * 0.08)), FISH_S = 1.0;
 const inPoly = (poly, x, z) => P2.polyInside(poly)(x, z);
 const inEll = (x, z, cx, cz, rx, rz, m = 0) => ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 < 1;
 const onDock = (x, z) => x > DOCK.x0 - 3 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.half;
@@ -1309,6 +1316,78 @@ const craneFlyPiece = () => P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#d23a2e', 'print'); D.ell(g, 1.58, 1.26, 0.08, 0.04);
   g.fillStyle = ink('#222428', 'print'); D.ell(g, 1.7, 1.18, 0.03, 0.03); D.poly(g, [[0.4, 2.8], [0.7, 3.1], [0.5, 2.7]]);
 }, { w: 4.6, h: 3.3, name: 'craneFly' });
+// ---- the marsh's firefly tale: the old toad on the deep pool's bank, the frogs of his choir, the great catfish under
+// the pool. The toad facing right: a squat warty olive body, a pale throat, gold eyes with a bar of a pupil on two
+// bumps, a lily-leaf cap, little round spectacles, a reed cane
+const toadPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#8a6a3a'); D.rect(g, 1.02, 0, 0.07, 1.5, 0.03); D.ell(g, 1.05, 1.5, 0.08, 0.06);
+  g.fillStyle = ink('#66603a'); D.ell(g, -0.6, 0.42, 0.5, 0.4); D.poly(g, [[-1.04, 0], [-0.24, 0], [-0.34, 0.12], [-0.94, 0.14]]);
+  g.fillStyle = ink('#857c44'); D.ell(g, 0, 0.78, 0.95, 0.72);
+  g.fillStyle = ink('#e3d6a0'); D.ell(g, 0.44, 0.58, 0.42, 0.4);
+  g.fillStyle = ink('#66603a'); D.poly(g, [[0.46, 0.52], [0.7, 0], [1.0, 0], [0.94, 0.1], [0.66, 0.52]]); D.ell(g, 0.98, 0.9, 0.12, 0.1); D.poly(g, [[0.6, 0.62], [0.96, 0.84], [0.96, 0.96], [0.56, 0.74]]);
+  g.fillStyle = ink('#857c44'); D.ell(g, 0.5, 1.42, 0.3, 0.26); D.ell(g, -0.08, 1.46, 0.28, 0.24);
+  g.fillStyle = ink('#5f9a4a'); D.poly(g, [[-0.5, 1.66], [-0.2, 1.9], [0.3, 1.94], [0.62, 1.74], [0.3, 1.62], [0.12, 1.74], [0.0, 1.6]]);
+  g.fillStyle = ink('#3f7a34', 'print'); D.rect(g, -0.36, 1.74, 0.8, 0.03, 0.01);
+  g.fillStyle = ink('#e0b23a', 'print'); D.ell(g, 0.56, 1.44, 0.15, 0.14); D.ell(g, -0.04, 1.48, 0.13, 0.12);
+  g.fillStyle = ink('#1a140a', 'print'); D.rect(g, 0.48, 1.42, 0.17, 0.05, 0.02); D.rect(g, -0.1, 1.46, 0.14, 0.045, 0.02);
+  g.fillStyle = ink('#c9c2a8', 'print'); D.rect(g, 0.38, 1.29, 0.36, 0.025, 0.01); D.rect(g, 0.38, 1.58, 0.36, 0.025, 0.01); D.rect(g, 0.38, 1.29, 0.025, 0.31, 0.01); D.rect(g, 0.72, 1.29, 0.025, 0.31, 0.01);
+  g.fillStyle = ink('#3a3418', 'print'); D.poly(g, [[0.1, 1.06], [0.96, 1.12], [0.96, 1.08], [0.12, 1.02]]);
+  g.fillStyle = ink('#5a5428', 'print'); for (const [x, y] of [[-0.6, 0.9], [-0.3, 1.2], [-0.7, 0.6], [-0.2, 0.7], [0.1, 1.3], [-0.45, 1.36], [-0.9, 0.36], [-0.5, 0.3]]) D.ell(g, x, y, 0.07, 0.055);
+}, { w: 2.4, h: 2.1, name: 'toad' });
+// a frog of the choir sitting on a lily pad, facing right, its throat puffed for a note
+const frogPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#4f8a3a'); D.ell(g, 0, 0.1, 0.62, 0.14);
+  g.fillStyle = ink('#3e7a2e', 'print'); D.poly(g, [[0, 0.1], [0.62, 0.14], [0.6, 0.06]]);
+  g.fillStyle = ink('#6aa848'); D.ell(g, -0.16, 0.36, 0.3, 0.22); D.ell(g, 0.06, 0.48, 0.34, 0.3);
+  g.fillStyle = ink('#f0e6b0'); D.ell(g, 0.3, 0.4, 0.16, 0.14);
+  g.fillStyle = ink('#6aa848'); D.ell(g, 0.22, 0.76, 0.12, 0.11); D.ell(g, -0.02, 0.78, 0.11, 0.1);
+  g.fillStyle = ink('#1a2a10', 'print'); D.ell(g, 0.25, 0.77, 0.05, 0.05); D.ell(g, 0.0, 0.79, 0.045, 0.045);
+  g.fillStyle = ink('#2f5a22', 'print'); D.rect(g, 0.12, 0.6, 0.26, 0.025, 0.01); for (const [x, y] of [[-0.26, 0.4], [-0.1, 0.56], [-0.3, 0.26]]) D.ell(g, x, y, 0.04, 0.035);
+}, { w: 1.4, h: 1.0, name: 'frog' });
+// the great catfish surfacing, side on and facing right: a broad flat head, a wide grin, long whiskers, small eyes, a
+// dark olive back, a pale belly, a long tail with a fringed fin
+const catfishPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#3a4436'); D.poly(g, [[-2.9, 0.4], [-3.3, 1.5], [-2.9, 1.2], [-2.5, 1.7], [-2.4, 0.9]]);
+  g.fillStyle = ink('#4e5a44'); D.poly(g, [[-2.5, 0.5], [-1.2, 0.2], [0.6, 0.05], [1.9, 0.2], [2.5, 0.6], [2.6, 1.1], [2.2, 1.6], [1.2, 1.85], [-0.4, 1.7], [-1.8, 1.3], [-2.6, 1.0]]);
+  g.fillStyle = ink('#3a4436'); D.poly(g, [[-1.4, 1.4], [-0.9, 2.1], [-0.2, 2.2], [0.3, 1.8]]);
+  g.fillStyle = ink('#d8cfa6'); D.poly(g, [[-2.2, 0.55], [-0.8, 0.3], [0.8, 0.18], [1.9, 0.32], [2.4, 0.62], [1.9, 0.7], [0.6, 0.6], [-1.0, 0.7]]);
+  g.fillStyle = ink('#2e3428'); D.poly(g, [[2.45, 0.7], [2.62, 0.95], [1.7, 0.92], [1.6, 0.8]]);
+  g.fillStyle = ink('#2e3428'); D.poly(g, [[2.2, 0.98], [2.9, 0.4], [3.2, 0.1], [3.24, 0.2], [2.96, 0.5], [2.3, 1.06]]); D.poly(g, [[2.3, 1.08], [3.1, 1.1], [3.5, 0.9], [3.52, 1.0], [3.1, 1.2], [2.3, 1.16]]);
+  D.poly(g, [[1.9, 0.86], [2.2, 0.2], [2.3, -0.0], [2.36, 0.06], [2.26, 0.3], [1.98, 0.9]]);
+  g.fillStyle = ink('#f2e6a8', 'print'); D.ell(g, 1.9, 1.34, 0.13, 0.12);
+  g.fillStyle = ink('#14100c', 'print'); D.ell(g, 1.92, 1.34, 0.07, 0.08);
+  g.fillStyle = ink('#3a4436', 'print'); for (let i = 0; i < 9; i++) D.ell(g, -1.8 + i * 0.42, 1.2 + Math.sin(i * 1.7) * 0.18, 0.1, 0.07);
+  g.fillStyle = ink('#6a7660', 'print'); for (let i = 0; i < 7; i++) D.rect(g, -1.4 + i * 0.45, 0.86, 0.02, 0.36, 0.01);
+}, { w: 6.9, h: 2.3, name: 'catfish' });
+// the catfish dazed, floating belly up: the pale belly on top, a little dark back below, whiskers drooping, X eyes
+const catfishDazedPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#3a4436'); D.poly(g, [[-2.9, 0.9], [-3.3, -0.2], [-2.9, 0.1], [-2.5, -0.3], [-2.4, 0.5]]);
+  g.fillStyle = ink('#4e5a44'); D.poly(g, [[-2.5, 0.8], [-1.2, 1.1], [0.6, 1.25], [1.9, 1.1], [2.5, 0.7], [2.6, 0.3], [2.2, 0.0], [1.2, -0.1], [-0.4, 0.0], [-1.8, 0.3], [-2.6, 0.5]]);
+  g.fillStyle = ink('#d8cfa6'); D.poly(g, [[-2.2, 0.8], [-0.8, 1.05], [0.8, 1.16], [1.9, 1.02], [2.4, 0.72], [1.9, 0.64], [0.6, 0.72], [-1.0, 0.62]]);
+  g.fillStyle = ink('#c4b98e', 'print'); for (let i = 0; i < 4; i++) D.rect(g, -1.4 + i * 0.9, 0.86, 0.5, 0.025, 0.01);
+  g.fillStyle = ink('#2e3428'); D.poly(g, [[2.4, 0.6], [3.0, 0.2], [3.1, -0.3], [3.16, -0.26], [3.08, 0.26], [2.44, 0.7]]); D.poly(g, [[2.2, 0.66], [2.5, 0.1], [2.4, -0.3], [2.48, -0.3], [2.6, 0.12], [2.3, 0.72]]);
+  g.fillStyle = ink('#c24a3a'); D.ell(g, 2.56, 0.62, 0.12, 0.08);
+  g.fillStyle = ink('#14100c', 'print'); D.poly(g, [[1.76, 0.24], [2.06, 0.5], [2.02, 0.54], [1.72, 0.28]]); D.poly(g, [[1.76, 0.5], [2.06, 0.24], [2.1, 0.28], [1.8, 0.54]]);
+}, { w: 6.9, h: 1.7, name: 'catfishDazed' });
+Object.assign(K, {
+  // a stone lantern on the pool's bank: a square foot, a post, the fire box with its window, a wide roof and a knob
+  stoneLantern: () => glowy(P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#8a8674'); D.poly(g, [[-0.7, 0], [0.7, 0], [0.56, 0.28], [-0.56, 0.28]]);
+    g.fillStyle = ink('#9a9682'); D.rect(g, -0.2, 0.26, 0.4, 1.1, 0.04);
+    g.fillStyle = ink('#8a8674'); D.poly(g, [[-0.56, 1.34], [0.56, 1.34], [0.46, 1.5], [-0.46, 1.5]]);
+    g.fillStyle = ink('#a4a08c'); D.rect(g, -0.44, 1.48, 0.88, 0.78, 0.04);
+    g.fillStyle = ink('#3a362c'); D.rect(g, -0.24, 1.6, 0.48, 0.52, 0.06);
+    g.fillStyle = ink('#6a6448', 'print'); D.rect(g, -0.2, 1.64, 0.4, 0.44, 0.05);
+    g.fillStyle = ink('#7c7866'); D.poly(g, [[-0.86, 2.22], [0.86, 2.22], [0.5, 2.6], [-0.5, 2.6]]); D.ell(g, 0, 2.7, 0.16, 0.14);
+    g.fillStyle = ink('#6f8a4a', 'print'); D.ell(g, -0.5, 2.3, 0.22, 0.05); D.ell(g, 0.3, 0.06, 0.3, 0.05); D.ell(g, -0.14, 0.9, 0.06, 0.14);
+    g.fillStyle = ink('#6a6656', 'print'); D.rect(g, -0.44, 1.48, 0.88, 0.04, 0.01); D.rect(g, -0.2, 0.7, 0.4, 0.03, 0.01);
+  }, { w: 1.9, h: 2.9, name: 'stoneLantern' }), (g) => D.rect(g, -0.2, 1.64, 0.4, 0.44, 0.05)),
+  // a ball of pond mud the catfish spits
+  mudball: () => P2.drawnPiece((g, ink) => {
+    g.fillStyle = ink('#5a4628'); D.ell(g, 0, 0.32, 0.34, 0.3); D.ell(g, 0.28, 0.5, 0.12, 0.1); D.ell(g, -0.3, 0.18, 0.1, 0.08);
+    g.fillStyle = ink('#7a6440', 'print'); D.ell(g, -0.08, 0.42, 0.12, 0.07); g.fillStyle = ink('#4f7a3a', 'print'); D.rect(g, 0.04, 0.5, 0.2, 0.04, 0.02);
+  }, { w: 0.9, h: 0.75, name: 'mudball' }),
+});
 const stamps = new Map();
 function stamp(key, n, make, opts = {}) {
   if (!stamps.has(key)) { const save = rnd; rnd = P2.rng(key.length * 977 + n * 31 + key.charCodeAt(0)); const list = []; for (let i = 0; i < n; i++) { const [pts, paint] = make(i); const mat = H.printed(pts, paint, opts); for (const m of mat) m.userData.shared = true; list.push({ pts, mat }); } stamps.set(key, list); rnd = save; }
@@ -2069,6 +2148,7 @@ function buildFarCountry() {
   for (const [x, z] of [[-92, -96], [-128, -86], [-110, -136], [-78, -100], [-136, -120]]) if (free(x, z, 1)) { for (let k = 0; k < 3; k++) snowRock(x + (k - 1) * 1.9, z + (k % 2) * 0.8, between(0.8, 1.15)); mark(x, z, 3.6); }
   card('snowman', 1, K.snowman, ICE.x + ICE.rx + 3, ICE.z + 3, { yaw: -0.15, solid: 0.6 }); mark(ICE.x + ICE.rx + 3, ICE.z + 3, 2);
   // ---- the marsh: reeds round every pond, dead snags, hummocks
+  for (const [x, z, r] of [[TOAD_AT[0], TOAD_AT[1], 2.8], ...LANTERNS.map(([x, z]) => [x, z, 4.2]), ...SWARM_SPOTS.map(([x, z]) => [x, z, 3.2]), [...poolAt(TOAD_A - 0.35, 1.18), 3], [...poolAt(TOAD_A - 0.8, 1.18), 2.6]]) mark(x, z, r);   // a gap in the reeds: the catfish seen from the toad's bank
   rnd = P2.rng(617);
   for (const [cx, cz, rx, rz] of PONDS) for (let i = 0, n = Math.round((rx + rz) * 2.2); i < n; i++) {
     const a = i / n * 6.283 + rnd() * 0.2, k = 1.12 + rnd() * 0.12, x = cx + Math.cos(a) * rx * k, z = cz + Math.sin(a) * rz * k;
@@ -2323,6 +2403,58 @@ function buildSnowTale() {
   for (let k = 0; k < 3; k++) { const m = mk(fc, 961 + k); m.visible = false; m.scale.setScalar(0.9); H.scene.add(m); callCranes.push({ m, a: 0 }); }
 }
 
+// the marsh's firefly tale: the toad on the deep pool's south bank, three stone lanterns round the pool (each its own
+// print, so each lights alone), the swarms' clouds, the jar's cloud round her, the choir's frogs on lily pads (out of
+// sight until a lantern is lit), the catfish (a card that sinks below the water's face, and a belly-up card for a daze)
+// fireflies: soft round specks drifting in a cloud (one Points per swarm, per lantern, and the jar's round her)
+let FF_MAT = null;
+const ffMat = () => FF_MAT ??= (() => { const THREE = H.THREE;
+  const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  r.addColorStop(0, 'rgba(255,255,226,1)'); r.addColorStop(0.28, 'rgba(236,255,120,1)'); r.addColorStop(0.62, 'rgba(196,236,70,0.4)'); r.addColorStop(1, 'rgba(196,236,70,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.PointsMaterial({ map: t, size: 1.0, transparent: true, depthWrite: false, alphaTest: 0.02 });
+})();
+function fireflies(n) {
+  const THREE = H.THREE, geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const m = new THREE.Points(geo, ffMat()); m.frustumCulled = false; m.visible = false; m.renderOrder = 6; H.scene.add(m);
+  return { m, n, seed: Array.from({ length: n }, () => [Math.random() * 6.283, 0.5 + Math.random() * 0.9, Math.random() * 6.283, 0.35 + Math.random() * 0.65]) };
+}
+function flyCloud(f, cx, cy, cz, r, t, n = f.n, wild = 1) {
+  const a = f.m.geometry.attributes.position;
+  for (let i = 0; i < f.n; i++) {
+    if (i >= n) { a.setXYZ(i, cx, -40, cz); continue; }
+    const [p0, sp, ph, rr] = f.seed[i], u = t * sp * wild + p0;
+    a.setXYZ(i, cx + Math.cos(u) * r * rr + Math.sin(t * 1.9 + ph) * 0.3 * wild, cy + Math.sin(t * 2.2 * sp + ph) * 0.35 * r, cz + Math.sin(u) * r * rr * 0.8 + Math.cos(t * 1.4 + ph) * 0.3 * wild);
+  }
+  a.needsUpdate = true;
+}
+let toadH = null, toadNpc = null, fishRig = null, fishNpc = null, carried = null;
+const lanterns = [], swarms = [], frogs = [];
+function buildMarshTale() {
+  const [tp, tpaint] = toadPiece(); toadH = popup(tp, tpaint, { x: TOAD_AT[0], z: TOAD_AT[1], scale: 1.35, yaw: 0, solid: 0.9 });
+  toadH.group.children[0].children[0].name = 'toad';
+  toadNpc = { id: 'toad', x: TOAD_AT[0], z: TOAD_AT[1] + 1.2, r: 5, rig: true, who: '두꺼비 영감', can: () => frogAt('meet') };
+  npcs.push(toadNpc);
+  const [lp, lpaint] = K.stoneLantern();
+  LANTERNS.forEach(([x, z], i) => {
+    const h = popup(lp, lpaint, { x, z, scale: 1.15, yaw: 0, solid: 0.7 }), glow = [];
+    h.group.children[0].children[0].name = 'stoneLantern';
+    h.group.traverse((o) => { if (o.userData.setGlow) glow.push(o.userData.setGlow); }); glow.forEach((f) => f(0));
+    lanterns.push({ i, h, x, z, glow, k: 0, flash: 0, cool: 0, ff: fireflies(9) });
+  });
+  SWARM_SPOTS.forEach(([x, z], i) => swarms.push({ i, home: [x, z], x, z, vx: 0, vz: 0, t: Math.random() * 9, ff: fireflies(14) }));
+  carried = fireflies(18);
+  const [fp, fpaint] = frogPiece(), fmat = H.printed(fp, fpaint, {});
+  FROG_PADS.forEach(([x, z], i) => { const h = popup(fp, null, { materials: fmat, x, z, scale: 1.15, yaw: 0 }); h.group.visible = false; frogs.push({ i, h, sing: 2 + Math.random() * 4, puff: 0 }); });
+  const mk = ([p, pt], seed) => { const m = makeCard(p, { paint: pt, paper: H.paper, thickness: 0.05, edgeWidth: 0.035, pxPerUnit: 48, folds: [], back: 'mirror', seed }); m.castShadow = true; return m; };
+  const root = new H.THREE.Group(), face = new H.THREE.Group(); root.add(face);
+  const body = mk(catfishPiece(), 981), dazed = mk(catfishDazedPiece(), 982); dazed.visible = false; face.add(body, dazed);
+  face.scale.setScalar(FISH_S); root.position.set(POOL.x, -6, POOL.z); root.visible = false; H.scene.add(root);
+  fishRig = { root, face, body, dazed };
+  fishNpc = { id: 'catfish', x: POOL.x, z: POOL.z, r: 6, rig: true, who: '메기 대왕 먹보', can: () => frogAt('fishTalk') };
+  npcs.push(fishNpc);
+}
+
 // ---- 11. the world: the hut and its yard, groves, dens, then the fill ---------------------------------------------
 function buildWorld() {
   // the hut, a door scene, a fence run along the yard
@@ -2406,7 +2538,7 @@ function buildWorld() {
   fisher = placeNpc('fisher', fisherPiece, FISHER_AT[0], FISHER_AT[1], 1.1);
   buildFarCountry();
   buildGiantHollow();
-  buildMine(); buildWitch(); buildSpirit(); buildWoodTale(); buildSnowTale();   // the legends' beasts come last (a save keeps its order)
+  buildMine(); buildWitch(); buildSpirit(); buildWoodTale(); buildSnowTale(); buildMarshTale();   // the legends' beasts come last (a save keeps its order)
 
   // the fill: a slow noise decides wild trees (high), groups (middle) and clearings (low), only where the walking
   // camera can show it. Every cell draws from its own seed, so the same pieces stand at the same places.
@@ -2606,7 +2738,8 @@ ledger.innerHTML = `<div class="title">들판 일지<span class="region" id="reg
   <div class="side mine" id="side3"><span class="stag">광산</span><span class="stitle" id="stitle3"></span><span class="sprog" id="sprog3"></span></div>
   <div class="side tale" id="side4"><span class="stag">전설</span><span class="stitle" id="stitle4"></span><span class="sprog" id="sprog4"></span></div>
   <div class="side wood" id="side5"><span class="stag">숲</span><span class="stitle" id="stitle5"></span><span class="sprog" id="sprog5"></span></div>
-  <div class="side snow" id="side6"><span class="stag">고원</span><span class="stitle" id="stitle6"></span><span class="sprog" id="sprog6"></span></div></div>`;
+  <div class="side snow" id="side6"><span class="stag">고원</span><span class="stitle" id="stitle6"></span><span class="sprog" id="sprog6"></span></div>
+  <div class="side frog" id="side7"><span class="stag">늪</span><span class="stitle" id="stitle7"></span><span class="sprog" id="sprog7"></span></div></div>`;
 const sheet = document.createElement('div'); sheet.className = 'sheet';
 const talkEl = document.createElement('div'); talkEl.className = 'talk';
 const noteEl = document.createElement('div'); noteEl.className = 'note';
@@ -2619,9 +2752,10 @@ function ui(bump = null) {
   hearts.querySelectorAll('svg').forEach((s, i) => s.classList.toggle('lost', i >= G.hp));
   for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', (G.quest === 'fruit' && NEED[k] > G.bag[k]) || (G.quest === 'apple' && k === 'apple' && G.bag.apple < NEED_APPLE)); }
   const q = QUEST[G.quest]; $('qtitle').textContent = q.title; $('qprog').textContent = q.prog();
-  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리'].filter(Boolean).join(' · ');
+  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리', G.pearl && '늪 진주', G.ffjar && '반딧불이 병'].filter(Boolean).join(' · ');
   { const mq = MQUEST[G.mine] || MQUEST.none, el = $('side3'); el.style.display = mineLive() ? '' : 'none'; $('stitle3').textContent = mq.title; $('sprog3').textContent = mq.prog(); }
   { const wq = WQUEST[G.gob] || WQUEST.none, el = $('side5'); el.style.display = gobLive() ? '' : 'none'; $('stitle5').textContent = wq.title; $('sprog5').textContent = wq.prog(); }
+  { const kq = KQUEST[G.frog] || KQUEST.none, el = $('side7'); el.style.display = frogLive() ? '' : 'none'; $('stitle7').textContent = kq.title; $('sprog7').textContent = kq.prog(); }
   { const cq = CQUEST[G.crane] || CQUEST.none, el = $('side6'); el.style.display = craneLive() ? '' : 'none'; $('stitle6').textContent = cq.title; $('sprog6').textContent = cq.prog(); }
   { const tq = TQUEST[G.tale] || TQUEST.none, el = $('side4'); el.style.display = taleLive() ? '' : 'none'; $('stitle4').textContent = tq.title; $('sprog4').textContent = tq.prog(); }
   $('region').textContent = REGION_NAME[G.region] || '';
@@ -3247,7 +3381,7 @@ function mineStep(t, dt, p, alive) {
     document.body.toggleAttribute('data-cave', MS.k > 0.5);
   }
   const L = H.lampLights[0];
-  if (L && MS.k > 0) { const a = heading(); L.position.set(p.x + Math.sin(a) * 0.5 - 0.4, 2.7, p.z + Math.cos(a) * 0.5 + 0.6); L.distance = 15 * G.light; L.intensity = MS.k * 9 * G.light * (0.95 + Math.sin(t * 11) * 0.03 + Math.sin(t * 6.7) * 0.02); }
+  if (L && MS.k > 0) { const a = heading(); L.position.set(p.x + Math.sin(a) * 0.5 - 0.4, 2.7, p.z + Math.cos(a) * 0.5 + 0.6); L.distance = 15 * G.light * (G.ffjar ? 1.2 : 1); L.intensity = MS.k * 9 * G.light * (G.ffjar ? 1.2 : 1) * (0.95 + Math.sin(t * 11) * 0.03 + Math.sin(t * 6.7) * 0.02); }
   if (lanternRig) lanternRig.visible = G.lantern && MS.k > 0.02;
   for (const c of mineChests) if (c.popT < 1) { c.popT = Math.min(1, c.popT + dt / 0.5); const k = c.popT, s = k < 0.6 ? (k / 0.6) * 1.12 : 1.12 - 0.12 * Math.sin((k - 0.6) / 0.4 * Math.PI / 2); c.open.group.scale.setScalar(Math.max(0.001, s)); }
   // the chief wakes when she steps into its hall
@@ -3494,7 +3628,7 @@ function applyLegendStage() {
     clearSpiritFx(); SS.hp = SPIRIT_MAX(); SS.broken = [false, false, false]; SS.bare = 0;
     SS.mode = taleAt('spiritTalk') ? 'calm' : 'hidden'; spiritRig.root.visible = SS.mode !== 'hidden'; spiritRig.root.scale.setScalar(1); spiritFaces();
   }
-  applyWoodStage(); applySnowStage();
+  applyWoodStage(); applySnowStage(); applyMarshStage();
 }
 // the witch's and the spirit's lines
 const spiderWhere = () => (G.mine !== 'none' ? '거미들은 <b>바우의 수정 광산</b> 깊은 방에 숨어 있을 거야. 돌거미 대장이 지키는 보물 더미를 찾아보렴.'
@@ -3846,7 +3980,7 @@ function applyWoodStage() {
   ES.mode = gobAt('eagleTalk') ? 'home' : G.gob === 'egg' ? 'perch' : 'sky'; ES.landAt = [...EAGLE_LAND]; eagleNpc.x = EAGLE_LAND[0]; eagleNpc.z = EAGLE_LAND[1] + 1.6;
 }
 // the chief's and the eagle's lines; the eagle's rides
-const EAGLE_TRIPS = () => [['과수원 할머니 오두막', HERO_AT], ['안개 늪 마녀의 집', [WITCH.x + 2.5, WITCH.z + 3.5]], ['눈꽃 고원 얼어붙은 연못', [SPIRIT.x, SPIRIT.z + 13.5]], ['거인의 골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ['버섯 숲 도깨비 소굴', [GOB_CAMP.x, GOB_CAMP.z + 7]], ['눈꽃 고원 두루미 둥지', [CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.6]]];
+const EAGLE_TRIPS = () => [['과수원 할머니 오두막', HERO_AT], ['안개 늪 마녀의 집', [WITCH.x + 2.5, WITCH.z + 3.5]], ['눈꽃 고원 얼어붙은 연못', [SPIRIT.x, SPIRIT.z + 13.5]], ['거인의 골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ['버섯 숲 도깨비 소굴', [GOB_CAMP.x, GOB_CAMP.z + 7]], ['눈꽃 고원 두루미 둥지', [CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.6]], ['안개 늪 깊은 웅덩이', [TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.4]]];
 function eagleFly(i) {
   const dest = EAGLE_TRIPS()[i];
   if (!dest) { note('<small>큰 독수리 바람깃</small>언제든 오너라!', 2.2); return; }
@@ -4212,24 +4346,334 @@ const SAY_OWL = {
   back: () => ({ lines: ['두루미에게 미안하다고 했단다. 이제 네가 가서 이야기해 보렴.'] }),
   done: () => ({ lines: ['부엉… 밤에는 내가 아기들을 지킨단다. 눈이 흐려도 귀는 밝거든.', '낮엔 졸려서 말이야… 하아암.'] }),
 };
+// ---- the marsh's firefly tale (a seventh line in the ledger: '늪'). By the marsh's deep pool the old toad who leads the
+// frogs' choir sits in the dark: the fireflies that lit the marsh are scattered in the fog and the three stone lanterns
+// round his pool are out, so the frogs are too frightened to sing. Three swarms drift about the other ponds; a swing
+// gathers one into her jar (they shy from her: corner them), a tap on a dark lantern lets them in. With all three lit
+// the pool boils and the great catfish rises: under the water he is only a shadow circling the pool, and his skin is
+// too slick for a staff. A tap on a lantern as his shadow slips by it flashes the fireflies in his eyes: he floats up
+// belly first, dazed, and can be beaten. Up for air he spits balls of mud. Calmed, he owns that the frogs' songs kept
+// him awake so he blew out the lanterns; he gives a pearl from the pool's floor (her hurts slowly mend), and the toad,
+// his choir singing again (lullabies now, for the catfish), gives a jar of fireflies that circle her.
+const FROG_ORDER = ['none', 'meet', 'lights', 'fish', 'fishFight', 'fishTalk', 'back', 'done'];
+const frogAt = (s) => FROG_ORDER.indexOf(G.frog) >= FROG_ORDER.indexOf(s);
+Object.assign(G, { frog: 'none', swarms: [0, 0, 0], lit: [0, 0, 0], pearl: false, ffjar: false, toldSwarm: false, pearlT: 0 });
+const FISH_MAX = () => Math.ceil(20 * DF().beastHp);
+const caughtN = () => G.swarms.filter(Boolean).length, litN = () => G.lit.filter(Boolean).length, inJar = () => caughtN() - litN();
+const toadSpot = () => ({ x: toadNpc.x, z: toadNpc.z }), fishSpot = () => ({ x: fishNpc.x, z: fishNpc.z }), poolSide = () => ({ x: POOL.x, z: POOL.z + POOL.rz + 2.6 });
+const FS = { mode: 'sleep', t: 0, hp: 0, a: 0, dir: 1, x: POOL.x, z: POOL.z, y: -6, cool: 3, wait: 0, half: false, hurt: 0, flip: 1, knocks: 0, balls: [], splats: [], at: -1, told: false, toldSlip: false, toldMiss: false, deep: 0, from: null, to: null, bub: 0, sh: 0 };
+const KQUEST = {
+  none: { title: '', prog: () => '', to: () => null },
+  meet: { title: '기운 없는 개구리 울음소리 따라가기', prog: () => '늪 동쪽 · 깊은 웅덩이 가', to: toadSpot },
+  lights: { title: '반딧불이 모아 돌등 밝히기', prog: () => `돌등 ${litN()}/3 · ${inJar() ? `병 속 반딧불이 ${inJar()}무리 · 꺼진 돌등을 톡 쳐요` : '반짝이는 무리를 찾아 휘둘러 담아요'}`,
+    to: () => { if (inJar()) return nearAt(lanterns.filter((l) => !G.lit[l.i])); const left = swarms.filter((s) => !G.swarms[s.i]); return left.length ? nearAt(left) : toadSpot(); } },
+  fish: { title: '깊은 웅덩이의 메기 대왕', prog: () => '웅덩이가 부글부글 끓어오른다', to: poolSide },
+  fishFight: { title: '메기 대왕 혼내 주기', prog: () => (FS.mode === 'dazed' ? `지금이에요! 메기 기운 ${Math.max(0, FS.hp)}/${FISH_MAX()}` : `그림자가 돌등 곁을 지날 때 돌등을 쳐요 · 기운 ${Math.max(0, FS.hp)}/${FISH_MAX()}`), to: poolSide },
+  fishTalk: { title: '메기 대왕에게 말 걸기', prog: () => '메기가 물 위에 둥둥 떴다', to: fishSpot },
+  back: { title: '두꺼비 영감에게 알리기', prog: () => '먹보의 사연을 전해요', to: toadSpot },
+  done: { title: '', prog: () => '', to: () => null },
+};
+const frogLive = () => G.frog !== 'none' && G.frog !== 'done';
+function setFrog(id, announce = true) {
+  G.frog = id; ui('stitle7'); save.soon();
+  if (announce && KQUEST[id].title) { note(`<small>안개 늪의 반딧불이</small>${KQUEST[id].title}`); AU.jingle('quest'); }
+}
+// the swarms: out of sight until the toad asks; each drifts round its pond and shies from her, leashed to its place
+const swarmLive = (s) => G.frog === 'lights' && !G.swarms[s.i];
+function swarmsStep(t, dt, p, alive) {
+  for (const s of swarms) {
+    const on = swarmLive(s), d = Math.hypot(p.x - s.x, p.z - s.z);
+    s.ff.m.visible = on && d < 70; if (!on) continue;
+    s.t += dt;
+    let ax = (s.home[0] - s.x) * 0.5 + Math.sin(s.t * 0.7 + s.i) * 0.9, az = (s.home[1] - s.z) * 0.5 + Math.cos(s.t * 0.9 + s.i * 2) * 0.9;
+    if (alive && d < 4.6) {
+      ax += (s.x - p.x) / (d || 1) * 8; az += (s.z - p.z) / (d || 1) * 8;
+      if (!G.toldSwarm && G.armed) { G.toldSwarm = true; note('<small>반딧불이 무리가 스르르 달아난다</small>몰아넣고 가까이에서 지팡이를 휘둘러 담아요', 3.6); }
+    }
+    s.vx += (ax - s.vx) * (1 - Math.exp(-dt * 3)); s.vz += (az - s.vz) * (1 - Math.exp(-dt * 3));
+    const v = Math.hypot(s.vx, s.vz), vmax = 4.2; if (v > vmax) { s.vx *= vmax / v; s.vz *= vmax / v; }
+    s.x += s.vx * dt; s.z += s.vz * dt;
+    const hd = Math.hypot(s.x - s.home[0], s.z - s.home[1]); if (hd > 5.5) { s.x = s.home[0] + (s.x - s.home[0]) / hd * 5.5; s.z = s.home[1] + (s.z - s.home[1]) / hd * 5.5; }
+    flyCloud(s.ff, s.x, 1.6, s.z, 1.15, t + s.i * 3);
+    if (d < 22 && Math.random() < dt * 0.35) sfxAt('firefly_twinkle', s, { vol: 0.35, rate: 0.9 + Math.random() * 0.3 });
+  }
+}
+function catchSwarm(s) {
+  G.swarms[s.i] = 1; save.now(); ui('sprog7');
+  sfxAt('firefly_twinkle', s, { vol: 0.9, rate: 1.1 }); burst(s.x, 1.6, s.z, ['#f4ff9a', '#e8f070', '#ffffff'], 18, 1.0);
+  note(`<small>반딧불이를 병에 담았다</small>${caughtN() === 3 ? '세 무리 모두! 돌등을 밝혀요' : `${caughtN()}/3 무리 · 꺼진 돌등을 톡 치면 들어가요`}`, 2.8);
+}
+function lightLantern(l) {
+  G.lit[l.i] = 1; l.flash = 1; save.now(); ui('sprog7');
+  sfxAt('lantern_glow', l, { vol: 1 }); burst(l.x, 2.4, l.z, ['#f4ff9a', '#ffe98a', '#ffffff'], 22, 1.2);
+  const f = frogs[l.i]; f.h.group.visible = true; f.puff = 1; setTimeout(() => sfxAt('frog_croak', f.h.group.position, { vol: 0.7, rate: 1.1 }), 500);
+  if (litN() < 3) { note(`<small>돌등에 불이 들어왔다! 개구리 한 마리가 연잎 위로 폴짝</small>돌등 ${litN()}/3`, 3); return; }
+  setFrog('fish', false); FS.wait = 2.2; AU.jingle('quest');
+  note('<small>세 돌등이 모두 환하다… 그런데 웅덩이가 부글부글</small>깊은 웅덩이에서 무언가 올라온다!', 3.6);
+}
+// the lanterns face the lens; a lit one glows and its fireflies circle it; in the fight a tapped one flashes and rests
+function lanternsStep(t, dt, p) {
+  const cam = H.camera.position, fight = G.frog === 'fishFight';
+  for (const l of lanterns) {
+    const lit = !!G.lit[l.i]; if (l.cool > 0) l.cool -= dt; l.flash = Math.max(0, l.flash - dt * 1.6);
+    const near = fight && l.cool <= 0 && ['swim', 'surface'].includes(FS.mode) && FS.deep <= 0 && angGap(FS.a, LANTERN_A[l.i]) < 0.95;   // his shadow coming: the fireflies stir
+    const want = !lit ? 0 : fight && l.cool > 0 ? 0.15 : near ? 3.4 : 2.3;
+    l.k += (want - l.k) * (1 - Math.exp(-dt * 5)); const g = l.k + l.flash * 5 + (lit ? Math.sin(t * 5 + l.i) * 0.06 : 0);
+    for (const f of l.glow) f(g);
+    const q = l.h.group.position; l.h.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), 0);
+    const show = lit && !(fight && l.cool > 0) && Math.hypot(p.x - l.x, p.z - l.z) < 70; l.ff.m.visible = show;
+    if (show) flyCloud(l.ff, l.x, 2.3, l.z, near ? 1.0 : 0.7, t + l.i * 2, l.ff.n, near ? 2.2 : 1);
+  }
+}
+const angGap = (a, b) => { const d = Math.abs(((a - b) % 6.2832 + 6.2832) % 6.2832); return Math.min(d, 6.2832 - d); };
+// the toad and his choir: he faces her and croaks now and then; a frog on a pad for each lantern lit, and all of them
+// singing once the tale is done
+function toadStep(t, dt, p, alive) {
+  if (!toadH) return;
+  const cam = H.camera.position, q = toadH.group.position;
+  if (G.frog === 'none' && G.mode === 'play' && G.started && alive && G.region === 'marsh' && G.power >= 2 && G.quest !== 'meet' && Math.hypot(p.x - POOL.x, p.z - POOL.z) < 24) {
+    setFrog('meet', false); AU.jingle('quest'); setTimeout(() => sfxAt('toad_croak', q, { vol: 0.9 }), 300);
+    note('<small>개굴… 개굴… 기운 없는 울음소리</small>깊은 웅덩이 가의 두꺼비에게 가 보자', 4.4);
+  }
+  if (frogLive() && G.frog !== 'fishFight' && Math.random() < dt * 0.07 && Math.hypot(p.x - q.x, p.z - q.z) < 30) sfxAt('toad_croak', q, { vol: 0.5, rate: 0.9 + Math.random() * 0.15 });
+  const want = p.x >= q.x ? 1 : -1; toadH.pivot.scale.x += (want - toadH.pivot.scale.x) * (1 - Math.exp(-dt * 6)); if (Math.abs(toadH.pivot.scale.x) < 0.3) toadH.pivot.scale.x = 0.3 * want;
+  const talking = G.talk && talkWho === toadNpc;
+  toadH.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), talking ? Math.sin(t * 6) * 0.04 : Math.sin(t * 0.8) * 0.02);
+  toadH.pivot.scale.y = 1 + (talking ? Math.abs(Math.sin(t * 9)) * 0.05 : Math.sin(t * 1.6) * 0.015);
+  const choir = G.frog === 'done', dp = Math.hypot(p.x - POOL.x, p.z - POOL.z);
+  if (choir && dp < 26 && (FS.sing = (FS.sing ?? 4) - dt) <= 0) { FS.sing = 7 + Math.random() * 5; sfxAt('frog_croak', POOL, { vol: 0.8 }); for (const f of frogs) f.puff = 1 + Math.random() * 0.4; }
+  for (const f of frogs) {
+    if (!f.h.group.visible) continue;
+    const fq = f.h.group.position;
+    if (!choir && (f.sing -= dt) <= 0) { f.sing = 4 + Math.random() * 6; if (dp < 22) { f.puff = 1; sfxAt('frog_croak', fq, { vol: 0.3, rate: 1.15 + Math.random() * 0.2 }); } }
+    f.puff = Math.max(0, f.puff - dt * 1.4);
+    f.h.group.rotation.set(0, Math.atan2(cam.x - fq.x, cam.z - fq.z), 0);
+    f.h.pivot.scale.y = 1 + Math.abs(Math.sin(f.puff * 18)) * 0.12 * Math.min(1, f.puff);
+  }
+}
+// the catfish's fight. Under the water he is a dark shadow circling the pool (bubbles over it), now and then turning
+// back; he comes up for air to spit mud at her (a brown shadow where each lands). A tap on a lantern as his shadow
+// passes it flashes the fireflies in his eyes: belly up he floats to that bank, and the staff can reach him.
+const fishShadow = decal(SHADOW_GEO, '#1c2a24', 0.38), MUD_GEO = new THREE.CircleGeometry(1, 28);
+const mudShadows = Array.from({ length: 6 }, () => decal(SHADOW_GEO, '#4a3a20', 0.3)), mudSplats = Array.from({ length: 8 }, () => decal(MUD_GEO, '#5a4628', 0.5));
+const mudMesh = fxPool(() => { const [pts, paint] = K.mudball(); return makeCard(pts, { paint, paper: H.paper, thickness: 0.04, edgeWidth: 0.03, pxPerUnit: 70, folds: [], back: 'mirror', seed: 985 }); });
+const FISH_K = 0.6;   // his circle, as a share of the pool's size
+function clearFishFx() {
+  for (const b of FS.balls) { H.scene.remove(b.m); b.sh.visible = false; } FS.balls.length = 0;
+  for (const s of FS.splats) s.m.visible = false; FS.splats.length = 0;
+  fishShadow.visible = false;
+}
+function fishAppear() {
+  FS.mode = 'rise'; FS.t = 0; FS.hp = FISH_MAX(); FS.half = false; FS.a = Math.random() * 6.28; FS.dir = 1; FS.cool = 2.4; FS.deep = 0; FS.x = POOL.x; FS.z = POOL.z;
+  for (const l of lanterns) l.cool = 0;
+  G.frog = 'fishFight'; ui('stitle7'); save.soon();
+  sfxAt('bubbles', POOL, { vol: 1 }); AU.jingle('wake'); setTimeout(() => sfxAt('catfish_splash', POOL, { vol: 1 }), 700);
+  note('<small>꾸르르륵… 웅덩이 바닥에서 커다란 그림자가</small>메기 대왕 먹보가 솟아오른다!', 4.6);
+  closeShot('boss', bossShot({ x: POOL.x, z: POOL.z }, 1.2, 17, 2.8, fishRig.root), 2.6);
+}
+function spitMud(p) {
+  const n = FS.half ? 3 : 1, lx = p.x + GS.vx * 0.5, lz = p.z + GS.vz * 0.5;
+  let dx = lx - FS.x, dz = lz - FS.z; const dd = Math.hypot(dx, dz) || 1; dx /= dd; dz /= dd;
+  sfxAt('mud_spit', FS, { vol: 1 });
+  for (let k = 0; k < n; k++) {
+    const off = (k - (n - 1) / 2) * 2.2, tx = lx - dz * off, tz = lz + dx * off;
+    const m = mudMesh(); m.scale.setScalar(1.5); H.scene.add(m);
+    const sh = mudShadows.find((s) => !s.visible) || mudShadows[0]; sh.visible = true; sh.position.set(tx, 0.05, tz); sh.scale.setScalar(0.3);
+    const from = new THREE.Vector3(FS.x + FS.flip * 2.6, 1.0, FS.z);
+    FS.balls.push({ m, sh, t: -k * 0.12, dur: 1.05 / DF().speed, from, to: new THREE.Vector3(tx, 0.3, tz), arc: 4.2 });
+  }
+}
+function fishDazed(l) {
+  FS.mode = 'dazed'; FS.t = 0; FS.knocks = 0; FS.at = l.i; FS.from = { x: FS.x, z: FS.z };
+  const [gx, gz] = poolAt(LANTERN_A[l.i], 0.74); FS.to = { x: gx, z: gz };
+  shake(0.25, 0.16); sfxAt('catfish_groan', FS, { vol: 1, rate: 1.2 }); sfxAt('catfish_splash', FS, { vol: 0.7, rate: 1.2 }); burst(FS.x, 0.6, FS.z, ['#dfeee8', '#ffffff', '#8aa09a'], 24, 1.3);
+  if (!FS.told) { FS.told = true; note('<small>번쩍! 눈이 부신 메기 대왕이 배를 뒤집고 둥둥</small>지금이에요, 휘둘러요!', 2.8); }
+}
+function flashLantern(l) {
+  if (l.cool > 0) { note(`<small>돌등 속 반딧불이가 숨을 고르는 중</small>다른 돌등을 써요`, 1.6); AU.sfx('click', { vol: 0.4 }); return; }
+  l.flash = 1; l.cool = 5.5 * DF().cool; sfxAt('lantern_glow', l, { vol: 0.9, rate: 1.4 }); burst(l.x, 2.4, l.z, ['#f4ff9a', '#ffffff', '#ffe98a'], 26, 1.6);
+  if (['swim', 'surface'].includes(FS.mode) && FS.deep <= 0 && angGap(FS.a, LANTERN_A[l.i]) < 0.72) fishDazed(l);
+  else if (!FS.toldMiss) { FS.toldMiss = true; note('<small>번쩍! 하지만 메기는 멀리 있었다</small>그림자가 돌등 곁을 지날 때 쳐요', 2.8); }
+}
+function fishCalms() {
+  FS.mode = 'calm'; FS.t = 0; clearFishFx(); FS.from = { x: FS.x, z: FS.z };
+  const L = lanterns[FS.at] || lanterns[0]; FS.to = { x: FS.x, z: FS.z }; fishNpc.x = (FS.x + L.x) / 2; fishNpc.z = (FS.z + L.z) / 2;   // he floats where he fell, by her lantern
+  G.frog = 'fishTalk'; ui('stitle7'); AU.jingle('quest'); save.now();
+  sfxAt('catfish_groan', FS, { vol: 1, rate: 0.8 }); burst(FS.x, 1.2, FS.z, ['#dfeee8', '#ffffff', '#f4ff9a'], 36, 1.8);
+  note('<small>꾸르륵… 메기 대왕이 물 위로 둥실 떠올라 눈을 끔뻑인다</small>메기 대왕에게 말을 걸어 보자', 4.2);
+  setTimeout(() => { if (G.frog === 'fishTalk' && !G.talk && !G.dead) startTalk(fishNpc); }, 2200);
+}
+function strikeMarsh(p) {
+  let hit = 0;
+  if (G.frog === 'lights') {
+    for (const s of swarms) if (!G.swarms[s.i] && Math.hypot(p.x - s.x, p.z - s.z) < 3.1) { catchSwarm(s); hit++; }
+    const l = lanterns.find((o) => !G.lit[o.i] && Math.hypot(p.x - o.x, p.z - o.z) < 2.8);
+    if (l && inJar() > 0) { lightLantern(l); hit++; } else if (l && !hit) { note('<small>톡!</small>꺼진 돌등이다 · 반딧불이를 먼저 담아 와요', 2.2); hit++; }
+  }
+  if (G.frog !== 'fishFight') return hit;
+  if (FS.mode === 'dazed' && Math.hypot(p.x - FS.x, p.z - FS.z) < 4.8) {
+    if (++FS.knocks >= 3) FS.t = Math.max(FS.t, 3.0 * DF().cool);   // the third blow: he shakes it off and rolls over
+    FS.hp -= G.power; FS.hurt = 0.3; ui('sprog7'); save.soon();
+    AU.sfx('hit', { vol: 0.9 }); sfxAt('catfish_groan', FS, { vol: 0.8, rate: 1.3 }); burst(FS.x, 1.0, FS.z, ['#dfeee8', '#ffffff', '#d8cfa6'], 12);
+    if (FS.hp <= 0) { fishCalms(); return 1; }
+    if (!FS.half && FS.hp <= FISH_MAX() / 2) { FS.half = true; note('<small>꾸르르륵!</small>메기 대왕이 성났다! 더 빨리 헤엄치고, 깊이 숨었다 나타나요', 3.4); }
+    return 1;
+  }
+  const l = lanterns.find((o) => Math.hypot(p.x - o.x, p.z - o.z) < 2.8);
+  if (l) { flashLantern(l); return 1; }
+  if (FS.mode === 'surface' && Math.hypot(p.x - FS.x, p.z - FS.z) < 4.8) {
+    AU.sfx('click', { vol: 0.6, rate: 0.7 }); burst(FS.x, 1, FS.z, ['#dfeee8', '#8aa09a'], 8, 0.7);
+    if (!FS.toldSlip) { FS.toldSlip = true; note('<small>미끌! 메기 대왕의 몸은 너무 미끄러워요</small>돌등을 쳐서 반딧불이 빛으로 눈부시게 해요', 3.2); }
+    return 1;
+  }
+  return hit;
+}
+function fishStep(t, dt, p, alive) {
+  if (!fishRig) return;
+  const R = fishRig, cam = H.camera.position, F = FS;
+  F.t += dt; if (F.hurt > 0) F.hurt -= dt;
+  if (G.frog === 'fish' && (F.wait -= dt) <= 0 && alive && !G.talk && !G.cine && Math.hypot(p.x - POOL.x, p.z - POOL.z) < 18) fishAppear();
+  const near = alive && Math.hypot(p.x - POOL.x, p.z - POOL.z) < 30;
+  let y = -6, lean = 0, dazed = false, bubbles = false;
+  const circle = () => { const [x, z] = poolAt(F.a, FISH_K); F.x = x; F.z = z; };
+  if (F.mode === 'sleep') { y = -6; }
+  else if (F.mode === 'rise') {   // up in the pool's middle for a look at her, then down again
+    F.x = POOL.x; F.z = POOL.z; const k = F.t;
+    y = k < 0.7 ? -3 + k / 0.7 * 2.3 : k < 2.0 ? -0.7 + Math.sin(k * 3) * 0.08 : -0.7 - (k - 2.0) / 0.5 * 2.3; lean = k < 1.0 ? 0.25 : 0;
+    if (F.t > 0.7 && !F.splashed) { F.splashed = true; burst(F.x, 0.8, F.z, ['#dfeee8', '#ffffff', '#8aa09a'], 30, 1.8); shake(0.3, 0.2); }
+    if (F.t > 2.5) { F.splashed = false; F.mode = 'swim'; F.t = 0; F.a = Math.atan2((p.z - POOL.z) / POOL.rz, (p.x - POOL.x) / POOL.rx) + Math.PI; circle(); }
+  } else if (F.mode === 'swim') {
+    const w = (F.half ? 0.78 : 0.55) * DF().speed;
+    if (F.deep > 0) { F.deep -= dt; if (F.deep <= 0) { F.a = Math.random() * 6.28; sfxAt('bubbles', F, { vol: 0.6 }); } }
+    else { F.a += F.dir * w * dt; if (Math.random() < dt * (F.half ? 0.22 : 0.12)) F.dir *= -1; if (F.half && Math.random() < dt * 0.07) F.deep = 1.4; }
+    circle(); bubbles = F.deep <= 0;
+    if (near) F.cool -= dt;
+    if (F.cool <= 0 && near && F.deep <= 0) { F.mode = 'surface'; F.t = 0; F.spat = false; sfxAt('catfish_splash', F, { vol: 0.6, rate: 1.3 }); }
+  } else if (F.mode === 'surface') {   // up for air: a look at her, a ball of mud (three when he is angry), down again
+    circle(); const k = F.t;
+    y = k < 0.45 ? -3 + k / 0.45 * 2.25 : k < 1.6 ? -0.75 + Math.sin(k * 4) * 0.06 : -0.75 - (k - 1.6) / 0.45 * 2.25; lean = k > 0.55 && k < 0.85 ? 0.3 : 0;
+    if (k > 0.7 && !F.spat) { F.spat = true; if (alive) spitMud(p); }
+    if (k > 2.05) { F.mode = 'swim'; F.t = 0; F.cool = (F.half ? 2.4 : 3.4) * DF().cool + Math.random() * 1.2; }
+  } else if (F.mode === 'dazed') {   // belly up, drifting to the bank of the lantern that dazzled him; stars
+    const k = Math.min(1, F.t / 0.5), e = ease(k); F.x = F.from.x + (F.to.x - F.from.x) * e; F.z = F.from.z + (F.to.z - F.from.z) * e;
+    y = 0.1 + Math.sin(F.t * 2.4) * 0.07; dazed = true; lean = Math.sin(F.t * 3) * 0.05;
+    if ((F.starT = (F.starT || 0) - dt) <= 0) { F.starT = 0.45; burst(F.x, 2.0, F.z, ['#ffe25a', '#fff2b8'], 6, 0.6); }
+    if (F.t > 3.0 * DF().cool + 0.4) { F.mode = 'wake'; F.t = 0; sfxAt('catfish_splash', F, { vol: 0.7 }); burst(F.x, 0.6, F.z, ['#dfeee8', '#ffffff'], 16, 1.1); }
+  } else if (F.mode === 'wake') {   // he rolls over and dives back to his circle
+    y = -0.6 - F.t / 0.5 * 2.4; F.a = Math.atan2((F.z - POOL.z) / POOL.rz, (F.x - POOL.x) / POOL.rx);
+    if (F.t > 0.5) { F.mode = 'swim'; F.t = 0; F.cool = F.half ? 0.6 : 1.8; circle(); }
+  } else if (F.mode === 'calm' || F.mode === 'doze') {   // calmed: afloat by the toad's bank, bobbing, bubbles now and then
+    const k = Math.min(1, F.t / 1.2), e = ease(k); if (F.mode === 'calm' && F.from) { F.x = F.from.x + (F.to.x - F.from.x) * e; F.z = F.from.z + (F.to.z - F.from.z) * e; }
+    y = (G.talk && talkWho === fishNpc ? -0.25 : -0.75) + Math.sin(t * 1.3) * 0.06; if (Math.random() < dt * 0.4) burst(F.x + F.flip * 2.4, 0.3, F.z, ['#dfeee8', '#ffffff'], 2, 0.4);
+  }
+  // bubbles trail his shadow; the shadow under the water while he is down
+  if (bubbles && (F.bub -= dt) <= 0) { F.bub = 0.3; burst(F.x + (Math.random() - 0.5) * 2, 0.25, F.z + (Math.random() - 0.5) * 1.2, ['#e4f2ee', '#ffffff'], 3, 0.45); if (Math.random() < 0.12 && near) sfxAt('bubbles', F, { vol: 0.35 }); }
+  const down = F.mode === 'swim' || (F.mode === 'surface' && y < -1.5) || F.mode === 'wake';
+  const shT = down && F.deep <= 0 ? 0.55 : 0; F.sh += (shT - F.sh) * (1 - Math.exp(-dt * 6));
+  fishShadow.visible = F.sh > 0.01; fishShadow.material.opacity = F.sh;
+  if (fishShadow.visible) { const tx = -Math.sin(F.a) * POOL.rx * F.dir, tz = Math.cos(F.a) * POOL.rz * F.dir; fishShadow.position.set(F.x, 0.06, F.z); fishShadow.rotation.z = groundAng(tx, tz); fishShadow.scale.set(4.2, 1.4, 1); }
+  // the mud balls fly; their shadows darken and grow; a splat stays a little
+  for (let i = F.balls.length - 1; i >= 0; i--) {
+    const b = F.balls[i]; b.t += dt; if (b.t < 0) { b.m.visible = false; continue; } b.m.visible = true; const u = Math.min(1, b.t / b.dur);
+    b.m.position.lerpVectors(b.from, b.to, u); b.m.position.y += Math.sin(u * Math.PI) * b.arc; b.m.rotation.set(0, Math.atan2(cam.x - b.m.position.x, cam.z - b.m.position.z), b.t * 8);
+    b.sh.material.opacity = 0.12 + 0.4 * u; b.sh.scale.setScalar(0.4 + 1.1 * u);
+    if (u < 1) continue;
+    H.scene.remove(b.m); b.sh.visible = false; F.balls.splice(i, 1);
+    sfxAt('mud_spit', b.to, { vol: 0.7, rate: 0.8 }); burst(b.to.x, 0.5, b.to.z, ['#5a4628', '#7a6440', '#4f7a3a'], 14, 1.0);
+    if (alive && Math.hypot(p.x - b.to.x, p.z - b.to.z) < 1.5) hurtHero({ B: { dmg: F.half ? 2 : 1 } });
+    const m = mudSplats.find((s) => !s.visible) || mudSplats[0]; m.visible = true; m.position.set(b.to.x, 0.04, b.to.z); F.splats.push({ m, t: 0, life: 3 });
+  }
+  for (let i = F.splats.length - 1; i >= 0; i--) {
+    const s = F.splats[i]; s.t += dt; const r = 1.3 * Math.min(1, s.t / 0.2); s.m.scale.set(r, r * 0.8, r); s.m.material.opacity = 0.5 * Math.min(1, (s.life - s.t) / 0.8);
+    if (s.t >= s.life) { s.m.visible = false; F.splats.splice(i, 1); }
+  }
+  // the rig: the card faces the lens, sunk below the water's face as far as y says; belly up while dazed
+  R.root.visible = y > -2.9; R.root.position.set(F.x, y, F.z);
+  R.face.rotation.y = Math.atan2(cam.x - F.x, cam.z - F.z);
+  R.body.visible = !dazed; R.dazed.visible = dazed;
+  const wantF = F.mode === 'swim' ? (-Math.sin(F.a) * F.dir >= 0 ? 1 : -1) : p.x >= F.x ? 1 : -1;
+  F.flip += (wantF - F.flip) * (1 - Math.exp(-dt * 6)); if (Math.abs(F.flip) < 0.3) F.flip = 0.3 * Math.sign(wantF);
+  R.face.scale.set(FISH_S * F.flip, FISH_S * (dazed ? 1.35 : 1), FISH_S); R.face.rotation.z = lean * Math.sign(F.flip) + (F.hurt > 0 ? 0.12 : 0);
+}
+function resetFishFight() {
+  if (G.frog !== 'fishFight') return;
+  clearFishFx(); FS.mode = 'sleep'; FS.deep = 0; G.frog = 'fish'; FS.wait = 1.5; for (const l of lanterns) l.cool = 0; ui('stitle7');
+}
+// the stage as the save says (and after the page opens)
+function applyMarshStage() {
+  if (!toadH) return;
+  clearFishFx(); FS.hp = FISH_MAX(); FS.half = false; FS.t = 0; FS.deep = 0; FS.from = null;
+  for (const s of swarms) { s.x = s.home[0]; s.z = s.home[1]; s.vx = s.vz = 0; }
+  frogs.forEach((f, i) => { f.h.group.visible = i < 3 ? !!G.lit[i] : G.frog === 'done'; });
+  for (const l of lanterns) { l.cool = 0; l.flash = 0; }
+  if (frogAt('fishTalk')) { const [cx, cz] = poolAt(TOAD_A, 0.6); FS.mode = 'doze'; FS.x = cx; FS.z = cz; fishNpc.x = cx; fishNpc.z = cz + 1.6; }
+  else { FS.mode = 'sleep'; FS.x = POOL.x; FS.z = POOL.z; fishNpc.x = POOL.x; fishNpc.z = POOL.z; if (G.frog === 'fish') FS.wait = 1.5; }
+}
+// the pearl: while nothing is after her, her hurts mend, a heart every 20 seconds
+function pearlStep(dt, p) {
+  if (!G.pearl || G.dead || G.won || G.hp >= G.maxHp) { G.pearlT = 0; return; }
+  const chased = legendBattle() || beasts.some((b) => !b.dead && !b.dormant && Math.hypot(b.h.group.position.x - p.x, b.h.group.position.z - p.z) < 11);
+  if (chased) { G.pearlT = Math.min(G.pearlT, 10); return; }
+  if ((G.pearlT += dt) < 20) return;
+  G.pearlT = 0; G.hp = Math.min(G.maxHp, G.hp + 1); ui('hearts');
+  burst(p.x, 2.6, p.z, ['#f4f0e8', '#e8dff0', '#ffffff'], 10, 0.8); AU.sfx('crystal_chime', { vol: 0.45, rate: 1.5 });
+}
+// the jar's fireflies round her (the swarms she carries, and the toad's gift for good)
+function carriedStep(t, p) {
+  const n = G.ffjar ? 8 : G.frog === 'lights' ? Math.min(carried.n, inJar() * 6) : 0;
+  carried.m.visible = n > 0; if (n) flyCloud(carried, p.x, 2.0, p.z, 1.1, t, n);
+}
+function marshStep(t, dt, p, alive) { toadStep(t, dt, p, alive); swarmsStep(t, dt, p, alive); lanternsStep(t, dt, p); fishStep(t, dt, p, alive); pearlStep(dt, p); carriedStep(t, p); }
+// the toad's and the catfish's lines
+const SAY_TOAD = {
+  meet: () => ({ lines: ['개굴… 거기 누구냐? 눈이 침침해서 원… 아, 지나가는 길손이로구나.',
+    '나는 이 늪에서 백 년을 산 <b>두꺼비</b>란다. 늪 개구리들의 <b>합창단</b>을 이끌고 있지.',
+    '그런데 요즘 늪이 캄캄해졌어. 밤마다 늪을 밝히던 <b>반딧불이</b>들이 안개 속으로 흩어져 돌아오질 않는구나. 이 <b>깊은 웅덩이</b> 둘레의 <b>돌등 세 개</b>도 다 꺼져 버렸고.',
+    '캄캄하니 개구리들이 무서워서 노래를 못 해. 늪 곳곳의 다른 웅덩이 가에 반딧불이 <b>세 무리</b>가 헤매고 있을 게다.',
+    '반딧불이는 겁이 많아 스르르 달아난단다. 몰아넣고 지팡이로 살살 휘저어 병에 담아 오너라. 그리고 꺼진 돌등을 <b>톡</b> 치면 그 안으로 들어갈 거다.'],
+    then: () => { setFrog('lights'); } }),
+  lights: () => ({ lines: [litN() ? `돌등이 ${litN()}개 밝혀졌구나. 개구리들이 하나둘 연잎 위로 올라오는구먼.` : '반딧불이 무리는 늪의 다른 웅덩이 가에서 반짝이고 있을 게다.',
+    inJar() ? '병 속의 반딧불이는 꺼진 돌등을 톡 쳐서 넣어 주렴.' : '스르르 달아나거든 몰아넣고 가까이에서 휘두르려무나.'] }),
+  fish: () => ({ lines: ['저 웅덩이 바닥에는 <b>메기 대왕 먹보</b>가 산단다. 웅덩이가 끓는 걸 보니 단단히 성이 났구나…',
+    '먹보는 물속에선 그림자만 보이고, 몸이 미끌미끌해서 지팡이가 안 들어. 하지만 반딧불이 빛에는 눈이 부셔 꼼짝을 못 하지.',
+    '그림자가 돌등 곁을 지날 때 돌등을 톡 쳐라. 번쩍하면 배를 뒤집고 둥둥 뜰 게다.'] }),
+  back: () => ({ lines: ['뭐라고? 먹보 녀석이 시끄러워서 잠을 못 자 돌등을 껐다고? 허허허, 그 녀석은 백 년 전에도 잠투정이 심했지.',
+    '그렇다면 오늘부터 우리 합창단은 밤마다 먹보를 위해 <b>자장가</b>를 부르마. 들어 보련? 개굴개굴, 개굴개굴…',
+    '고맙다, 길손아. 반딧불이 몇 마리가 너를 따라가고 싶다는구나. 이 <b>반딧불이 병</b>을 가져가거라. <small>반딧불이 병 · 반딧불이가 곁을 맴돌고, 광산 등불이 더 밝아져요</small>'],
+    then: () => { G.ffjar = true; ui('qstaff'); setFrog('done', false); AU.jingle('win'); frogs[3].h.group.visible = true; FS.sing = 0.6; FS.mode = 'doze'; save.now();
+      burst(TOAD_AT[0], 2.4, TOAD_AT[1], ['#f4ff9a', '#6aa848', '#ffffff'], 30, 1.4); note('<small>두꺼비 영감의 선물</small>반딧불이 병 · 반딧불이가 곁을 맴돌아요', 4.6); } }),
+  done: () => ({ lines: ['개굴… 들리니? 우리 합창단이 다시 노래한단다. 먹보도 코를 골며 잘 자고.', '반딧불이들 잘 데리고 다니거라.'] }),
+};
+SAY_TOAD.fishFight = SAY_TOAD.fishTalk = SAY_TOAD.fish;
+const SAY_FISH = {
+  fishTalk: () => ({ lines: ['꾸르륵… 아이고 눈부셔. 그만, 그만하게 꼬마 손님.',
+    '나는 이 웅덩이 바닥에서 삼백 년째 낮잠을 자는 <b>메기 대왕 먹보</b>일세. 그런데 요즘 밤마다 개구리들이 어찌나 울어 대는지, 한숨도 못 잤다네.',
+    '그래서 물방울을 뿜어 돌등을 꺼 버리고, 반딧불이들을 안개 속으로 쫓아 버렸지. 캄캄하면 개구리들도 조용해질 테니까.',
+    '…허허, 생각해 보니 내가 심술을 부렸군. 두꺼비 영감과 이야기해 보겠네. 자장가라면 들어 줄 만하지.',
+    '이건 미안한 마음일세. 웅덩이 바닥에서 주운 <b>늪 진주</b>야. 지니고 있으면 다친 데가 천천히 아문다네. <small>늪 진주 · 짐승에게 쫓기지 않을 때 마음이 조금씩 차올라요</small>'],
+    then: () => { G.pearl = true; ui('qstaff'); setFrog('back'); FS.mode = 'doze'; sfxAt('bubbles', FS, { vol: 0.7 });
+      note('<small>메기 대왕의 선물</small>늪 진주 · 쫓기지 않을 때 마음이 조금씩 차올라요', 4.2); setTimeout(() => note(`<small>안개 늪의 반딧불이</small>${KQUEST.back.title}`, 3.4), 4300); } }),
+  back: () => ({ lines: ['두꺼비 영감에게 가 보게. 꾸르륵.'] }),
+  done: () => ({ lines: ['개구리들 자장가가 제법이야… 하아암… 꾸르륵.', '진주는 잘 지니고 있나? 꾸르르…'] }),
+};
 // the music and the light of the legends' fights
 const legendBattle = () => {
   const p = hero(), king = spiderKing();
   return (G.tale === 'witchFight' && WS.mode !== 'hidden' && Math.hypot(p.x - witchAt().x, p.z - witchAt().z) < 36) || (G.tale === 'spiritFight' && Math.hypot(p.x - SPIRIT.x, p.z - SPIRIT.z) < 36)
     || (inMine(p) && king && !king.dead && !king.dormant)
     || (G.gob === 'gobFight' && CB.mode !== 'hidden' && Math.hypot(p.x - GOB_CAMP.x, p.z - GOB_CAMP.z) < 34) || (G.gob === 'eagleFight' && Math.hypot(p.x - EAGLE_AT.x, p.z - EAGLE_AT.z) < 40)
-    || (G.crane === 'owlFight' && Math.hypot(p.x - OWL_AT.x, p.z - OWL_AT.z) < 36);
+    || (G.crane === 'owlFight' && Math.hypot(p.x - OWL_AT.x, p.z - OWL_AT.z) < 36) || (G.frog === 'fishFight' && Math.hypot(p.x - POOL.x, p.z - POOL.z) < 34);
 };
-function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); craneStep(t, dt, p, alive); owlStep(t, dt, p, alive); whistleStep(t, dt, p); }
+function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); craneStep(t, dt, p, alive); owlStep(t, dt, p, alive); whistleStep(t, dt, p); marshStep(t, dt, p, alive); }
 
 let talkWho = null;
 function startTalk(who = nearestNpc()) {
   if (!who) return;
-  const s = who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
+  const s = who === toadNpc ? (SAY_TOAD[G.frog] || SAY_TOAD.done)() : who === fishNpc ? (SAY_FISH[G.frog] || SAY_FISH.done)() : who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who; if (who === giantNpc) who.who = GNAME();
   G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who));
 }
-const VOICE = (who) => (who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
+const VOICE = (who) => (who === toadNpc ? 46 : who === fishNpc ? 34 : who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
 const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
 function showTalk() {
   const ch = choosing() ? `<div class="choices">${G.talk.choices.map((c, i) => `<div class="ch${i === G.talk.sel ? ' on' : ''}">${c}</div>`).join('')}</div>` : '';
@@ -4391,7 +4835,7 @@ function drawMap(t) {
     const pr = (out ? 4.5 : 6) * (1 + 0.2 * Math.sin(t * 4 + 1)); g.strokeStyle = '#4f7d36'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#6f9a45', out ? 0.75 : 0.3); g.fill();
   }
   // the mine's errand (teal) and the legend's (plum)
-  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e'], [gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, '#4f6d2a', '#8ab35a'], [craneLive() ? CQUEST[G.crane].to?.() : null, '#3a6a8a', '#7fb0d0']]) {
+  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e'], [gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, '#4f6d2a', '#8ab35a'], [craneLive() ? CQUEST[G.crane].to?.() : null, '#3a6a8a', '#7fb0d0'], [frogLive() ? KQUEST[G.frog].to?.() : null, '#4a6a2a', '#a8c86a']]) {
     if (!to) continue;
     let tx = MX(to.x), tz = MZ(to.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
     tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
@@ -4467,7 +4911,7 @@ function strike() {
     sound(0.3, false); AU.sfx('hit', { vol: 0.9 }); const [, ouch, r] = BEAST_VOICE[b.kind]; sfxAt(ouch, q, { vol: b.hp <= 0 ? 0.9 : 0.7, rate: r });
     if (b.hp <= 0) defeat(b);
   }
-  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p);
+  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p) + strikeMarsh(p);
   if (hit && (G.quest === 'chief' || G.quest === 'bear')) ui();
   if (!hit) pickFrom(p);
 }
@@ -4528,7 +4972,7 @@ function faint() {
 }
 // she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
 const WAKE_AT = () => { const p = hero(); if (inMine(p)) return [MINE_DOOR[0], MINE_DOOR[1], '광산 입구'];
-  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x + 2.5, WITCH.z + 3.5, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
+  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x + 2.5, WITCH.z + 3.5, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(frogAt('lights') ? [[TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.2, '두꺼비 영감']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
     ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8, '농부 아저씨']] : []), ...(ranger && !['none', 'rumor'].includes(G.giant) ? [[RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6, '산지기 아주머니']] : [])];
   return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
 function revive() {
@@ -4536,7 +4980,7 @@ function revive() {
   const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]); if (lazy) stream(true);
   H.fold(H.hero, true, 0);
   for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
-  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight(); resetOwlFight();
+  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight(); resetOwlFight(); resetFishFight();
   ui();
 }
 const moveBeast = (b, dx, dz) => {
@@ -4547,8 +4991,8 @@ const moveBeast = (b, dx, dz) => {
 // the errand arrow: from her to the goal as the camera sees it, turned in the ledger
 function pointArrow() {
   const gTo = giantLive() ? GQUEST[G.giant].to?.() : null, fTo = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
-  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, cTo = craneLive() ? CQUEST[G.crane].to?.() : null;
-  const to = (G.region === 'mine' && mTo) || ((G.region === 'marsh' || G.region === 'snow') && tTo) || (G.region === 'snow' && cTo) || (G.region === 'wood' && wTo) || (G.region === 'giant' && gTo) || QUEST[G.quest].to?.() || gTo || tTo || wTo || cTo || mTo || fTo;
+  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, cTo = craneLive() ? CQUEST[G.crane].to?.() : null, kTo = frogLive() ? KQUEST[G.frog].to?.() : null;
+  const to = (G.region === 'mine' && mTo) || ((G.region === 'marsh' || G.region === 'snow') && tTo) || (G.region === 'snow' && cTo) || (G.region === 'marsh' && kTo) || (G.region === 'wood' && wTo) || (G.region === 'giant' && gTo) || QUEST[G.quest].to?.() || gTo || tTo || wTo || cTo || kTo || mTo || fTo;
   if (!to || !arrowEl) { if (arrowEl) arrowEl.style.opacity = 0; return; }
   const p = hero(); _a.set(p.x, p.y + 1, p.z).project(H.camera); _b.set(to.x, 1, to.z).project(H.camera);
   const ang = Math.atan2((_b.x - _a.x) * H.camera.aspect, _b.y - _a.y), d = Math.hypot(to.x - p.x, to.z - p.z);
@@ -4673,7 +5117,7 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 const save = (() => {
   let soonT = -1, tickT = 0;
   const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, crane: G.crane, chicks: [...G.chicks], scarf: G.scarf, whistle: G.whistle, toldChick: G.toldChick, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, crane: G.crane, chicks: [...G.chicks], scarf: G.scarf, whistle: G.whistle, toldChick: G.toldChick, frog: G.frog, swarms: [...G.swarms], lit: [...G.lit], pearl: G.pearl, ffjar: G.ffjar, toldSwarm: G.toldSwarm, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
@@ -4699,6 +5143,8 @@ function applySave(d) {
   G.egg = !!d.egg || G.gob === 'egg'; G.pouch = !!d.pouch || gobAt('egg'); G.ride = !!d.ride || G.gob === 'done'; G.toldGob = !!d.toldGob;
   G.crane = CQUEST[d.crane] ? d.crane : 'none'; if (G.crane === 'owlFight') G.crane = 'owl'; G.chicks = [0, 1, 2, 3].map((i) => (d.chicks?.[i] || craneAt('owl') ? 1 : 0));
   G.scarf = !!d.scarf || craneAt('owl'); G.whistle = !!d.whistle || G.crane === 'done'; G.toldChick = !!d.toldChick; G.whistleT = 0;
+  G.frog = KQUEST[d.frog] ? d.frog : 'none'; if (G.frog === 'fishFight') G.frog = 'fish'; G.swarms = [0, 1, 2].map((i) => (d.swarms?.[i] || frogAt('fish') ? 1 : 0)); G.lit = [0, 1, 2].map((i) => (d.lit?.[i] || frogAt('fish') ? 1 : 0));
+  G.pearl = !!d.pearl || frogAt('back'); G.ffjar = !!d.ffjar || G.frog === 'done'; G.toldSwarm = !!d.toldSwarm; G.pearlT = 0;
   applyGiantStage(); applyLegendStage();
   ui();
 }
@@ -4807,7 +5253,7 @@ function releaseCamera() {
 const CS = { on: false, k: 0, want: 0, kind: null, who: null, t: 0, hold: 0, push: 0, anchor: new V3(), goal: { pos: new V3(), look: new V3() }, cur: { pos: new V3(), look: new V3() }, fresh: true };
 const _wp = new V3(), _wl = new V3(), _pp = new V3(), _pl = new V3(), _cb = new THREE.Box3(), _cr = new THREE.Raycaster();
 const DEG = Math.PI / 180;
-const npcBody = (o) => (o === gobNpc ? gobH?.group : o === eagleNpc ? eagleRig?.root : o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
+const npcBody = (o) => (o === toadNpc ? toadH?.group : o === fishNpc ? fishRig?.root : o === craneNpc ? craneH?.group : o === owlNpc ? owlRig?.root : o === gobNpc ? gobH?.group : o === eagleNpc ? eagleRig?.root : o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
 function lensAt(out, look, yawD, pitD, dist) { const a = yawD * DEG, b = pitD * DEG; return out.set(look.x + Math.sin(a) * Math.cos(b) * dist, look.y + Math.sin(b) * dist, look.z + Math.cos(a) * Math.cos(b) * dist); }
 function shotCards(look, r, skip) {   // the standing cards near enough to the shot to get in its way
   return H.hinges.filter((h) => !skip.includes(h.group) && h.group.visible && Math.hypot(h.group.position.x - look.x, h.group.position.z - look.z) < r).map((h) => h.group);
@@ -5079,7 +5525,7 @@ if (capture || Q.has('play') || flags.TEST) {
   if (goNew) setMode('story'); else setMode('title');
 }
 window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, hurtHero, QUEST, act2, look, rebuildHero, save, applySave, readSave,
-  OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers,
+  OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers, FS, KQUEST, setFrog, swarms, lanterns, frogs, applyMarshStage, strikeMarsh, toadNpc: () => toadNpc, fishNpc: () => fishNpc, fishRig: () => fishRig, POOL, LANTERN_A, poolAt,
   CB, ES, WQUEST, setGob, checkGob, applyWoodStage, applySave, saveNow: () => save.now(), readSave, eagleFly, gobLurkers, gobCrew, gobStumps, gobNpc: () => gobNpc, eagleNpc: () => eagleNpc, gobH: () => gobH, eagleRig: () => eagleRig, campEgg: () => campEgg, nestEgg: () => nestEgg,
   MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
 
