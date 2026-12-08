@@ -104,11 +104,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd36b;outline-offse
   <header class="hud">
     <div>
       <h1>귀신의 집 사다리</h1>
-      <p class="sub">이름을 적고 출발. 할로윈 친구들이 3명, 3명, 4명씩 차례로 숲속 꼬불꼬불한 오솔길을 뚜벅뚜벅 내려가요. 같은 문으로 모인 친구끼리 만세!</p>
+      <p class="sub">이름을 적고 출발. 할로윈 친구들이 3명씩 차례로 숲속 꼬불꼬불한 오솔길을 뚜벅뚜벅 내려가요. 같은 문으로 모인 친구끼리 만세!</p>
     </div>
     <div class="ctl">
       <div id="cnts" style="display:flex;flex-wrap:wrap;gap:6px"></div>
       <span class="sum" id="sum"></span>
+      <button class="btn" id="ppl" type="button" aria-label="인원 9명 또는 10명 바꾸기">인원 10명</button>
       <button class="btn" id="snd" type="button">소리 켜짐</button>
       <button class="btn" id="spd" type="button">보통 걸음</button>
       <button class="btn" id="mix" type="button">사다리 섞기</button>
@@ -118,7 +119,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd36b;outline-offse
   <section id="res" aria-live="polite"></section>
   <div class="hint" id="hint">캐릭터 아래 칸에 이름을 적어요 · 캐릭터를 누르면 할로윈 의상이 바뀌어요 · 처음 이름은 예시예요</div>
   <section id="title" aria-label="시작 화면">
-    <div><p class="kick">뱀파이어 백작의 초대장</p><h2>귀신의 집 사다리</h2><p class="tag">보름달 뜨는 밤, 백작의 성에 친구 열 명이 초대받았어요. 사다리를 다 내려오면 누가 어느 조가 될까요?</p></div>
+    <div><p class="kick">뱀파이어 백작의 초대장</p><h2>귀신의 집 사다리</h2><p class="tag">보름달 뜨는 밤, 백작의 성에 친구들이 초대받았어요. 사다리를 다 내려오면 누가 어느 조가 될까요?</p></div>
     <div class="bot"><button id="startBtn" type="button">게임 시작</button><p class="tiny">화면을 누르면 음악이 나와요</p></div>
   </section>
   <div id="bubble" aria-hidden="true">어서 오너라… 오늘 밤 사다리를 타 보겠느냐?</div>
@@ -134,7 +135,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
-const N=10,ROWS=23,SP=1.7,LEN=46,SLOTZ=1.4,GATEZ=4.6,ZONEZ=6.6,DX=[-6,0,6],STEP=1.2,AMP=2.6,K=6*Math.PI/LEN;
+let N=10;const ROWS=23,SP=1.7,LEN=46,SLOTZ=1.4,GATEZ=4.6,ZONEZ=6.6,DX=[-6,0,6],STEP=1.2,AMP=2.6,K=6*Math.PI/LEN;
 const TEAMS=[{k:'A',c:'#ff8a1f',m:'호박 도깨비'},{k:'B',c:'#5ee0ff',m:'꼬마 유령'},{k:'C',c:'#b47cff',m:'박쥐'}];
 const COS=[
   {id:'witch',n:'마녀',c:'#6a3dad',t:'#a66bff'},
@@ -155,23 +156,27 @@ const laneX=i=>(i-(N-1)/2)*SP;
 /* winding ladder: every lane follows the same S-curve plus its own small wobble */
 const sway=v=>AMP*Math.sin(v*K)*Math.min(1,v/4)*Math.min(1,(LEN-v)/4);
 /* the trails part around the Count's coffin in the middle of the course */
-const COFV=23,COFZ=-LEN+COFV,cofK=v=>Math.exp(-(((v-COFV)/3.8)**2));
+const COFV=23,COFG=()=>Math.ceil((N-1)/2)-1,COFZ=-LEN+COFV,cofK=v=>Math.exp(-(((v-COFV)/3.8)**2));
 /* rolling hills and hollows along the course: flat at the start line, the exits, by the walls, and a little hilltop for the coffin */
 const sstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)},COFH=1.2;
 const GH=(x,z)=>{const env=sstep(-LEN+2.5,-LEN+8,z)*(1-sstep(-7.5,-2.5,z))*(1-sstep(9.8,12.2,Math.abs(x)));
   const h=(1.05*Math.sin((z+LEN)*.29-.9)+.5*Math.sin(x*.42+z*.17+1.3)+.32*Math.cos(x*.27-z*.23))*env;
   return lerp(h,COFH,1-sstep(1,2.1,Math.hypot(x/1.7,(z-COFZ)/2.4)))};
-const W=(i,v,o=new V3())=>{const c=cofK(v);o.set(laneX(i)+(i<(N-1)/2?-1:1)*.55*c+(sway(v)+.24*Math.sin(v*1.15+i*1.7)*Math.min(1,v/3)*Math.min(1,(LEN-v)/3))*(1-c),0,-LEN+v);o.y=GH(o.x,o.z);return o};
+const W=(i,v,o=new V3())=>{const c=cofK(v);o.set(laneX(i)+(i<(N-1)/2?-.55:N%2?1.45:.55)*c+(sway(v)+.24*Math.sin(v*1.15+i*1.7)*Math.min(1,v/3)*Math.min(1,(LEN-v)/3))*(1-c),0,-LEN+v);o.y=GH(o.x,o.z);return o};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let st={v:2,names:SAMPLE.slice(),counts:[3,3,4],looks:Array(N).fill(0),fast:false,sound:true};
+let st={v:2,n:10,names:SAMPLE.slice(),counts:[3,3,4],looks:Array(10).fill(0),fast:false,sound:true};
 try{const s=JSON.parse(localStorage.getItem('haunted-ladder')||'null');if(s)merge(s)}catch(e){}
 const hd=window.claude?.hot?.data;if(hd)merge(hd);
 window.claude?.hot?.snapshot?.(()=>st);
+N=st.n;if(sumOf(st.counts)!==N)st.counts=defCounts();
+function sumOf(a){return a.reduce((x,y)=>x+y,0)}
+function defCounts(){return N===9?[3,3,3]:[3,3,4]}
 function merge(s){
-  if(Array.isArray(s.names)&&s.names.length===N)st.names=s.names.map(x=>String(x??'').slice(0,6));
-  if(s.v>=2&&Array.isArray(s.counts)&&s.counts.length===3&&s.counts.every(n=>Number.isInteger(n)&&n>=0&&n<=N))st.counts=s.counts.slice();
-  if(Array.isArray(s.looks)&&s.looks.length===N)st.looks=s.looks.map(n=>Number.isInteger(n)&&n>=0?n:0);
+  if(s.n===9||s.n===10)st.n=s.n;
+  if(Array.isArray(s.names)&&s.names.length===10)st.names=s.names.map(x=>String(x??'').slice(0,6));
+  if(s.v>=2&&Array.isArray(s.counts)&&s.counts.length===3&&s.counts.every(n=>Number.isInteger(n)&&n>=0&&n<=10))st.counts=s.counts.slice();
+  if(Array.isArray(s.looks)&&s.looks.length===10)st.looks=s.looks.map(n=>Number.isInteger(n)&&n>=0?n:0);
   if(typeof s.fast==='boolean')st.fast=s.fast;if(typeof s.sound==='boolean')st.sound=s.sound;
 }
 const save=()=>{try{localStorage.setItem('haunted-ladder',JSON.stringify(st))}catch(e){}};
@@ -375,7 +380,7 @@ function genRungs(){
     const s=Math.random()<.6?(Math.random()<.5?-1:1)*(.3+Math.random()*.5)*RS:0;
     out.push({g,va:v-s/2,vb:v+s/2,bow:(Math.random()-.5)*1.4})}));
   out.forEach(R=>{const a=W(R.g,R.va),b=W(R.g+1,R.vb),m=a.clone().add(b).multiplyScalar(.5);m.z+=R.bow;R.curve=new THREE.QuadraticBezierCurve3(a,m,b)});
-  out=out.filter(R=>!(R.g===(N/2-1)&&Math.max(R.va,R.vb)>COFV-2.6&&Math.min(R.va,R.vb)<COFV+2.6));
+  out=out.filter(R=>!(R.g===COFG()&&Math.max(R.va,R.vb)>COFV-2.6&&Math.min(R.va,R.vb)<COFV+2.6));
   /* magic portals: step in at one lane, pop out at a far one (edge to edge first) */
   const WV=[40.8,...[3.2,11.7,16.4,30.6].sort(()=>Math.random()-.5)],pairs=[[0,N-1]];
   for(let t=0;t<50;t++){const a=Math.floor(Math.random()*N),b=Math.floor(Math.random()*N),lo=Math.min(a,b),hi=Math.max(a,b);if(hi-lo>=4&&!pairs.some(q=>q[0]===lo||q[1]===hi||q[0]===hi||q[1]===lo)){pairs.push([lo,hi]);if(pairs.length>=3)break}}
@@ -413,7 +418,7 @@ const portalAt=(lane,p)=>portals.find(o=>o.lane===lane&&Math.abs(o.g.position.z-
 function buildDecor(){
   const bushes=[],grass=[],mush=[],rocks=[];
   for(let g=0;g<N-1;g++)for(let v=1.8;v<LEN-1.4;v+=1.2){const vv=v+(Math.random()-.5)*.5;
-    if(g===N/2-1&&Math.abs(vv-COFV)<2.6)continue;
+    if(g===COFG()&&Math.abs(vv-COFV)<2.6)continue;
     if(rungs.some(R=>R.warp&&Math.abs(vv-R.va)<1.4&&(g===R.g||g===R.g-1||g===R.gb||g===R.gb-1)))continue;
     if(rungs.some(R=>R.g===g&&vv>Math.min(R.va,R.vb)-.9-Math.abs(R.bow)*.5&&vv<Math.max(R.va,R.vb)+.9+Math.abs(R.bow)*.5))continue;
     const a=W(g,vv),b=W(g+1,vv),x=(a.x+b.x)/2,z=a.z,r=Math.random();
@@ -464,7 +469,7 @@ function drawTrails(){const g=maskC.getContext('2d'),U=MW/30,PX=x=>(x+15)*U,PY=z
   g.globalAlpha=1;for(let k=0;k<5200;k++){const x=Math.random()*MW,y=Math.random()*MH,r=.6+Math.random()*2.6;g.fillStyle=`rgba(0,0,0,${.15+Math.random()*.45})`;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
   maskTex.needsUpdate=true}
 const tiles=[];
-function makeTiles(){for(let i=0;i<N;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.25,1.25),M({map:qTex,roughness:.6,emissive:'#ffffff',emissiveMap:qTex,emissiveIntensity:.25}));m.rotation.x=-Math.PI/2;m.position.set(W(i,LEN).x,.03,SLOTZ);m.receiveShadow=true;m.visible=false;scene.add(m);tiles.push(m)}}
+function makeTiles(){for(let i=0;i<10;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(1.25,1.25),M({map:qTex,roughness:.6,emissive:'#ffffff',emissiveMap:qTex,emissiveIntensity:.25}));m.rotation.x=-Math.PI/2;m.position.set(W(i,LEN).x,.03,SLOTZ);m.receiveShadow=true;m.visible=false;scene.add(m);tiles.push(m)}}
 function resetTiles(){tiles.forEach(t=>{t.material.map=qTex;t.material.emissiveMap=qTex;t.material.emissiveIntensity=.25;t.material.needsUpdate=true})}
 function revealTile(col){const k=slots[col],t=tiles[col];t.material.map=letterTex[k];t.material.emissiveMap=letterTex[k];t.material.emissiveIntensity=1.1;t.material.needsUpdate=true;t.userData.pop=1}
 
@@ -594,7 +599,7 @@ function computePaths(){
   chars.forEach(c=>{const f=follow(c.i);c.f=f;c.end=f.end;c.team=slots[f.end]});
   /* rounds: lanes 1-3, 4-6, 7-10 walk one group at a time; inside a round everyone lands on the same beat,
      except in the last round, where one straggler (preferably completing the biggest team) arrives alone */
-  let o=0;rounds=RN.map(n=>{const r=chars.slice(o,o+n);o+=n;return r});chars.forEach(c=>c.rd=rounds.findIndex(r=>r.includes(c)));
+  let o=0;rounds=(N===9?[3,3,3]:RN).map(n=>{const r=chars.slice(o,o+n);o+=n;return r});chars.forEach(c=>c.rd=rounds.findIndex(r=>r.includes(c)));
   const fin=rounds[rounds.length-1],big=Math.max(...st.counts),cand=fin.filter(c=>st.counts[c.team]===big),cl=cand.length?cand:fin,last=cl[Math.floor(Math.random()*cl.length)];
   chars.forEach(c=>c.last=c===last);
   TEAMS.forEach((t,k)=>chars.filter(c=>c.team===k).sort((a,b)=>(a.rd-b.rd)||(a.last-b.last)||(a.end-b.end)).forEach((c,j)=>c.rank=j));
@@ -743,10 +748,10 @@ function buildUI(){
 }
 function renderCnts(){$('#cnts').innerHTML=TEAMS.map((t,k)=>`<div class="cnt" style="--tc:${t.c}"><b>${t.k}</b><button type="button" data-k="${k}" data-d="-1" aria-label="${t.k}조 인원 줄이기">−</button><span>${st.counts[k]}</span><button type="button" data-k="${k}" data-d="1" aria-label="${t.k}조 인원 늘리기">+</button></div>`).join('')}
 $('#cnts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||phase!=='setup')return;const k=+b.dataset.k,v=st.counts[k]+(+b.dataset.d);if(v<0||v>N)return;st.counts[k]=v;save();renderCnts();shuffleSlots();setCtl()});
-function setCtl(){const s=sum(),ok=s===N,el=$('#sum');el.textContent=ok?`합계 ${s}명`:`합계 ${s}명 · 10명에 맞춰 주세요`;el.classList.toggle('bad',!ok);
+function setCtl(){const s=sum(),ok=s===N,el=$('#sum');el.textContent=ok?`합계 ${s}명`:`합계 ${s}명 · ${N}명에 맞춰 주세요`;el.classList.toggle('bad',!ok);
   goBtn.textContent=phase==='done'?'다시 보기':'출발!';goBtn.disabled=phase==='setup'?!ok:phase!=='done';
   mixBtn.disabled=!ok||(phase!=='setup'&&phase!=='done');$('#cnts').querySelectorAll('button').forEach(b=>b.disabled=phase!=='setup');
-  $('#snd').textContent=st.sound?'소리 켜짐':'소리 꺼짐';$('#spd').textContent=st.fast?'빠른 걸음':'보통 걸음';
+  $('#snd').textContent=st.sound?'소리 켜짐':'소리 꺼짐';$('#ppl').textContent=`인원 ${N}명`;$('#ppl').disabled=phase!=='setup';$('#spd').textContent=st.fast?'빠른 걸음':'보통 걸음';
   namesEl.classList.toggle('hide',phase!=='setup');$('.sub').style.visibility=phase==='setup'?'':'hidden';$('#hint').style.display=phase==='setup'?'':'none'}
 function showMsg(t,ms,pri=0){const now=performance.now();if(pri<(showMsg.pri||0)&&now<(showMsg.until||0))return;showMsg.pri=pri;showMsg.until=ms?now+ms:0;msgEl.textContent=t;msgEl.classList.add('on');clearTimeout(showMsg.h);if(ms)showMsg.h=setTimeout(()=>msgEl.classList.remove('on'),ms)}
 function teamNames(k){return chars.filter(c=>c.team===k).sort((a,b)=>a.rank-b.rank).map(c=>`${nm(c.i)}(${cos(c.i).n})`)}
@@ -827,7 +832,7 @@ function fitDist(halfW){const a=camera.aspect,t=Math.tan(THREE.MathUtils.degToRa
 function camTarget(){
   let dist,elev;
   if(phase==='setup'){tl.set(0,1.05,-LEN+.6);dist=fitDist(9.2);elev=.13}
-  else if(phase==='count'&&countT<-.4&&drac.state==='wake'){tl.set(0,1.05+COFH,COFZ+.4);dist=6.2;elev=.3}
+  else if(phase==='count'&&countT<-.4&&drac.state==='wake'){tl.set(0,1.05+COFH+1.1*ease(clamp((drac.t-2.2)/.9,0,1)),COFZ+.4);dist=6.2+3*ease(clamp((drac.t-2.2)/.9,0,1));elev=.3}
   else if(phase==='count'&&countT<-.4){tl.set(0,0,-LEN/2+3);dist=Math.max(fitDist(13),LEN*.95);elev=1.05}
   else if(phase==='count'){const a=avg();let hw=0;active.forEach(c=>hw=Math.max(hw,Math.abs(c.root.position.x-a.x)));tl.set(a.x*.85,1,-LEN+2.2);dist=fitDist(Math.max(4.6,hw+2));elev=.42}
   else if(phase==='walk'&&gag&&gag.state===2){const p=gag.c.root.position;tl.set(p.x*.9,.9+(gag.c.gy||0),p.z+.3);dist=fitDist(5);elev=.36}
@@ -1023,7 +1028,8 @@ const coffin=(()=>{const g=new THREE.Group();g.position.set(0,COFH,COFZ);scene.a
   g.traverse(o=>{if(o.isMesh&&o!==vel){o.castShadow=true;o.receiveShadow=true}});
   return{g,hinge,light,lidGem}})();
 const drac=(()=>{const y=new THREE.Group(),p=new THREE.Group();y.add(p);scene.add(y);const v=makeDracula(p);v.root.scale.setScalar(.95);const aura=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:'#ff2a3c',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));aura.scale.set(2.6,3.2,1);aura.position.set(0,1.05,-.35);y.add(aura);return{y,p,v,aura,state:'sleep',t:0,ph:0,laughed:false}})();
-function dracReset(){const D=drac;D.state='sleep';D.t=0;D.ph=0;D.flags={};D.y.position.set(0,COFH+.5,COFZ+1.02);D.y.rotation.y=0;D.p.rotation.x=-Math.PI/2;
+const DS=1.9;function dracSize(k){const D=drac;D.v.root.scale.setScalar(k);D.aura.scale.set(2.75*k,3.4*k,1);D.aura.position.y=1.1*k}
+function dracReset(){const D=drac;dracSize(.95);D.y.visible=false;D.state='sleep';D.t=0;D.ph=0;D.flags={};D.y.position.set(0,COFH+.5,COFZ+1.02);D.y.rotation.y=0;D.p.rotation.x=-Math.PI/2;
   coffin.hinge.rotation.z=0;coffin.light.intensity=0;D.aura.material.opacity=0;D.v.legs.forEach(l=>l.rotation.x=0);D.v.arms.forEach((a,k)=>a.rotation.set(-1.35,0,k?.55:-.55));D.v.body.position.y=0;D.v.head.rotation.set(0,0,0)}
 dracReset();
 function dracWake(){drac.state='wake';drac.t=0;drac.flags={}}
@@ -1031,9 +1037,9 @@ function rearWalker(){let r=null;active.forEach(c=>{if(!c.arrived&&(!r||c.root.p
 function dracStep(dt){const D=drac,V=D.v,once=k=>!D.flags[k]&&(D.flags[k]=true);D.t+=dt;const t=D.t;
   if(D.state==='sleep')return;
   if(D.state==='wake'){
-    if(t>.9&&once('lid')){sfx.thunder();flashV=.8;trauma=Math.min(1,trauma+.35);sfx.creak()}
+    if(t>.9&&once('lid')){D.y.visible=true;sfx.thunder();flashV=.8;trauma=Math.min(1,trauma+.35);sfx.creak()}
     const u=clamp((t-.9)/.75,0,1);coffin.hinge.rotation.z=-1.95*ease(u)+(u>=1?Math.sin((t-1.65)*9)*Math.exp(-(t-1.65)*4)*.08:0);coffin.light.intensity=3.2*u;
-    const r=clamp((t-1.8)/1.05,0,1);D.p.rotation.x=-Math.PI/2*(1-ease(r));
+    const r=clamp((t-1.8)/1.05,0,1);D.p.rotation.x=-Math.PI/2*(1-ease(r));dracSize(lerp(.95,DS,ease(clamp((t-2.2)/.9,0,1))));
     if(t>1.9&&once('msg'))showMsg('관이 열렸다! 드라큘라가 깨어났다!',1800,2);
     if(t>2.5&&once('laugh'))play('vlaugh')||sfx.growl();
     const a=clamp((t-2.6)/.5,0,1);V.arms[0].rotation.set(lerp(-1.35,-.2,a),0,lerp(-.55,-1.85,a));V.arms[1].rotation.set(lerp(-1.35,-1.1,a),0,lerp(.55,.2,a));
@@ -1043,12 +1049,12 @@ function dracStep(dt){const D=drac,V=D.v,once=k=>!D.flags[k]&&(D.flags[k]=true);
     const r=rearWalker();if(r)V.head.rotation.y=lerp(V.head.rotation.y,clamp(Math.atan2(r.root.position.x-D.y.position.x,r.root.position.z-D.y.position.z)*.5,-.8,.8),1-Math.exp(-dt*3));
     if(phase==='walk'&&r&&r.root.position.z>D.y.position.z+.6){D.state='follow';showMsg('드라큘라가 따라온다…!',1500,1);sfx.growl()}return}
   if(D.state==='follow'||D.state==='stop'){const r=rearWalker(),P=D.y.position;let tx=P.x,tz=P.z;
-    if(r&&phase==='walk'){const rx=r.root.position.x;tx=clamp(rx+(rx>0?-1.15:1.15),-9,9);tz=Math.max(P.z,r.root.position.z-2.3)}
+    if(r&&phase==='walk'){const rx=r.root.position.x;tx=clamp(rx+(rx>0?-1.6:1.6),-9,9);tz=Math.max(P.z,r.root.position.z-3.4)}
     else if(P.z>-6){tx=P.x>=0?3:-3;tz=1.2}
-    tz=Math.min(tz,1.2);const dx=tx-P.x,dz=tz-P.z,dist=Math.hypot(dx,dz),spd=Math.min(3.2,dist*1.5);
+    tz=Math.min(tz,1.2);const dx=tx-P.x,dz=tz-P.z,dist=Math.hypot(dx,dz),spd=Math.min(3.6,dist*1.5);
     P.y=lerp(P.y,GH(P.x,P.z),1-Math.exp(-dt*(P.z>COFZ+2.2?14:5)));
     if(dist>.04){P.x+=dx/dist*spd*dt;P.z+=dz/dist*spd*dt;D.y.rotation.y=lerp(D.y.rotation.y,Math.atan2(dx,dz)*.6,1-Math.exp(-dt*4))}
-    D.ph+=spd*dt*3.4;const sw=Math.min(1,spd/1.2);
+    D.ph+=spd*dt*3.4*.95/DS;const sw=Math.min(1,spd/1.2);
     V.legs.forEach((l,k)=>l.rotation.x=Math.sin(D.ph+k*Math.PI)*.5*sw);V.arms[1].rotation.x=lerp(-1.1,-1.1+Math.sin(D.ph)*.3,sw);
     V.body.position.y=Math.abs(Math.sin(D.ph))*.04*sw+bob;V.head.rotation.y=lerp(V.head.rotation.y,0,1-Math.exp(-dt*3));
     if(D.state==='follow'&&(phase==='reveal'||phase==='done')){D.state='stop';D.t=0}
@@ -1230,6 +1236,10 @@ goBtn.addEventListener('click',()=>{if(phase==='done'){reset(false);requestAnima
 mixBtn.addEventListener('click',()=>reset(true));
 $('#snd').addEventListener('click',()=>{st.sound=!st.sound;save();if(!st.sound){sfx.droneOff();if(ac)ac.suspend().catch(()=>{})}else{audio();if(phase==='walk'||phase==='count')sfx.droneOn()}setCtl()});
 $('#spd').addEventListener('click',()=>{st.fast=!st.fast;save();setCtl()});
+/* 9 or 10 players: rebuild the lanes, the walkers and the name boxes */
+function setN(n){if(phase!=='setup'||n===N)return;N=n;st.n=n;st.counts=defCounts();save();
+  buildChars();newLadder();shuffleSlots();trailG.clear();placeStart();buildUI();renderCnts();setCtl();resize();showMsg(`${N}명으로 바꿨어요 · ${st.counts.join('·')}명씩 출발`,1600)}
+$('#ppl').addEventListener('click',()=>setN(N===10?9:10));
 
 /* boot */
 await Promise.race([Promise.all([document.fonts.load('100px Jua'),document.fonts.load('100px "East Sea Dokdo"')]),new Promise(r=>setTimeout(r,1800))]).catch(()=>{});
