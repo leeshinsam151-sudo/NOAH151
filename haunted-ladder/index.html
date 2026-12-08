@@ -688,9 +688,10 @@ function burst(){if(spark)scene.remove(spark);const per=60,n=per*3,p=new Float32
 /* ---------- audio (synthesised) ---------- */
 let ac=null,master=null,drone=null,noiseBuf=null;
 /* ElevenLabs-generated effects in sfx/, each with a level; the synth versions remain as fallback */
-const SFXF={step:.55,creak:.7,heart:1,ghost:.85,thunder:.9,growl:1,gate:.6,cheer:.75,drip:1.6,warp:.7,pop:.8,bell:1.3,cackle:.7,drumroll:.8,impact:1,ambience:1.5,vlaugh:.9,bats:.8,organ:.8,boo:.9,dizzy:.9,getup:.8,dash:.8,hiss:1,skitter:.9},sbuf={};let sload=false;
+const SFXF={step:.55,creak:.7,heart:1,ghost:.85,thunder:.9,growl:1,gate:.6,cheer:.75,drip:1.6,warp:.7,pop:.8,bell:1.3,cackle:.7,drumroll:.8,impact:1,ambience:1.5,vlaugh:.9,bats:.8,organ:.8,boo:.9,dizzy:.9,getup:.8,dash:.8,hiss:2.6,skitter:.9,dstep:.75,dbreath:1,coffin:1.15,rise:.8,whisper:2.4,howl:.85,chains:.45,musicbox:.5,giggle:1.1,owl:1.1,moan:.95},sbuf={};let sload=false;
 function loadSamples(){if(sload||!ac)return;sload=true;Object.keys(SFXF).forEach(k=>fetch(`sfx/${k}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(a=>ac.decodeAudioData(a)).then(b=>{sbuf[k]=b}).catch(()=>{}))}
-function play(k,o={}){const b=sbuf[k];if(!b||!audio())return null;const s=ac.createBufferSource();s.buffer=b;s.loop=!!o.loop;s.playbackRate.value=o.rate||1;const g=ac.createGain();g.gain.value=(o.gain??1)*SFXF[k];s.connect(g).connect(o.to||master);s.start(ac.currentTime+(o.delay||0));return{s,g}}
+const playCount={};
+function play(k,o={}){const b=sbuf[k];if(!b||!audio())return null;playCount[k]=(playCount[k]||0)+1;const s=ac.createBufferSource();s.buffer=b;s.loop=!!o.loop;s.playbackRate.value=o.rate||1;const g=ac.createGain();g.gain.value=(o.gain??1)*SFXF[k];s.connect(g);if(o.pan&&ac.createStereoPanner){const pn=ac.createStereoPanner();pn.pan.value=o.pan;g.connect(pn).connect(o.to||master)}else g.connect(o.to||master);s.start(ac.currentTime+(o.delay||0));return{s,g}}
 let roll=null;
 /* background music: ElevenLabs loops in bgm/, cross-faded by game phase */
 const BGM={title:.34,walk:1.7,party:.28},mbuf={};let music=null,musicWant=null,mbus=null,mload=false;
@@ -1029,7 +1030,7 @@ const coffin=(()=>{const g=new THREE.Group();g.position.set(0,COFH,COFZ);scene.a
   return{g,hinge,light,lidGem}})();
 const drac=(()=>{const y=new THREE.Group(),p=new THREE.Group();y.add(p);scene.add(y);const v=makeDracula(p);v.root.scale.setScalar(.95);const aura=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:'#ff2a3c',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));aura.scale.set(2.6,3.2,1);aura.position.set(0,1.05,-.35);y.add(aura);return{y,p,v,aura,state:'sleep',t:0,ph:0,laughed:false}})();
 const DS=1.9;function dracSize(k){const D=drac;D.v.root.scale.setScalar(k);D.aura.scale.set(2.75*k,3.4*k,1);D.aura.position.y=1.1*k}
-function dracReset(){const D=drac;dracSize(.95);D.y.visible=false;D.state='sleep';D.t=0;D.ph=0;D.flags={};D.y.position.set(0,COFH+.5,COFZ+1.02);D.y.rotation.y=0;D.p.rotation.x=-Math.PI/2;
+function dracReset(){const D=drac;dracSize(.95);D.y.visible=false;if(D.breath){try{D.breath.s.stop()}catch(e){}D.breath=null}D.lastStep=null;D.state='sleep';D.t=0;D.ph=0;D.flags={};D.y.position.set(0,COFH+.5,COFZ+1.02);D.y.rotation.y=0;D.p.rotation.x=-Math.PI/2;
   coffin.hinge.rotation.z=0;coffin.light.intensity=0;D.aura.material.opacity=0;D.v.legs.forEach(l=>l.rotation.x=0);D.v.arms.forEach((a,k)=>a.rotation.set(-1.35,0,k?.55:-.55));D.v.body.position.y=0;D.v.head.rotation.set(0,0,0)}
 dracReset();
 function dracWake(){drac.state='wake';drac.t=0;drac.flags={}}
@@ -1037,13 +1038,16 @@ function rearWalker(){let r=null;active.forEach(c=>{if(!c.arrived&&(!r||c.root.p
 function dracStep(dt){const D=drac,V=D.v,once=k=>!D.flags[k]&&(D.flags[k]=true);D.t+=dt;const t=D.t;
   if(D.state==='sleep')return;
   if(D.state==='wake'){
-    if(t>.9&&once('lid')){D.y.visible=true;sfx.thunder();flashV=.8;trauma=Math.min(1,trauma+.35);sfx.creak()}
+    if(t>.9&&once('lid')){D.y.visible=true;sfx.thunder();flashV=.8;trauma=Math.min(1,trauma+.35);play('coffin')||sfx.creak()}
+    if(t>1.75&&once('rise'))play('rise');
+    if(t>2.9&&once('breath'))D.breath=play('dbreath',{loop:true,gain:.0001});
     const u=clamp((t-.9)/.75,0,1);coffin.hinge.rotation.z=-1.95*ease(u)+(u>=1?Math.sin((t-1.65)*9)*Math.exp(-(t-1.65)*4)*.08:0);coffin.light.intensity=3.2*u;
     const r=clamp((t-1.8)/1.05,0,1);D.p.rotation.x=-Math.PI/2*(1-ease(r));dracSize(lerp(.95,DS,ease(clamp((t-2.2)/.9,0,1))));
     if(t>1.9&&once('msg'))showMsg('관이 열렸다! 드라큘라가 깨어났다!',1800,2);
     if(t>2.5&&once('laugh'))play('vlaugh')||sfx.growl();
     const a=clamp((t-2.6)/.5,0,1);V.arms[0].rotation.set(lerp(-1.35,-.2,a),0,lerp(-.55,-1.85,a));V.arms[1].rotation.set(lerp(-1.35,-1.1,a),0,lerp(.55,.2,a));
     if(t>3.4)D.state='wait';return}
+  if(D.breath&&ac){const dd=camera.position.distanceTo(D.y.position);D.breath.g.gain.setTargetAtTime(SFXF.dbreath*clamp(1.35-dd/20,.15,1)*(D.state==='stop'?.6:1),ac.currentTime,.3)}
   const bob=Math.sin(gameT*2)*.012;D.aura.material.opacity=lerp(D.aura.material.opacity,.42+Math.sin(gameT*3)*.06,1-Math.exp(-dt*2));
   if(D.state==='wait'){V.body.position.y=bob;V.arms[0].rotation.z=-1.85+Math.sin(gameT*1.3)*.08;
     const r=rearWalker();if(r)V.head.rotation.y=lerp(V.head.rotation.y,clamp(Math.atan2(r.root.position.x-D.y.position.x,r.root.position.z-D.y.position.z)*.5,-.8,.8),1-Math.exp(-dt*3));
@@ -1055,6 +1059,8 @@ function dracStep(dt){const D=drac,V=D.v,once=k=>!D.flags[k]&&(D.flags[k]=true);
     P.y=lerp(P.y,GH(P.x,P.z),1-Math.exp(-dt*(P.z>COFZ+2.2?14:5)));
     if(dist>.04){P.x+=dx/dist*spd*dt;P.z+=dz/dist*spd*dt;D.y.rotation.y=lerp(D.y.rotation.y,Math.atan2(dx,dz)*.6,1-Math.exp(-dt*4))}
     D.ph+=spd*dt*3.4*.95/DS;const sw=Math.min(1,spd/1.2);
+    {const k=Math.floor(D.ph/Math.PI);if(D.lastStep==null)D.lastStep=k;if(k!==D.lastStep&&sw>.25){D.lastStep=k;const dd=camera.position.distanceTo(P),gn=clamp(1.5-dd/22,.3,1.25);
+      play('dstep',{gain:gn,rate:.82+Math.random()*.14})||sfx.impact();if(!RM)trauma=Math.min(1,trauma+.08*gn);puff(P.x,P.z);puff(P.x+.4,P.z+.2)}}
     V.legs.forEach((l,k)=>l.rotation.x=Math.sin(D.ph+k*Math.PI)*.5*sw);V.arms[1].rotation.x=lerp(-1.1,-1.1+Math.sin(D.ph)*.3,sw);
     V.body.position.y=Math.abs(Math.sin(D.ph))*.04*sw+bob;V.head.rotation.y=lerp(V.head.rotation.y,0,1-Math.exp(-dt*3));
     if(D.state==='follow'&&(phase==='reveal'||phase==='done')){D.state='stop';D.t=0}
@@ -1067,10 +1073,11 @@ const TK=[[0,8,14,0,1.5,-14]];{const P=(x,z,d)=>{TK.push([x*7.4,4.4,z+d,x*13.4,4
   P(1,-17,1.6);P(1,-28,1.6);P(1,-40,1.6);TK.push([1.8,5,-42.5,0,5.6,-51.9],[-1.8,5,-43.5,0,5.6,-51.9]);P(-1,-45,-1.6);P(-1,-26,-1.6);P(-1,-6,-1.6);TK.push([0,3.6,-24,0,4.8,-33])}
 const tourPos=new THREE.CatmullRomCurve3(TK.map(k=>new V3(k[0],k[1],k[2]))),tourLook=new THREE.CatmullRomCurve3(TK.map(k=>new V3(k[3],k[4],k[5])));
 const ORBIT=15,tourLamp=new THREE.PointLight('#ffd6a8',0,18,1.3);scene.add(tourLamp);let tour=null;const capEl=$('#cap');
-function startTour(){tour={t:0,skit:false,hiss:false};$('#app').classList.add('touring');capEl.textContent='백작의 성에 오신 걸 환영해요… 벽의 초상화들이 지켜보고 있어요';capEl.classList.add('on')}
+function startTour(){tour={t:0,skit:false,hiss:false};play('whisper',{gain:.9});play('howl',{delay:1.2,gain:.8,pan:-.5});$('#app').classList.add('touring');capEl.textContent='백작의 성에 오신 걸 환영해요… 벽의 초상화들이 지켜보고 있어요';capEl.classList.add('on')}
 function endTour(){if(!tour)return;tour=null;tourLamp.intensity=0;$('#app').classList.remove('touring');capEl.classList.remove('on','scare');duck(1,1)}
 $('#skip').addEventListener('click',endTour);
 function tourStep(dt){tour.t+=dt;const t=tour.t,u=ease(Math.min(1,t/ORBIT));tourPos.getPoint(u,camPos);tourLook.getPoint(u,camLook);tourLamp.position.copy(camPos).lerp(camLook,-.15).y+=.6;tourLamp.intensity=13*clamp(t/1.5,0,1)*clamp((ORBIT+3.2-t)/.8,0,1);
+  if(t>ORBIT*.42&&!tour.w2){tour.w2=true;play('whisper',{rate:.88,pan:.5});play('chains',{delay:.8,pan:-.6})}
   const tt=t-ORBIT;if(camera.aspect<1.1)camPos.lerp(camLook,-.5*clamp(-tt/1.5,0,1));if(tt>-.45&&!tour.skit){tour.skit=true;sfx.skitter();capEl.classList.remove('on')}
   if(tt>.3&&!tour.hiss){tour.hiss=true;sfx.hiss();duck(.3,.15);trauma=Math.min(1,trauma+.6);capEl.textContent='꺄악! 거대 거미가 노려보고 있어요!!';capEl.classList.add('on','scare')}
   if(tt>0)camPos.lerp(tmpS.set(0,3.9,-26.2),clamp(tt/.6,0,1)*.6);
@@ -1086,7 +1093,11 @@ function spiderStep(dt){const S=spider,tt=tour?tour.t-ORBIT:99;
 
 /* ---------- loop ---------- */
 const tmp=new V3(),gclock=new THREE.Timer();
-function step(dt){
+let ambT=6,ambLast='';
+const AMB=['howl','chains','musicbox','giggle','owl','moan','drip','creak','whisper'];
+function ambientStep(dt){if(titleOn||tour||phase==='reveal'||phase==='done'||drac.state==='wake'||!ac||!st.sound)return;ambT-=dt;if(ambT>0)return;ambT=9+Math.random()*10;
+  let k;do k=AMB[Math.floor(Math.random()*AMB.length)];while(k===ambLast);ambLast=k;play(k,{gain:k==='whisper'?.45:k==='creak'?.6:.85,pan:(Math.random()*2-1)*.8,rate:.92+Math.random()*.16})}
+function step(dt){ambientStep(dt);
   gameT+=dt;
   if(phase==='count'){countT+=dt;const n=3-Math.floor(countT/.65);if(countT>=0&&n>=1&&showMsg.last!==n){showMsg.last=n;showMsg(['','하나','둘','셋'][n]);sfx.heart()}
     if(countT>=1.95){showMsg.last=0;showMsg('출발…',700);phase='walk';beatT=0;beatIdx=0;freeze=0;onBeat()}}
@@ -1245,7 +1256,7 @@ $('#ppl').addEventListener('click',()=>setN(N===10?9:10));
 await Promise.race([Promise.all([document.fonts.load('100px Jua'),document.fonts.load('100px "East Sea Dokdo"')]),new Promise(r=>setTimeout(r,1800))]).catch(()=>{});
 buildTitle();rpass.scene=tscene;rpass.camera=tcam;makeLetterTextures();makeTiles();newLadder();shuffleSlots();makeGates();makeMascots();buildChars();placeStart();buildUI();renderCnts();setCtl();resize();
 camTarget();camPos.copy(tp);camLook.copy(tl);
-window.__game={get gag(){return gag?gag.state+':'+gag.c.i:'-'},get music(){return (music?music.k:'-')+'|'+Object.keys(mbuf).join(',')},get title(){return titleOn},enter:titleStart,get phase(){return phase},get sfx(){return Object.keys(sbuf)},get fin(){return !!finale},get round(){return round},get drac(){return drac.state+":"+drac.t.toFixed(2)},get tour(){return tour?tour.t:-1},get beats(){return rounds.map(r=>r.B)},start,chars,set ts(v){TS=v},costume:i=>cos(i).n};
+window.__game={get gag(){return gag?gag.state+':'+gag.c.i:'-'},get music(){return (music?music.k:'-')+'|'+Object.keys(mbuf).join(',')},get title(){return titleOn},enter:titleStart,get phase(){return phase},get sfx(){return Object.keys(sbuf)},get played(){return playCount},get fin(){return !!finale},get round(){return round},get drac(){return drac.state+":"+drac.t.toFixed(2)},get tour(){return tour?tour.t:-1},get beats(){return rounds.map(r=>r.B)},start,chars,set ts(v){TS=v},costume:i=>cos(i).n};
 requestAnimationFrame(frame);
 
 </script>
