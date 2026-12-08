@@ -8,7 +8,7 @@ const SFX_NAMES = ['swing', 'hit', 'boar_alert', 'boar_hurt', 'wolf_alert', 'wol
   'fox_alert', 'fox_hurt', 'badger_alert', 'badger_hurt', 'bear_roar', 'bear_hurt', 'pick', 'catch', 'eat', 'hurt', 'page', 'click', 'ambience',
   'carrot_pull', 'hen_cluck', 'munch', 'giant_snore', 'giant_roar', 'giant_stomp', 'giant_groan', 'giant_laugh', 'rock_crash', 'rumble', 'bat_screech', 'bat_hurt', 'thorn_pop',
   'cave_air', 'spider_hiss', 'spider_hurt', 'chest_open', 'crystal_chime', 'witch_cackle', 'witch_hurt', 'potion_smash', 'poof', 'ice_shatter', 'icicle_fall', 'spirit_wail', 'spirit_calm', 'cauldron',
-  'goblin_giggle', 'goblin_hurt', 'goblin_boss', 'bush_rustle', 'acorn_bonk', 'eagle_screech', 'eagle_hurt', 'wing_whoosh', 'crane_call', 'chick_peep', 'owl_hoot', 'owl_hurt', 'snow_gust', 'bird_whistle', 'frog_croak', 'toad_croak', 'firefly_twinkle', 'lantern_glow', 'catfish_splash', 'mud_spit', 'catfish_groan', 'bubbles', 'stone_chime', 'stone_buzz', 'goat_bleat', 'pangolin_roll', 'pangolin_bonk', 'pangolin_grunt', 'ground_rumble', 'goat_bell'];
+  'goblin_giggle', 'goblin_hurt', 'goblin_boss', 'bush_rustle', 'acorn_bonk', 'eagle_screech', 'eagle_hurt', 'wing_whoosh', 'crane_call', 'chick_peep', 'owl_hoot', 'owl_hurt', 'snow_gust', 'bird_whistle', 'frog_croak', 'toad_croak', 'firefly_twinkle', 'lantern_glow', 'catfish_splash', 'mud_spit', 'catfish_groan', 'bubbles', 'stone_chime', 'stone_buzz', 'goat_bleat', 'pangolin_roll', 'pangolin_bonk', 'pangolin_grunt', 'ground_rumble', 'goat_bell', 'mammoth_trumpet', 'mammoth_groan', 'snow_crunch', 'snowball_thud', 'hare_squeak'];
 
 // ---- notation: "C5:1.5 A4:.5 r:1 | ..." (note or rest : beats; bars only for reading) ---------------------------------
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };

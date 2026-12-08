@@ -172,6 +172,10 @@ const RING = { x: 40.5, z: -136, rx: 11, rz: 9.5 };
 const STONE_A = [-2.9, -2.25, -1.57, -0.89, -0.24], STONES = STONE_A.map((a) => [RING.x + Math.cos(a) * 6.6, RING.z + Math.sin(a) * 4.3]);
 const STONE_S = [1.3, 1.18, 1.08, 0.98, 0.9], STONE_RATE = [0.75, 0.84, 0.94, 1.12, 1.25], STONE_GLOW = ['#ffb24a', '#ff8a7a', '#9adf6a', '#7ac8ff', '#c89aff'];
 const GOAT_AT = [48.8, -126.8], PANGO_DEN = [33.4, -146.2], PANGO_REST = [40.5, -136.4];
+// the plateau's snowman tale: the snow-hare child's yard on the plateau's east side (her snow house, the patch where
+// the snowman goes, the snowballs' starting spots), the mammoth's ice field to the north, the spot he settles in once calm
+const YARD = { x: -77, z: -104, r: 12 }, SITE = [-75.5, -103], HARE_AT = [-71.6, -101.4], HARE_HOUSE = [-69.8, -108.6];
+const BALL_HOMES = [[-83, -98.5], [-83.5, -110], [-88, -104]], MAM_DEN = [-75, -134], MAM_REST = [-77, -113.5];
 const inPoly = (poly, x, z) => P2.polyInside(poly)(x, z);
 const inEll = (x, z, cx, cz, rx, rz, m = 0) => ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 < 1;
 const onDock = (x, z) => x > DOCK.x0 - 3 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.half;
@@ -1471,6 +1475,93 @@ const pangolinDazedPiece = () => P2.drawnPiece((g, ink) => {
   pangoScales(g, ink, -0.1, 0.1, 1.1, 0.28, 2);
   g.fillStyle = ink('#d4a894', 'print'); for (let i = 0; i < 4; i++) D.rect(g, -0.9 + i * 0.5, 0.7, 0.3, 0.025, 0.01);
 }, { w: 4.9, h: 1.75, name: 'pangolinDazed' });
+// ---- the plateau's snowman tale pieces. The snow-hare child, upright, facing right: white fur, long ears with pink
+// insides, a red knit hat with a pompom, a blue scarf with a fringe, big feet
+const hareKidPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#f4f6f8'); D.ell(g, -0.42, 0.15, 0.36, 0.14); D.ell(g, 0.3, 0.15, 0.38, 0.14);
+  g.fillStyle = ink('#f7f9fb'); D.ell(g, 0, 0.82, 0.62, 0.72);
+  g.fillStyle = ink('#ffffff', 'print'); D.ell(g, 0.08, 0.72, 0.4, 0.5);
+  g.fillStyle = ink('#eef2f6'); D.ell(g, -0.62, 1.0, 0.12, 0.32, 0.4); D.ell(g, 0.62, 0.98, 0.12, 0.3, -0.5);
+  g.fillStyle = ink('#f7f9fb'); D.ell(g, 0.08, 1.9, 0.56, 0.5);
+  g.fillStyle = ink('#f4f6f8'); D.ell(g, -0.26, 2.74, 0.15, 0.52, 0.22); D.ell(g, 0.2, 2.8, 0.15, 0.54, -0.12);
+  g.fillStyle = ink('#f2b8c0', 'print'); D.ell(g, -0.26, 2.78, 0.07, 0.38, 0.22); D.ell(g, 0.2, 2.84, 0.07, 0.4, -0.12);
+  g.fillStyle = ink('#c8402e'); D.poly(g, band(0.08, 2.02, 0.0, 0.54, 0.25, Math.PI - 0.25, 12)); D.rect(g, -0.46, 2.06, 1.08, 0.16, 0.06);
+  g.fillStyle = ink('#f4e8d8'); D.ell(g, 0.08, 2.58, 0.15, 0.13);
+  g.fillStyle = ink('#9a2a1e', 'print'); for (let i = 0; i < 6; i++) D.rect(g, -0.36 + i * 0.17, 2.24, 0.04, 0.24, 0.02);
+  g.fillStyle = ink('#3a6aa8'); D.poly(g, [[-0.5, 1.5], [0.66, 1.52], [0.7, 1.36], [-0.46, 1.32]]); D.poly(g, [[0.36, 1.4], [0.58, 1.38], [0.66, 0.9], [0.44, 0.9]]);
+  g.fillStyle = ink('#f4e8d8', 'print'); for (let i = 0; i < 3; i++) D.rect(g, 0.46 + i * 0.07, 0.8, 0.03, 0.12, 0.01);
+  g.fillStyle = ink('#2a6098', 'print'); for (let i = 0; i < 4; i++) D.rect(g, -0.3 + i * 0.26, 1.34, 0.06, 0.16, 0.02);
+  g.fillStyle = ink('#1a1820', 'print'); D.ell(g, 0.32, 1.92, 0.08, 0.1); g.fillStyle = ink('#ffffff', 'print'); D.ell(g, 0.34, 1.96, 0.03, 0.03);
+  g.fillStyle = ink('#e88a9a', 'print'); D.ell(g, 0.62, 1.78, 0.07, 0.05); g.fillStyle = ink('#f5c0c8', 'print'); D.ell(g, 0.28, 1.66, 0.12, 0.06);
+  g.fillStyle = ink('#c8ccd4', 'print'); D.rect(g, 0.56, 1.72, 0.18, 0.015, 0.005); D.rect(g, 0.56, 1.66, 0.16, 0.015, 0.005);
+}, { w: 1.9, h: 3.4, name: 'hareKid' });
+// a big snowball, centre at (0, 1), radius 1: packed snow with a shaded underside, a few clumps and bits of leaf
+// rolled into it (they show it turning as it rolls)
+const bigSnowballPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#f4f6f8'); D.ell(g, 0, 1, 1, 1);
+  g.fillStyle = ink('#d6dee6', 'print'); D.ell(g, 0.1, 0.62, 0.78, 0.5);
+  g.fillStyle = ink('#ffffff', 'print'); D.ell(g, -0.34, 1.42, 0.36, 0.26, -0.5);
+  g.fillStyle = ink('#c4cfd8', 'print'); for (const [x, y, r] of [[0.5, 1.3, 0.14], [-0.5, 0.7, 0.12], [0.2, 0.3, 0.1], [-0.1, 1.7, 0.09], [0.72, 0.82, 0.1]]) D.ell(g, x, y, r, r * 0.8);
+  g.fillStyle = ink('#7a6a4a', 'print'); D.ell(g, -0.6, 1.1, 0.06, 0.03, 0.6); D.ell(g, 0.36, 0.56, 0.05, 0.025, -0.4);
+  g.fillStyle = ink('#6a8a4a', 'print'); D.ell(g, 0.62, 1.52, 0.07, 0.03, 0.9);
+}, { w: 2.1, h: 2.1, name: 'bigSnowball' });
+// the snowman's head: a snowball with coal eyes, a carrot nose sticking out to the side, a coal smile; his twig arms
+// (one card: the twig that joins them hides behind his middle)
+const snowHeadPiece = () => { const [pts, paint] = bigSnowballPiece(); return [pts, (P) => { paint(P); P.layer((g) => {
+  g.fillStyle = '#1e1c22'; D.ell(g, -0.3, 1.28, 0.12, 0.13); D.ell(g, 0.26, 1.3, 0.12, 0.13); for (let i = 0; i < 5; i++) { const a = Math.PI * (1.2 + i * 0.15); D.ell(g, Math.cos(a) * 0.46, 0.92 + Math.sin(a) * 0.3, 0.07, 0.07); }
+}, '#1e1c22', { lip: 0.3 }); }]; };
+const snowNosePiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#e8782a'); D.poly(g, [[-0.1, 0.2], [0.9, 0.08], [-0.08, 0.0]]);
+  g.fillStyle = ink('#c45a1a', 'print'); D.rect(g, 0.16, 0.04, 0.025, 0.12, 0.01); D.rect(g, 0.4, 0.05, 0.025, 0.08, 0.01);
+}, { w: 2.0, h: 0.25, name: 'snowNose' });
+const snowArmsPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#6a4a2e'); D.rect(g, -1.0, 0.5, 2.0, 0.1, 0.03);
+  D.poly(g, [[-0.3, 0.5], [-1.5, 0.86], [-1.5, 0.94], [-0.3, 0.6]]); D.poly(g, [[-1.1, 0.8], [-1.36, 1.1], [-1.32, 1.12], [-1.04, 0.82]]); D.poly(g, [[-1.3, 0.88], [-1.48, 0.7], [-1.44, 0.68], [-1.24, 0.86]]);
+  D.poly(g, [[0.3, 0.5], [1.5, 0.98], [1.5, 1.06], [0.3, 0.6]]); D.poly(g, [[1.0, 0.82], [1.16, 1.2], [1.2, 1.2], [1.06, 0.82]]); D.poly(g, [[1.24, 0.94], [1.46, 0.78], [1.5, 0.82], [1.28, 0.98]]);
+}, { w: 3.1, h: 1.3, name: 'snowArms' });
+// the hare's snow house: a little igloo of snow blocks with a round door and a red curtain, a carrot sign
+const hareHousePiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#eef2f6'); D.poly(g, band(0, 0, 0, 1.5, 0, Math.PI, 20, 0.86));
+  g.fillStyle = ink('#d2dbe4', 'print'); for (let r = 0; r < 4; r++) { const y = 0.26 + r * 0.3, w = Math.sqrt(Math.max(0, 1 - (y / 1.29) ** 2)) * 1.5; D.rect(g, -w + 0.04, y, 2 * w - 0.08, 0.025, 0.01);
+    for (let i = 0; i < 5; i++) { const x = -w + (i + (r % 2) * 0.5) * (2 * w / 5); if (x > -w + 0.1 && x < w - 0.1) D.rect(g, x, y - 0.29, 0.025, 0.29, 0.01); } }
+  g.fillStyle = ink('#2a3040'); D.poly(g, band(0.25, 0, 0, 0.5, 0, Math.PI, 12, 1.25));
+  g.fillStyle = ink('#c8402e'); D.poly(g, [[-0.2, 0.62], [0.7, 0.62], [0.62, 0.3], [0.5, 0.56], [0.25, 0.18], [0.0, 0.56], [-0.12, 0.3]]);
+  g.fillStyle = ink('#ffffff', 'print'); D.ell(g, -0.6, 1.0, 0.3, 0.1, 0.4);
+}, { w: 3.1, h: 1.4, name: 'hareHouse' });
+// the woolly mammoth, side on, facing right: a high domed head, a humped shaggy back frosted with snow, long curling
+// tusks, a trunk (down, raised to trumpet, or limp), pillar legs. Down: slumped on his belly, legs splayed, X eyes.
+// Sat: on his haunches, trunk curled, a sleepy smile.
+const mammothDraw = (pose) => (g, ink) => {
+  const low = pose === 'down' || pose === 'sit', by = low ? 1.75 : 2.4, hx = 2.2, hy = low ? 2.6 : 3.6;
+  const fur = '#6a4630', fur2 = '#56382a', tip = '#8a6448';
+  if (!low) { g.fillStyle = ink(fur2); for (const x of [-1.9, -1.0]) D.rect(g, x, 0, 0.7, 1.9, 0.2); }
+  if (pose === 'down') { g.fillStyle = ink(fur2); D.poly(g, [[-2.6, 0.1], [-3.5, 0.0], [-3.5, 0.5], [-2.4, 0.9]]); D.poly(g, [[1.4, 0.2], [2.5, 0.0], [2.5, 0.5], [1.4, 0.9]]); g.fillStyle = ink('#3a2a20'); D.ell(g, -3.46, 0.25, 0.12, 0.25); D.ell(g, 2.46, 0.25, 0.12, 0.25); }
+  if (pose === 'sit') { g.fillStyle = ink(fur2); D.ell(g, -2.0, 0.6, 0.9, 0.6); D.rect(g, 1.0, 0, 0.7, 1.4, 0.2); g.fillStyle = ink('#3a2a20'); D.rect(g, 0.98, 0, 0.74, 0.14, 0.06); }
+  g.fillStyle = ink('#4a3020'); D.poly(g, [[-2.9, by + 0.6], [-3.3, by - 0.4], [-3.2, by - 0.5], [-2.8, by + 0.2]]);
+  g.fillStyle = ink(fur); D.ell(g, -0.4, by + 0.2, 2.6, low ? 1.45 : 1.75);
+  g.fillStyle = ink(fur); D.poly(g, [[-2.6, by - 0.6], [-2.2, by - 1.4], [-1.8, by - 0.9], [-1.4, by - 1.6], [-1.0, by - 1.0], [-0.5, by - 1.7], [0, by - 1.0], [0.5, by - 1.6], [0.9, by - 0.9], [1.3, by - 1.4], [1.6, by - 0.6]]);
+  g.fillStyle = ink(tip, 'print'); for (let i = 0; i < 16; i++) { const x = -2.6 + i * 0.3, y = by - 0.2 + Math.sin(i * 1.7) * 0.5; D.rect(g, x, y, 0.035, 0.7, 0.015); }
+  g.fillStyle = ink('#f4f6f8'); D.poly(g, [[-2.6, by + 1.0], [-1.8, by + 1.7], [-0.6, by + 2.0], [0.6, by + 1.85], [1.4, by + 1.5], [1.0, by + 1.3], [0.2, by + 1.55], [-0.8, by + 1.6], [-1.8, by + 1.3]]);
+  g.fillStyle = ink('#d6dee6', 'print'); for (const [x, y] of [[-1.6, by + 1.35], [-0.4, by + 1.62], [0.7, by + 1.5]]) D.ell(g, x, y, 0.22, 0.06);
+  if (!low) { g.fillStyle = ink(fur); for (const x of [-2.2, 0.9]) D.rect(g, x, 0, 0.82, 2.0, 0.25); g.fillStyle = ink('#3a2a20'); for (const x of [-2.2, 0.9]) D.rect(g, x - 0.02, 0, 0.86, 0.16, 0.06); }
+  // head, ear, eye
+  g.fillStyle = ink(fur); D.ell(g, hx, hy, 1.1, 1.15);
+  g.fillStyle = ink(fur2); D.ell(g, hx - 0.5, hy - 0.1, 0.5, 0.7, 0.2);
+  g.fillStyle = ink('#f4f6f8'); D.ell(g, hx - 0.1, hy + 1.0, 0.6, 0.2, -0.1);
+  if (pose === 'down') { g.fillStyle = ink('#14100c', 'print'); const ex = hx + 0.48, ey = hy + 0.2; D.poly(g, [[ex - 0.14, ey - 0.14], [ex + 0.14, ey + 0.14], [ex + 0.11, ey + 0.17], [ex - 0.17, ey - 0.11]]); D.poly(g, [[ex - 0.14, ey + 0.14], [ex + 0.14, ey - 0.14], [ex + 0.17, ey - 0.11], [ex - 0.11, ey + 0.17]]); }
+  else if (pose === 'sit') { g.fillStyle = ink('#14100c', 'print'); D.poly(g, band(hx + 0.48, hy + 0.12, 0.1, 0.15, 0.3, Math.PI - 0.3, 8)); }
+  else { g.fillStyle = ink('#14100c', 'print'); D.ell(g, hx + 0.48, hy + 0.2, 0.11, 0.12); g.fillStyle = ink('#ffffff', 'print'); D.ell(g, hx + 0.51, hy + 0.25, 0.04, 0.04); g.fillStyle = ink('#3a2418', 'print'); D.poly(g, [[hx + 0.26, hy + 0.44], [hx + 0.7, hy + 0.36], [hx + 0.7, hy + 0.42], [hx + 0.28, hy + 0.5]]); }
+  // the trunk
+  g.fillStyle = ink(fur2);
+  if (pose === 'up') D.poly(g, [[hx + 0.7, hy - 0.3], [hx + 1.4, hy + 0.2], [hx + 1.9, hy + 1.0], [hx + 2.1, hy + 1.6], [hx + 1.8, hy + 1.7], [hx + 1.6, hy + 1.1], [hx + 1.1, hy + 0.5], [hx + 0.6, hy + 0.1]]);
+  else if (pose === 'down') D.poly(g, [[hx + 0.7, hy - 0.3], [hx + 1.0, hy - 1.2], [hx + 1.6, hy - 2.4], [hx + 2.2, hy - 2.5], [hx + 2.2, hy - 2.25], [hx + 1.7, hy - 2.1], [hx + 1.25, hy - 1.2], [hx + 1.0, hy - 0.1]]);
+  else D.poly(g, [[hx + 0.7, hy - 0.3], [hx + 0.95, hy - 1.4], [hx + 0.9, hy - 2.2], [hx + 1.2, hy - 2.6], [hx + 1.5, hy - 2.4], [hx + 1.24, hy - 2.2], [hx + 1.25, hy - 1.4], [hx + 1.05, hy - 0.1]]);
+  g.fillStyle = ink('#4a3020', 'print'); for (let i = 0; i < 5; i++) { const k = (i + 1) / 6; const [x, y] = pose === 'up' ? [hx + 0.9 + k * 1.0, hy + k * 1.3] : pose === 'down' ? [hx + 0.9 + k * 0.8, hy - 0.4 - k * 1.9] : [hx + 1.0 + k * 0.15, hy - 0.4 - k * 1.9]; D.rect(g, x - 0.14, y, 0.28, 0.03, 0.01); }
+  // the tusks: long ivory curls forward and up
+  g.fillStyle = ink('#f2ead6'); D.poly(g, band(hx + 1.15, hy - 1.0, 0.72, 0.9, Math.PI * 0.95, Math.PI * 2.15, 14));
+  g.fillStyle = ink('#d8ccb0', 'print'); D.poly(g, band(hx + 1.15, hy - 1.0, 0.72, 0.77, Math.PI * 1.1, Math.PI * 2.0, 12));
+};
+const mammothPiece = (pose) => P2.drawnPiece(mammothDraw(pose), { w: 9.0, h: pose === 'down' ? 4.5 : pose === 'sit' ? 4.6 : 6.4, name: 'mammoth' });
 const stamps = new Map();
 function stamp(key, n, make, opts = {}) {
   if (!stamps.has(key)) { const save = rnd; rnd = P2.rng(key.length * 977 + n * 31 + key.charCodeAt(0)); const list = []; for (let i = 0; i < n; i++) { const [pts, paint] = make(i); const mat = H.printed(pts, paint, opts); for (const m of mat) m.userData.shared = true; list.push({ pts, mat }); } stamps.set(key, list); rnd = save; }
@@ -2228,7 +2319,7 @@ function buildFarCountry() {
   for (const [x, z, r] of [[CRANE_AT[0], CRANE_AT[1] - 1, 7], [CRANE_AT[0], CRANE_AT[1] + 5, 4], [OWL_AT.x, OWL_AT.z - 2, 11.5], [OWL_AT.x, OWL_AT.z + 8, 5], [CHICK_HEAP[0], CHICK_HEAP[1], 3], [CHICK_SPOTS[3][0], CHICK_SPOTS[3][1] + 3, 3]]) mark(x, z, r);
   rnd = P2.rng(613);
   for (const [cx, cz, n] of [[-80, -76, 3], [-120, -72, 3], [-138, -96, 4], [-86, -110, 3], [-122, -132, 4], [-78, -144, 3], [-108, -150, 3], [-140, -140, 2], [-72, -126, 2]]) scatter(cx, cz, 7, 5, n, (x, z) => { snowPine(x, z, between(0.85, 1.12)); mark(x, z, 3); });
-  for (const [x, z] of [[-92, -96], [-128, -86], [-110, -136], [-78, -100], [-136, -120]]) if (free(x, z, 1)) { for (let k = 0; k < 3; k++) snowRock(x + (k - 1) * 1.9, z + (k % 2) * 0.8, between(0.8, 1.15)); mark(x, z, 3.6); }
+  for (const [x, z] of [[-92, -96], [-128, -86], [-110, -136], [-136, -120]]) if (free(x, z, 1)) { for (let k = 0; k < 3; k++) snowRock(x + (k - 1) * 1.9, z + (k % 2) * 0.8, between(0.8, 1.15)); mark(x, z, 3.6); }
   card('snowman', 1, K.snowman, ICE.x + ICE.rx + 3, ICE.z + 3, { yaw: -0.15, solid: 0.6 }); mark(ICE.x + ICE.rx + 3, ICE.z + 3, 2);
   // ---- the marsh: reeds round every pond, dead snags, hummocks
   for (const [x, z, r] of [[TOAD_AT[0], TOAD_AT[1], 2.8], ...LANTERNS.map(([x, z]) => [x, z, 4.2]), ...SWARM_SPOTS.map(([x, z]) => [x, z, 3.2]), [...poolAt(TOAD_A - 0.35, 1.18), 3], [...poolAt(TOAD_A - 0.8, 1.18), 2.6]]) mark(x, z, r);   // a gap in the reeds: the catfish seen from the toad's bank
@@ -2246,7 +2337,7 @@ function buildFarCountry() {
   for (let i = 0; i < 5; i++) critter('hen', HENYARD.x - 3.5 + i * 1.8, HENYARD.z - 1 + (i % 2) * 1.6);
 }
 const WOOD_DENS = [[[2, -96], ['tusker', 'tusker']], [[-24, -124], ['tusker']], [[2, -142], ['tusker', 'tusker']]];
-const SNOW_DENS = [[[-88, -86], ['snowwolf', 'snowwolf']], [[-130, -104], ['snowwolf']], [[-98, -138], ['snowwolf', 'snowwolf']]];
+const SNOW_DENS = [[[-93, -80], ['snowwolf', 'snowwolf']], [[-130, -104], ['snowwolf']], [[-98, -138], ['snowwolf', 'snowwolf']]];
 const MARSH_DENS = [[[-108, -8], ['silverfox', 'silverfox']], [[-132, -30], ['silverfox']], [[-86, -40], ['silverfox']]];
 // the farm's friendly folk: rabbits that hop and come close to a carrot, hens that peck and lay when fed
 const CRITTER = { rabbit: { piece: () => rabbitPiece(), scale: 1.0, speed: 3.2 }, hen: { piece: () => henPiece(), scale: 0.95, speed: 1.6 } };
@@ -2568,6 +2659,41 @@ function buildRockTale() {
   npcs.push(pangoNpc);
 }
 
+let hareH = null, kidNpc = null, mamRig = null, mamNpc = null, snowman = null;
+const BALLS = [], SM = { n: 0, r: [0, 0, 0], hint: '', near: null, rise: 0, faceT: -1 };   // SM: the snowman so far (its balls' sizes)
+function buildSnowmanTale() {
+  for (const [x, z, r] of [[YARD.x, YARD.z, YARD.r - 1], [HARE_HOUSE[0], HARE_HOUSE[1], 3], [HARE_AT[0], HARE_AT[1], 2.4], [MAM_REST[0], MAM_REST[1], 5], [MAM_DEN[0], MAM_DEN[1] + 3, 6], [MAM_DEN[0], MAM_DEN[1] + 12, 4]]) mark(x, z, r);
+  const mk = ([p, pt], seed, ppu = 48) => { const m = makeCard(p, { paint: pt, paper: H.paper, thickness: 0.06, edgeWidth: 0.04, pxPerUnit: ppu, folds: [], back: 'mirror', seed }); m.castShadow = true; return m; };
+  // the child and her snow house
+  const [hp, hpaint] = hareKidPiece(); hareH = popup(hp, hpaint, { x: HARE_AT[0], z: HARE_AT[1], scale: 0.95, yaw: 0, solid: 0.6 });
+  hareH.group.children[0].children[0].name = 'hareKid';
+  kidNpc = { id: 'hareKid', x: HARE_AT[0], z: HARE_AT[1] + 1.4, r: 5, rig: true, who: '눈토끼 꼬마 솜이', can: () => mamAt('meet') && G.mam !== 'mamFight' };
+  npcs.push(kidNpc);
+  const [hh, hhp] = hareHousePiece(); popup(hh, hhp, { x: HARE_HOUSE[0], z: HARE_HOUSE[1], scale: 1.25, solid: 1.6 });
+  // the ice field: frosted rocks and drifts round the mammoth's hollow, open toward the yard
+  for (const [dx, dz, s] of [[-6.5, -2, 1.3], [5.8, -2.6, 1.5], [-8.2, 4.2, 1.0], [7.6, 3.4, 1.1]]) { const x = MAM_DEN[0] + dx, z = MAM_DEN[1] + dz; later(x, z, () => card('snowrock', 4, K.snowrock, x, z, { scale: s, solid: 1.1 * s })); }
+  for (const [dx, dz, s] of [[-2.4, -5.4, 1.2], [3.2, -6.0, 1.0]]) { const x = MAM_DEN[0] + dx, z = MAM_DEN[1] + dz; later(x, z, () => card('drift', 3, K.drift, x, z, { scale: s, solid: 0.9 })); }
+  // the snowman: three balls stacked at the site (shown as they go up), a face, twig arms
+  const sg = new H.THREE.Group(); sg.position.set(SITE[0], 0, SITE[1]); H.scene.add(sg);
+  const parts = [0, 1, 2].map((i) => { const g = new H.THREE.Group(), m = mk(i === 2 ? snowHeadPiece() : bigSnowballPiece(), 1101 + i, 40); g.add(m); g.visible = false; sg.add(g); return g; });
+  const face = mk(snowNosePiece(), 1104, 70), arms = mk(snowArmsPiece(), 1105, 50); face.visible = arms.visible = false; sg.add(face, arms);
+  snowman = { root: sg, parts, face, arms, wob: 0 };
+  walk.block((x, z) => SM.n > 0 && Math.hypot(x - SITE[0], z - SITE[1]) < SM.r[0] * 0.85);
+  // the loose snowballs: a card that faces the lens and spins about its middle as it rolls, a soft shadow under it
+  BALL_HOMES.forEach(([x, z], i) => {
+    const root = new H.THREE.Group(), spin = new H.THREE.Group(), m = mk(bigSnowballPiece(), 1111 + i, 40); m.position.y = -1; spin.add(m); root.add(spin);
+    root.position.set(x, 0, z); root.visible = false; H.scene.add(root);
+    BALLS.push({ i, x, z, r: 0.5, vx: 0, vz: 0, home: [x, z], root, spin, sh: null, mode: 'off', t: 0, rot: 0, roll: 0, kick: 0 });
+  });
+  // the mammoth: standing, trunk raised, slumped dazed, sat calm
+  const root = new H.THREE.Group(), body = new H.THREE.Group(); root.add(body);
+  const poses = {}; for (const [k, seed] of [['stand', 1121], ['up', 1122], ['down', 1123], ['sit', 1124]]) { poses[k] = mk(mammothPiece(k), seed, 36); poses[k].visible = false; body.add(poses[k]); }
+  root.position.set(MAM_DEN[0], 0, MAM_DEN[1]); root.visible = false; H.scene.add(root);
+  mamRig = { root, body, poses };
+  mamNpc = { id: 'mammoth', x: MAM_REST[0], z: MAM_REST[1] + 2.6, r: 6, rig: true, who: '눈보라 매머드 뭉게', can: () => mamAt('mamTalk') };
+  npcs.push(mamNpc);
+}
+
 // ---- 11. the world: the hut and its yard, groves, dens, then the fill ---------------------------------------------
 function buildWorld() {
   // the hut, a door scene, a fence run along the yard
@@ -2651,7 +2777,7 @@ function buildWorld() {
   fisher = placeNpc('fisher', fisherPiece, FISHER_AT[0], FISHER_AT[1], 1.1);
   buildFarCountry();
   buildGiantHollow();
-  buildMine(); buildWitch(); buildSpirit(); buildWoodTale(); buildSnowTale(); buildMarshTale(); buildRockTale();   // the legends' beasts come last (a save keeps its order)
+  buildMine(); buildWitch(); buildSpirit(); buildWoodTale(); buildSnowTale(); buildMarshTale(); buildRockTale(); buildSnowmanTale();   // the legends' beasts come last (a save keeps its order)
 
   // the fill: a slow noise decides wild trees (high), groups (middle) and clearings (low), only where the walking
   // camera can show it. Every cell draws from its own seed, so the same pieces stand at the same places.
@@ -2853,7 +2979,8 @@ ledger.innerHTML = `<div class="title">들판 일지<span class="region" id="reg
   <div class="side wood" id="side5"><span class="stag">숲</span><span class="stitle" id="stitle5"></span><span class="sprog" id="sprog5"></span></div>
   <div class="side snow" id="side6"><span class="stag">고원</span><span class="stitle" id="stitle6"></span><span class="sprog" id="sprog6"></span></div>
   <div class="side frog" id="side7"><span class="stag">늪</span><span class="stitle" id="stitle7"></span><span class="sprog" id="sprog7"></span></div>
-  <div class="side rock" id="side8"><span class="stag">돌</span><span class="stitle" id="stitle8"></span><span class="sprog" id="sprog8"></span></div></div>`;
+  <div class="side rock" id="side8"><span class="stag">돌</span><span class="stitle" id="stitle8"></span><span class="sprog" id="sprog8"></span></div>
+  <div class="side mam" id="side9"><span class="stag">눈</span><span class="stitle" id="stitle9"></span><span class="sprog" id="sprog9"></span></div></div>`;
 const sheet = document.createElement('div'); sheet.className = 'sheet';
 const talkEl = document.createElement('div'); talkEl.className = 'talk';
 const noteEl = document.createElement('div'); noteEl.className = 'note';
@@ -2866,10 +2993,11 @@ function ui(bump = null) {
   hearts.querySelectorAll('svg').forEach((s, i) => s.classList.toggle('lost', i >= G.hp));
   for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', (G.quest === 'fruit' && NEED[k] > G.bag[k]) || (G.quest === 'apple' && k === 'apple' && G.bag.apple < NEED_APPLE)); }
   const q = QUEST[G.quest]; $('qtitle').textContent = q.title; $('qprog').textContent = q.prog();
-  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리', G.pearl && '늪 진주', G.ffjar && '반딧불이 병', G.roll && '데굴 구르기', G.bell && '산양 방울'].filter(Boolean).join(' · ');
+  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리', G.pearl && '늪 진주', G.ffjar && '반딧불이 병', G.roll && '데굴 구르기', G.bell && '산양 방울', G.snowbag && '눈 주머니', G.mitts && '털장갑'].filter(Boolean).join(' · ');
   { const mq = MQUEST[G.mine] || MQUEST.none, el = $('side3'); el.style.display = mineLive() ? '' : 'none'; $('stitle3').textContent = mq.title; $('sprog3').textContent = mq.prog(); }
   { const wq = WQUEST[G.gob] || WQUEST.none, el = $('side5'); el.style.display = gobLive() ? '' : 'none'; $('stitle5').textContent = wq.title; $('sprog5').textContent = wq.prog(); }
   { const kq = KQUEST[G.frog] || KQUEST.none, el = $('side7'); el.style.display = frogLive() ? '' : 'none'; $('stitle7').textContent = kq.title; $('sprog7').textContent = kq.prog(); }
+  { const nq = NQUEST[G.mam] || NQUEST.none, el = $('side9'); el.style.display = mamLive() ? '' : 'none'; $('stitle9').textContent = nq.title; $('sprog9').textContent = nq.prog(); }
   { const rq = RQUEST[G.rock] || RQUEST.none, el = $('side8'); el.style.display = rockLive() ? '' : 'none'; $('stitle8').textContent = rq.title; $('sprog8').textContent = rq.prog(); }
   { const cq = CQUEST[G.crane] || CQUEST.none, el = $('side6'); el.style.display = craneLive() ? '' : 'none'; $('stitle6').textContent = cq.title; $('sprog6').textContent = cq.prog(); }
   { const tq = TQUEST[G.tale] || TQUEST.none, el = $('side4'); el.style.display = taleLive() ? '' : 'none'; $('stitle4').textContent = tq.title; $('sprog4').textContent = tq.prog(); }
@@ -3743,7 +3871,7 @@ function applyLegendStage() {
     clearSpiritFx(); SS.hp = SPIRIT_MAX(); SS.broken = [false, false, false]; SS.bare = 0;
     SS.mode = taleAt('spiritTalk') ? 'calm' : 'hidden'; spiritRig.root.visible = SS.mode !== 'hidden'; spiritRig.root.scale.setScalar(1); spiritFaces();
   }
-  applyWoodStage(); applySnowStage(); applyMarshStage(); applyRockStage();
+  applyWoodStage(); applySnowStage(); applyMarshStage(); applyRockStage(); applySnowmanStage();
 }
 // the witch's and the spirit's lines
 const spiderWhere = () => (G.mine !== 'none' ? '거미들은 <b>바우의 수정 광산</b> 깊은 방에 숨어 있을 거야. 돌거미 대장이 지키는 보물 더미를 찾아보렴.'
@@ -4095,7 +4223,7 @@ function applyWoodStage() {
   ES.mode = gobAt('eagleTalk') ? 'home' : G.gob === 'egg' ? 'perch' : 'sky'; ES.landAt = [...EAGLE_LAND]; eagleNpc.x = EAGLE_LAND[0]; eagleNpc.z = EAGLE_LAND[1] + 1.6;
 }
 // the chief's and the eagle's lines; the eagle's rides
-const EAGLE_TRIPS = () => [['과수원 할머니 오두막', HERO_AT], ['안개 늪 마녀의 집', [WITCH.x + 2.5, WITCH.z + 3.5]], ['눈꽃 고원 얼어붙은 연못', [SPIRIT.x, SPIRIT.z + 13.5]], ['거인의 골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ['버섯 숲 도깨비 소굴', [GOB_CAMP.x, GOB_CAMP.z + 7]], ['눈꽃 고원 두루미 둥지', [CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.6]], ['안개 늪 깊은 웅덩이', [TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.4]], ['거인의 골짜기 울림돌', [GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6]]];
+const EAGLE_TRIPS = () => [['과수원 할머니 오두막', HERO_AT], ['안개 늪 마녀의 집', [WITCH.x + 2.5, WITCH.z + 3.5]], ['눈꽃 고원 얼어붙은 연못', [SPIRIT.x, SPIRIT.z + 13.5]], ['거인의 골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ['버섯 숲 도깨비 소굴', [GOB_CAMP.x, GOB_CAMP.z + 7]], ['눈꽃 고원 두루미 둥지', [CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.6]], ['안개 늪 깊은 웅덩이', [TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.4]], ['거인의 골짜기 울림돌', [GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6]], ['눈꽃 고원 눈토끼 마당', [HARE_AT[0] + 1.5, HARE_AT[1] + 3]]];
 function eagleFly(i) {
   const dest = EAGLE_TRIPS()[i];
   if (!dest) { note('<small>큰 독수리 바람깃</small>언제든 오너라!', 2.2); return; }
@@ -5083,24 +5211,433 @@ const SAY_PANGO = {
   back: () => ({ lines: ['산양 영감에게 가 보거라. 나는 여기서… 하아암… 한숨 자련다.'] }),
   done: () => ({ lines: ['쿨… 쿨… 음냐, 자장가가 좋구나…'] }),
 };
+// ---- the plateau's snowman tale (a ninth line in the ledger: '눈'). On the plateau's east side a little snow hare
+// lives alone in a snow house. Every winter she builds a snowman for company, and every winter something huge knocks
+// it flat in the night. She is too small to roll the big balls: she asks for three, a big one, a middling one, a
+// small one (a ball grows as it rolls; too big a ball can be smashed on a rock or a tree and begun again). With the
+// snowman up the ground shakes: the old woolly mammoth of the ice field comes stamping into the yard. His fur is too
+// thick for any staff, but a good snowball kicked into him (or one he charges into) knocks him down, and then she can
+// reach his face. Calmed, he owns that he is the last of his kind on the plateau: the snowmen looked like friends
+// from afar, and every time he ran up to hug one it fell apart. He teaches her his snowball throw (F) and the hare
+// gives her her mittens (a heart more); the two of them keep the snowman together.
+const MAM_ORDER = ['none', 'meet', 'build', 'stomp', 'mamFight', 'mamTalk', 'back', 'done'];
+const mamAt = (s) => MAM_ORDER.indexOf(G.mam) >= MAM_ORDER.indexOf(s);
+Object.assign(G, { mam: 'none', sm: [], snowbag: false, mitts: false, toldBall: false, throwT: 0 });
+const MAM_MAX = () => Math.ceil(24 * DF().beastHp), MAM_S = 1.0, BALL_GROW = 0.042, BALL_MAX = 1.5, BALL_KICK = 15;
+const SIZE_OK = [(r) => r >= 1.15, (r) => r >= 0.8 && r < 1.15, (r) => r < 0.8], SIZE_NAME = ['큰', '중간', '작은'], SNOWMAN_R = [1.3, 0.96, 0.64];
+const ballClass = (r) => (r >= 1.15 ? 0 : r >= 0.8 ? 1 : 2);
+const kidSpot = () => ({ x: kidNpc.x, z: kidNpc.z }), siteSpot = () => ({ x: SITE[0], z: SITE[1] + 3 }), mamSpot = () => ({ x: mamNpc.x, z: mamNpc.z });
+const MM = { mode: 'hide', t: 0, hp: 0, x: MAM_DEN[0], z: MAM_DEN[1], dx: 0, dz: 1, go: 0, half: false, hurt: 0, flip: 1, knocks: 0, cool: 0, wait: 0, ring: null, hitHero: false,
+  star: 0, dust: 0, told: false, toldFur: false, toldSmall: false, from: null, to: null, zz: 0, pick: 0 };
+const NQUEST = {
+  none: { title: '', prog: () => '', to: () => null },
+  meet: { title: '고원 동쪽의 작은 울음소리', prog: () => '눈 덮인 마당의 눈토끼 집', to: kidSpot },
+  build: { title: '눈사람 만들기', prog: () => `쌓은 눈덩이 ${SM.n}/3 · ${SIZE_NAME[SM.n] ?? ''} 눈덩이를 굴려 와요${SM.hint ? ' · ' + SM.hint : ''}`, to: siteSpot },
+  stomp: { title: '쿵… 쿵… 무언가 다가온다', prog: () => '눈사람 곁으로 가 봐요', to: siteSpot },
+  mamFight: { title: '눈보라 매머드 진정시키기', prog: () => (MM.mode === 'down' ? `지금이에요! 지팡이로 쳐요 · 기운 ${Math.max(0, MM.hp)}/${MAM_MAX()}` : `큰 눈덩이를 차서 맞혀요 · 기운 ${Math.max(0, MM.hp)}/${MAM_MAX()}`), to: siteSpot },
+  mamTalk: { title: '매머드에게 말 걸기', prog: () => '눈사람 뒤에 털썩 앉아 있다', to: mamSpot },
+  back: { title: '눈토끼 꼬마에게 알리기', prog: () => '매머드의 사연을 전해요', to: kidSpot },
+  done: { title: '', prog: () => '', to: () => null },
+};
+const mamLive = () => G.mam !== 'none' && G.mam !== 'done';
+function setMam(id, announce = true) {
+  G.mam = id; ui('stitle9'); save.soon();
+  if (announce && NQUEST[id].title) { note(`<small>눈사람 친구</small>${NQUEST[id].title}`); AU.jingle('quest'); }
+}
+// ---- the snowballs. She pushes one by walking into it (it rolls ahead of her and grows as it goes); a swing of the
+// staff beside one kicks it away. A ball that hits a rock or a tree hard bursts; one rolled far out of the yard
+// crumbles; either way a fresh small one is waiting at its spot a moment later.
+const ballsOn = () => mamAt('build');
+function ballReset(b, r = mamAt('stomp') ? 0.72 : 0.5) {
+  b.x = b.home[0]; b.z = b.home[1]; b.r = r; b.vx = b.vz = 0; b.mode = 'free'; b.t = 0; b.roll = 0; b.kick = 0;
+}
+function ballBurst(b, wait = 1.4) {
+  sfxAt('snowball_thud', b, { vol: 0.8 }); burst(b.x, b.r, b.z, ['#ffffff', '#e8eef4', '#cfdbe4'], 14 + Math.round(b.r * 10), 0.8 + b.r * 0.6);
+  b.mode = 'gone'; b.t = wait; b.root.visible = false; b.sh.visible = false;
+}
+// moves a ball, rolling: false where the way is blocked (a rock, a tree, the snowman, the world's edge)
+function moveBall(b, dx, dz) {
+  const d = Math.hypot(dx, dz); if (d < 1e-5) return true;
+  const ux = dx / d, uz = dz / d, nx = b.x + dx, nz = b.z + dz;
+  if (!walk.surface(nx + ux * b.r * 0.9, nz + uz * b.r * 0.9) || !walk.surface(nx, nz)) return false;
+  b.x = nx; b.z = nz; b.r = Math.min(BALL_MAX, b.r + d * BALL_GROW); b.roll += d;
+  const cam = H.camera.position, rx = cam.z - b.z, rz = -(cam.x - b.x), rl = Math.hypot(rx, rz) || 1;   // the lens's right, on the ground
+  b.rot -= (dx * rx + dz * rz) / rl / Math.max(0.3, b.r);
+  if (b.roll > 1.2) { b.roll = 0; sfxAt('snow_crunch', b, { vol: 0.35 + b.r * 0.2, rate: 1.25 - b.r * 0.3 }); }
+  return true;
+}
+function kickBall(b, fx, fz) {
+  b.vx = fx * BALL_KICK; b.vz = fz * BALL_KICK; b.kick = 1.2;
+  AU.sfx('swing', { vol: 0.6, rate: 1.2 }); sfxAt('snow_crunch', b, { vol: 0.8, rate: 0.9 }); burst(b.x, b.r * 0.6, b.z, ['#ffffff', '#e8eef4'], 8, 0.7);
+}
+const ballShadows = () => { for (const b of BALLS) b.sh ??= decal(SHADOW_GEO, '#6a7a90', 0.2); };
+function ballsStep(t, dt, p, alive) {
+  ballShadows(); const on = ballsOn(), cam = H.camera.position;
+  for (const b of BALLS) {
+    if (!on || b.mode === 'off') { b.root.visible = false; b.sh.visible = false; if (on && b.mode === 'off') ballReset(b); continue; }
+    if (b.mode === 'gone') { if ((b.t -= dt) <= 0) { ballReset(b); burst(b.x, 0.6, b.z, ['#ffffff', '#e8eef4'], 8, 0.6); } continue; }
+    if (b.mode === 'stack') {   // rising onto the snowman: the ball the snowman now shows takes its place; this one goes home
+      b.t += dt; const k = Math.min(1, b.t / 0.5); b.root.position.y = ease(k) * 2; b.root.scale.setScalar(1 - k * 0.6);
+      if (k >= 1) { b.root.scale.setScalar(1); b.root.position.y = 0; b.mode = 'gone'; b.t = 1.2; b.root.visible = false; b.sh.visible = false; }
+      continue;
+    }
+    // she pushes it: it keeps just out of her way, along the line from her to it
+    if (alive && !G.talk) {
+      const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz), keep = b.r + 0.5;
+      if (d < keep && d > 1e-3) {
+        const push = keep - d;
+        moveBall(b, dx / d * push, dz / d * push);   // stuck against something, it stays (she walks through the drift)
+      }
+    }
+    // rolling on (a kick, a gust): slows in the snow; a hard knock on a rock bursts it
+    const sp = Math.hypot(b.vx, b.vz);
+    if (sp > 0.05) {
+      const n = Math.ceil(sp * dt / 0.3); let hitWall = false;
+      for (let k = 0; k < n && !hitWall; k++) if (!moveBall(b, b.vx * dt / n, b.vz * dt / n)) hitWall = true;
+      if (hitWall) { if (sp > 7) { ballBurst(b); if (G.mam === 'build' && !G.toldBall) { G.toldBall = true; note('<small>퍽! 눈덩이가 부서졌다</small>제자리에 작은 눈덩이가 새로 생겨요', 2.6); } continue; } b.vx = b.vz = 0; }
+      const f = Math.exp(-dt * 2.2); b.vx *= f; b.vz *= f; if (Math.hypot(b.vx, b.vz) < 0.3) b.vx = b.vz = 0;
+    }
+    if (b.kick > 0) b.kick -= dt;
+    if (Math.hypot(b.x - YARD.x, b.z - YARD.z) > YARD.r + 9) { ballBurst(b, 1.0); continue; }
+    if (G.mam === 'build') siteCheck(b);
+    if (G.mam === 'mamFight' && b.mode === 'free') ballVsMammoth(b);
+    // the rig
+    b.root.visible = true; b.root.position.set(b.x, 0, b.z); b.root.rotation.y = Math.atan2(cam.x - b.x, cam.z - b.z);
+    b.spin.position.y = b.r; b.spin.scale.setScalar(b.r); b.spin.rotation.z = b.rot;
+    b.sh.visible = true; b.sh.position.set(b.x, 0.05, b.z); b.sh.scale.setScalar(b.r * 1.05);
+  }
+  if (G.mam === 'build') {   // the ledger names the nearest ball's size as she comes up to it
+    let best = null, bd = 6; for (const b of BALLS) if (b.mode === 'free') { const d = Math.hypot(b.x - p.x, b.z - p.z) - b.r; if (d < bd) { bd = d; best = b; } }
+    const hint = best ? `가까운 눈덩이: ${SIZE_NAME[ballClass(best.r)]} 것${ballClass(best.r) === SM.n ? ' ✔' : ''}` : '';
+    if (hint !== SM.hint) { SM.hint = hint; ui('sprog9'); }
+  }
+}
+// a ball rolled up to the snowman's patch: the right size goes up, the wrong one bounces back with a word from her
+function siteCheck(b) {
+  const d = Math.hypot(b.x - SITE[0], b.z - SITE[1]), reach = SM.n ? SM.r[0] * 0.85 + b.r + 0.45 : 1.5;
+  if (d > reach || Math.hypot(b.vx, b.vz) > 8 || SM.n >= 3) return;
+  const want = SM.n, cls = ballClass(b.r);
+  if (SIZE_OK[want](b.r)) {
+    SM.r[want] = b.r; SM.n++; b.mode = 'stack'; b.t = 0; G.sm = SM.r.slice(0, SM.n); save.now(); ui('sprog9');
+    sfxAt('snow_crunch', { x: SITE[0], z: SITE[1] }, { vol: 1, rate: 0.8 }); burst(SITE[0], 1.4 + want, SITE[1], ['#ffffff', '#e8eef4', '#bfe0f8'], 18, 1.1); AU.sfx('pick', { vol: 0.6 });
+    snowmanShow(); snowman.wob = 1; kidHop(1.2);
+    if (SM.n < 3) note(`<small>${['바닥', '몸통'][want]} 완성! 솜이가 깡충 뛴다</small>이번엔 ${SIZE_NAME[SM.n]} 눈덩이를 굴려 와요`, 3);
+    else snowmanDone();
+    return;
+  }
+  const away = Math.atan2(b.z - SITE[1], b.x - SITE[0]); b.vx = Math.cos(away) * 6; b.vz = Math.sin(away) * 6;
+  kidHop(0.5); sfxAt('hare_squeak', hareH.group.position, { vol: 0.7, rate: 0.9 });
+  note(cls < want ? `<small>솜이: 너무 커!</small>${want === 2 ? '머리' : '몸통'}로는 커요 · 바위나 나무에 세게 차서 부수면 작은 것부터 다시 굴릴 수 있어요` : `<small>솜이: 너무 작아!</small>${want === 0 ? '바닥' : '몸통'}이 되려면 더 굴려서 키워 와요`, 3.2);
+}
+// the snowman as the stack stands: each ball on the one below, a face and arms once all three are up
+function snowmanShow() {
+  if (!snowman) return;
+  let y = 0;
+  snowman.parts.forEach((g, i) => { const on = i < SM.n, r = SM.r[i] || 0; g.visible = on; if (!on) return; g.position.y = y; g.scale.setScalar(r); g.userData.r = r; g.userData.y = y; y += 2 * r * 0.84; });
+  const done = SM.n >= 3; snowman.face.visible = snowman.arms.visible = done;
+  if (done) { const [, rm, rh] = SM.r, ym = snowman.parts[1].userData.y, yh = snowman.parts[2].userData.y;
+    snowman.face.position.set(0.05 * rh, yh + rh * 0.9, 0.12); snowman.face.scale.setScalar(rh * 1.1);
+    snowman.arms.position.set(0, ym + rm * 0.55, -0.15); snowman.arms.scale.setScalar(rm * 1.05); }
+}
+function snowmanDone() {
+  setMam('stomp', false); AU.jingle('win'); kidHop(2.4); MM.wait = 4.5;
+  sfxAt('hare_squeak', hareH.group.position, { vol: 1 }); burst(SITE[0], 4.5, SITE[1], ['#ffffff', '#ff8a7a', '#ffd86a', '#bfe0f8'], 40, 1.6);
+  note('<small>눈코입을 붙이고 나뭇가지 팔까지! 눈사람 완성!</small>솜이가 눈사람을 꼭 껴안는다', 4);
+  setTimeout(() => { if (G.mam !== 'stomp') return; sfxAt('mammoth_trumpet', { x: MAM_DEN[0], z: MAM_DEN[1] }, { vol: 1 }); shake(0.5, 0.35);
+    note('<small>뿌우우— 쿵, 쿵! 북쪽 얼음 들판에서 무언가 다가온다</small>솜이: 또 왔어… 눈사람 부수는 그 녀석이야!', 4.4); }, 2600);
+}
+function snowmanStep(t, dt) {
+  if (!snowman) return;
+  const cam = H.camera.position, q = snowman.root.position; snowman.wob = Math.max(0, snowman.wob - dt * 2);
+  snowman.root.visible = SM.n > 0;
+  snowman.root.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), Math.sin(snowman.wob * 20) * 0.04 * snowman.wob);
+}
+// the hare child: faces her, hops for joy, hides in her house while the mammoth is about
+function kidHop(s) { if (hareH) hareH.hop = Math.max(hareH.hop || 0, s); }
+function kidStep(t, dt, p, alive) {
+  if (!hareH) return;
+  const cam = H.camera.position, q = hareH.group.position;
+  if (G.mam === 'none' && G.mode === 'play' && G.started && alive && G.power >= 2 && G.quest !== 'meet' && Math.hypot(p.x - YARD.x, p.z - YARD.z) < 24) {
+    setMam('meet', false); AU.jingle('quest'); setTimeout(() => sfxAt('hare_squeak', q, { vol: 0.8, rate: 0.8 }), 300);
+    note('<small>훌쩍… 훌쩍… 어디선가 작은 울음소리</small>고원 동쪽 눈 덮인 마당에 가 보자', 4.4);
+  }
+  const hide = G.mam === 'mamFight';
+  if (hide !== !hareH.group.visible) { hareH.group.visible = !hide; if (hide) burst(q.x, 1.2, q.z, ['#ffffff', '#e8eef4'], 8, 0.6); }
+  hareH.hop = Math.max(0, (hareH.hop || 0) - dt);
+  const want = p.x >= q.x ? 1 : -1; hareH.pivot.scale.x += (want - hareH.pivot.scale.x) * (1 - Math.exp(-dt * 6)); if (Math.abs(hareH.pivot.scale.x) < 0.3) hareH.pivot.scale.x = 0.3 * want;
+  const talking = G.talk && talkWho === kidNpc;
+  q.y = hareH.hop > 0 ? Math.abs(Math.sin(t * 10)) * 0.45 : 0;
+  hareH.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), talking ? Math.sin(t * 7) * 0.05 : Math.sin(t * 1.1) * 0.02);
+  if (mamLive() && !hide && Math.random() < dt * 0.04 && Math.hypot(p.x - q.x, p.z - q.z) < 22) sfxAt('hare_squeak', q, { vol: 0.35, rate: 1 + Math.random() * 0.2 });
+}
+// ---- the mammoth's fight. He stamps into the yard from the north and lumbers after her. Close by he rears and
+// stamps (a ring of snow runs out along the ground); further off he lowers his tusks and charges along a line he
+// scrapes first, or raises his trunk and blows a blizzard that shoves her (and the snowballs) back. A big snowball
+// kicked into him, or one he charges into, knocks him down for a while; then the staff reaches his face. Angry (half
+// his strength gone) he moves quicker and blows harder.
+const mamWave = decal(new THREE.RingGeometry(0.82, 1, 64), '#5a7a9a', 0.55), mamTrack = decal(new THREE.PlaneGeometry(1, 1), '#5a7a9a', 0.3);
+const mamFan = decal((() => { const s = new THREE.Shape(), a = 0.5; s.moveTo(0, 0); for (let i = 0; i <= 16; i++) { const u = -a + 2 * a * i / 16; s.lineTo(Math.cos(u), Math.sin(u)); } s.lineTo(0, 0); return new THREE.ShapeGeometry(s); })(), '#e8f2fa', 0.35);
+const MAM_R = 2.3, STOMP_R = () => (MM.half ? 10 : 8.5);
+const inYard = (x, z, m = 0) => Math.hypot(x - YARD.x, z - YARD.z) < YARD.r + m;
+function clearMamFx() { mamWave.visible = mamTrack.visible = mamFan.visible = false; MM.ring = null; if (MM.blowing) { H.heroWind = null; MM.blowing = false; } }
+const mamBodies = () => (SM.n ? [[SITE[0], SITE[1], MAM_R + SM.r[0] * 0.75], [HARE_HOUSE[0], HARE_HOUSE[1], MAM_R + 1.3]] : [[HARE_HOUSE[0], HARE_HOUSE[1], MAM_R + 1.3]]);   // his bulk against the snowman and the house
+function mamMove(dx, dz, m = 1, slide = false) {   // a step, if the snow there is open and inside the yard: 'ok', 'yard' (the edge) or 'wall'
+  const go = (ax, az) => {
+    const nx = MM.x + ax, nz = MM.z + az;
+    if (!inYard(nx, nz, m)) return 'yard';
+    if (!walk.surface(nx + Math.sign(ax) * 0.6, nz + Math.sign(az) * 0.6)) return 'wall';
+    for (const [cx, cz, r] of mamBodies()) if (Math.hypot(nx - cx, nz - cz) < r && Math.hypot(nx - cx, nz - cz) < Math.hypot(MM.x - cx, MM.z - cz)) return 'wall';
+    MM.x = nx; MM.z = nz; return 'ok';
+  };
+  const r = go(dx, dz); if (r === 'ok' || !slide) return r;
+  if (Math.abs(dx) > 1e-4 && go(dx, 0) === 'ok') return 'ok';   // walking, he slides along whatever stopped him
+  if (Math.abs(dz) > 1e-4 && go(0, dz) === 'ok') return 'ok';
+  return r;
+}
+function mamAppear() {
+  MM.hp = MAM_MAX(); MM.half = false; MM.x = MAM_DEN[0]; MM.z = MAM_DEN[1]; MM.knocks = 0; MM.cool = 1.2; clearMamFx();
+  MM.mode = 'enter'; MM.t = 0; MM.from = { x: MM.x, z: MM.z }; MM.to = { x: YARD.x + 2, z: YARD.z - 7 };
+  G.mam = 'mamFight'; ui('stitle9'); save.soon();
+  sfxAt('mammoth_trumpet', MM, { vol: 1 }); AU.jingle('wake'); shake(0.6, 0.45);
+  note('<small>쿠웅, 쿠웅! 하얀 서리를 뒤집어쓴 털북숭이가 마당으로 들어선다</small>눈보라 매머드 뭉게다!', 4.4);
+  closeShot('boss', bossShot({ x: YARD.x + 1, z: YARD.z - 8 }, 2.4, 22, 4.6, mamRig.root), 2.8);
+}
+function mamPick(p) {   // the next move, by how far off she is
+  const d = Math.hypot(p.x - MM.x, p.z - MM.z); MM.t = 0;
+  if (d < 6.5) { MM.mode = 'rear'; sfxAt('mammoth_trumpet', MM, { vol: 0.7, rate: 1.15 }); return; }
+  const r = Math.random();
+  if (d > 8 && r < 0.55) { MM.mode = 'aim'; MM.hitHero = false; return; }
+  MM.mode = 'blowAim'; const dx = p.x - MM.x, dz = p.z - MM.z, l = Math.hypot(dx, dz) || 1; MM.dx = dx / l; MM.dz = dz / l;
+  mamFan.visible = true; mamFan.position.set(MM.x, 0.06, MM.z); mamFan.rotation.z = groundAng(MM.dx, MM.dz); mamFan.scale.setScalar(16);
+  sfxAt('mammoth_trumpet', MM, { vol: 0.6, rate: 1.3 });
+}
+function mamDown(b) {
+  MM.mode = 'down'; MM.t = 0; MM.knocks = 0; clearMamFx(); ui('sprog9');
+  sfxAt('snowball_thud', MM, { vol: 1 }); sfxAt('mammoth_groan', MM, { vol: 1 }); shake(0.5, 0.35); sound(0.6, false);
+  burst(MM.x, 2.8, MM.z, ['#ffffff', '#e8eef4', '#ffe25a'], 30, 1.6);
+  if (b) ballBurst(b, 1.6);
+  if (!MM.told) { MM.told = true; note('<small>철퍼덕! 눈덩이에 맞고 털썩 주저앉았다</small>지금이에요, 지팡이로 쳐요!', 2.8); }
+}
+function ballVsMammoth(b) {
+  if (!['enter', 'walk', 'rear', 'stomp', 'aim', 'charge', 'skid', 'blowAim', 'blow', 'stagger'].includes(MM.mode)) return;
+  const sp = Math.hypot(b.vx, b.vz), d = Math.hypot(b.x - MM.x, b.z - MM.z), charging = MM.mode === 'charge';
+  if (d > MAM_R + b.r || (sp < 5 && !charging)) return;
+  if (b.r >= 0.85) { mamDown(b); return; }
+  ballBurst(b, 1.2); MM.hurt = 0.3; sfxAt('mammoth_groan', MM, { vol: 0.5, rate: 1.3 });
+  if (!MM.toldSmall) { MM.toldSmall = true; note('<small>퍽… 꿈쩍도 안 한다</small>좀 더 큰 눈덩이여야 해요 · 굴려서 키운 뒤에 차요', 3); }
+}
+function mamCalms() {
+  MM.mode = 'calm'; MM.t = 0; clearMamFx(); MM.from = { x: MM.x, z: MM.z }; MM.to = { x: MAM_REST[0], z: MAM_REST[1] };
+  mamNpc.x = MAM_REST[0]; mamNpc.z = MAM_REST[1] + 2.6;
+  G.mam = 'mamTalk'; ui('stitle9'); AU.jingle('quest'); save.now();
+  sfxAt('mammoth_groan', MM, { vol: 0.9, rate: 0.85 }); burst(MM.x, 3, MM.z, ['#ffe25a', '#ffffff', '#bfe0f8'], 40, 1.9);
+  note('<small>뭉게가 코를 축 늘어뜨리고 눈사람 뒤로 터벅터벅</small>매머드에게 말을 걸어 보자', 4.2);
+  setTimeout(() => { if (G.mam === 'mamTalk' && !G.talk && !G.dead) startTalk(mamNpc); }, 2600);
+}
+function strikeSnow(p) {
+  const a = heading(), fx = Math.sin(a), fz = Math.cos(a);
+  let hit = 0;
+  if (G.mam === 'mamFight' && MM.mode !== 'hide') {
+    const d = Math.hypot(p.x - MM.x, p.z - MM.z);
+    if (MM.mode === 'down' && d < MAM_R + 2.4) {
+      if (++MM.knocks >= 3) MM.t = Math.max(MM.t, 3.4 * DF().cool);   // the third blow: he heaves himself up
+      MM.hp -= G.power; MM.hurt = 0.3; ui('sprog9'); save.soon();
+      AU.sfx('hit', { vol: 0.9 }); sfxAt('mammoth_groan', MM, { vol: 0.7, rate: 1.2 }); burst(MM.x + MM.flip * 2, 2.6, MM.z, ['#8a6448', '#ffffff', '#ffe25a'], 12);
+      if (MM.hp <= 0) { mamCalms(); return 1; }
+      if (!MM.half && MM.hp <= MAM_MAX() / 2) { MM.half = true; note('<small>뿌우우우! 뭉게가 단단히 화가 났다</small>더 빨리 움직이고, 눈보라가 더 세져요', 3.4); }
+      return 1;
+    }
+    if (MM.mode !== 'down' && MM.mode !== 'calm' && d < MAM_R + 1.8) {
+      AU.sfx('click', { vol: 0.6, rate: 0.5 }); burst(MM.x, 2.2, MM.z, ['#8a6448', '#ffffff'], 8, 0.7); hit = 1;
+      if (!MM.toldFur) { MM.toldFur = true; note('<small>푹신… 털이 너무 두꺼워 지팡이가 안 들어요</small>큰 눈덩이를 차서 맞혀요', 3.0); }
+    }
+  }
+  if (!ballsOn()) return hit;
+  let best = null, bs = 1e9;
+  for (const b of BALLS) { if (b.mode !== 'free') continue; const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz); if (d > b.r + 1.7) continue; if (d > b.r + 0.4 && (dx * fx + dz * fz) / (d || 1) < 0.2) continue; if (d < bs) { bs = d; best = b; } }
+  if (best) { kickBall(best, fx, fz); return 1; }
+  return hit;
+}
+function mamStep(t, dt, p, alive) {
+  if (!mamRig) return;
+  const R = mamRig, cam = H.camera.position, M = MM, cool = DF().cool, spd = DF().speed * (M.half ? 1.3 : 1);
+  M.t += dt; if (M.hurt > 0) M.hurt -= dt;
+  const dHero = Math.hypot(p.x - M.x, p.z - M.z), near = alive && Math.hypot(p.x - YARD.x, p.z - YARD.z) < YARD.r + 10;
+  if (G.mam === 'stomp' && (M.wait -= dt) <= 0 && alive && !G.talk && !G.cine && Math.hypot(p.x - YARD.x, p.z - YARD.z) < 18) mamAppear();
+  if (G.mam === 'mamFight' && M.mode === 'hide') { M.x = MAM_DEN[0]; M.z = MAM_DEN[1]; M.mode = 'enter'; M.t = 0; M.from = { x: M.x, z: M.z }; M.to = { x: YARD.x + 2, z: YARD.z - 7 }; }
+  let pose = 'stand', hop = 0, lean = 0, walking = false;
+  if (M.mode === 'hide') { R.root.visible = false; return; }
+  if (M.mode === 'enter') {   // stamping down from the ice field into the yard
+    const k = Math.min(1, M.t / 3.2); M.x = M.from.x + (M.to.x - M.from.x) * k; M.z = M.from.z + (M.to.z - M.from.z) * k; walking = true;
+    if (k >= 1) { M.mode = 'walk'; M.t = 0; M.cool = 0.8; }
+  } else if (M.mode === 'walk') {   // lumbering after her
+    if (near && !G.talk) {
+      const dx = p.x - M.x, dz = p.z - M.z, l = Math.hypot(dx, dz) || 1; if (l > 4) { mamMove(dx / l * 2.4 * spd * dt, dz / l * 2.4 * spd * dt, 1, true); walking = true; }
+      if ((M.cool -= dt) <= 0) mamPick(p);
+    } else { const dx = YARD.x - M.x, dz = YARD.z - 6 - M.z, l = Math.hypot(dx, dz); if (l > 1) { mamMove(dx / l * 2 * dt, dz / l * 2 * dt, 1, true); walking = true; } }
+    if ((M.pick -= dt) <= 0 && alive && dHero < MAM_R) { M.pick = 1.2; hurtHero({ B: { dmg: 1 } }); }
+  } else if (M.mode === 'rear') {   // up on his hind legs, trunk raised
+    pose = 'up'; lean = Math.min(1, M.t / 0.7) * 0.32;
+    if (M.t > 0.85 * cool) { M.mode = 'stomp'; M.t = 0; M.ring = { r: 0.5, hit: false }; sfxAt('giant_stomp', M, { vol: 1 }); shake(0.45, 0.4); sound(0.6, true); burst(M.x, 0.4, M.z, ['#ffffff', '#e8eef4'], 26, 1.5); }
+  } else if (M.mode === 'stomp') {   // down with a thump: a ring of snow runs out along the ground
+    lean = Math.max(0, 0.32 - M.t * 3); const r = M.ring;
+    if (r) { r.r += dt * 11; mamWave.visible = true; mamWave.position.set(M.x, 0.05, M.z); mamWave.scale.setScalar(r.r); mamWave.material.opacity = 0.6 * Math.max(0, 1 - r.r / (STOMP_R() + 1));
+      if (alive && !r.hit && Math.abs(dHero - r.r) < 0.7) { r.hit = true; hurtHero({ B: { dmg: M.half ? 2 : 1 } }); }
+      for (const b of BALLS) if (b.mode === 'free' && Math.abs(Math.hypot(b.x - M.x, b.z - M.z) - r.r) < 0.6 && !b.waved) { b.waved = true; const a = Math.atan2(b.z - M.z, b.x - M.x); b.vx += Math.cos(a) * 5; b.vz += Math.sin(a) * 5; }
+      if (r.r > STOMP_R()) { M.ring = null; mamWave.visible = false; for (const b of BALLS) b.waved = false; } }
+    if (M.t > 1.1 * cool && !M.ring) { M.mode = 'walk'; M.t = 0; M.cool = 1.4 * cool; }
+  } else if (M.mode === 'aim') {   // head low, pawing the snow, the line he means to charge along
+    const dx = p.x - M.x, dz = p.z - M.z, l = Math.hypot(dx, dz) || 1; M.dx = dx / l; M.dz = dz / l;
+    hop = Math.abs(Math.sin(M.t * 8)) * 0.1; lean = -0.06;
+    if ((M.dust -= dt) <= 0) { M.dust = 0.25; burst(M.x - M.dx * 2, 0.3, M.z - M.dz * 2, ['#ffffff', '#e8eef4'], 5, 0.7); }
+    mamTrack.visible = true; mamTrack.material.opacity = 0.24 + 0.18 * (0.5 + 0.5 * Math.sin(M.t * 12));
+    mamTrack.position.set(M.x + M.dx * 10, 0.06, M.z + M.dz * 10); mamTrack.rotation.z = groundAng(M.dx, M.dz); mamTrack.scale.set(20, 3.4, 1);
+    if (M.t > (M.half ? 1.0 : 1.4) * cool) { M.mode = 'charge'; M.t = 0; M.go = 22; mamTrack.material.opacity = 0.5; sfxAt('mammoth_trumpet', M, { vol: 0.9, rate: 1.05 }); }
+  } else if (M.mode === 'charge') {   // thundering along the line: a big ball in the way bowls him over, a rock or the snowman stops him
+    lean = -0.12; walking = true; const sp = (M.half ? 15 : 12) * DF().speed; let end = null;
+    for (let k = 0; k < 3 && !end; k++) {
+      const st = Math.min(M.go, sp * dt / 3);
+      const mv = mamMove(M.dx * st, M.dz * st, 1.5); if (mv !== 'ok') { end = mv === 'wall' ? 'wall' : 'edge'; break; }
+      M.go -= st; if (M.go <= 0) end = 'edge';
+      const b = BALLS.find((o) => o.mode === 'free' && Math.hypot(o.x - M.x, o.z - M.z) < MAM_R + o.r);
+      if (b) { if (b.r >= 0.85) { mamDown(b); end = 'down'; } else ballBurst(b, 1.2); }
+    }
+    if ((M.dust -= dt) <= 0) { M.dust = 0.08; burst(M.x - M.dx * 2, 0.3, M.z - M.dz * 2, ['#ffffff', '#e8eef4', '#cfdbe4'], 4, 0.8); }
+    if (alive && !M.hitHero && dHero < MAM_R + 0.4) { M.hitHero = true; hurtHero({ B: { dmg: 2 } }); shake(0.3, 0.25); }
+    if (end === 'wall') { M.mode = 'stagger'; M.t = 0; mamTrack.visible = false; sfxAt('snowball_thud', M, { vol: 0.8, rate: 0.7 }); shake(0.3, 0.25); if (SM.n && Math.hypot(SITE[0] - M.x, SITE[1] - M.z) < 5) snowman.wob = 1; }
+    else if (end === 'edge') { M.mode = 'skid'; M.t = 0; mamTrack.visible = false; }
+  } else if (M.mode === 'skid' || M.mode === 'stagger') {   // sliding to a stop; shaking his head
+    lean = M.mode === 'stagger' ? Math.sin(M.t * 18) * 0.06 * Math.max(0, 1 - M.t) : 0.05;
+    if (M.mode === 'skid' && M.t < 0.4) mamMove(M.dx * (0.4 - M.t) * 8 * dt, M.dz * (0.4 - M.t) * 8 * dt, 1.5);
+    if (M.mode === 'stagger' && (M.star -= dt) <= 0) { M.star = 0.4; burst(M.x, 4.4, M.z, ['#ffe25a', '#fff2b8'], 4, 0.5); }
+    if (M.t > 0.9 * cool) { M.mode = 'walk'; M.t = 0; M.cool = 1.0 * cool; }
+  } else if (M.mode === 'blowAim' || M.mode === 'blow') {   // the trunk up: a gust of snow along the fan
+    pose = 'up'; const LEN = M.half ? 2.0 : 1.6;
+    mamFan.position.set(M.x, 0.06, M.z); mamFan.material.opacity = M.mode === 'blowAim' ? 0.18 + 0.16 * (0.5 + 0.5 * Math.sin(M.t * 12)) : 0.42;
+    if (M.mode === 'blowAim' && M.t > 0.95 * cool) { M.mode = 'blow'; M.t = 0; M.blowing = true; sfxAt('snow_gust', M, { vol: 1 }); sfxAt('mammoth_trumpet', M, { vol: 0.8, rate: 0.9 }); }
+    if (M.mode === 'blow') {
+      const inFan = (x, z) => { const dx = x - M.x, dz = z - M.z, l = Math.hypot(dx, dz); return l < 16 && l > 0.5 && (dx * M.dx + dz * M.dz) / l > Math.cos(0.5); };
+      const push = M.half ? 10 : 8; H.heroWind = alive && inFan(p.x, p.z) && !(G.rolling > 0) ? { x: M.dx * push, z: M.dz * push } : null;
+      for (const b of BALLS) if (b.mode === 'free' && inFan(b.x, b.z)) { b.vx += M.dx * 14 * dt; b.vz += M.dz * 14 * dt; }
+      if (Math.random() < dt * 30) { const a = (Math.random() - 0.5) * 1.0 + Math.atan2(M.dz, M.dx), r = 2 + Math.random() * 12; burst(M.x + Math.cos(a) * r, 1 + Math.random() * 1.5, M.z + Math.sin(a) * r, ['#ffffff', '#e8eef4'], 2, 0.5); }
+      if (M.t > LEN) { M.mode = 'walk'; M.t = 0; M.cool = 1.3 * cool; mamFan.visible = false; H.heroWind = null; M.blowing = false; }
+    }
+  } else if (M.mode === 'down') {   // sat down hard in the snow, dazed; stars
+    pose = 'down'; lean = Math.sin(M.t * 3) * 0.02;
+    if ((M.star -= dt) <= 0) { M.star = 0.45; burst(M.x + M.flip * 1.8, 4.0, M.z, ['#ffe25a', '#fff2b8'], 6, 0.6); }
+    if (M.t > 3.4 * cool + 0.4) { M.mode = 'wake'; M.t = 0; sfxAt('mammoth_groan', M, { vol: 0.8, rate: 1.1 }); }
+  } else if (M.mode === 'wake') { pose = M.t < 0.4 ? 'down' : 'stand'; hop = Math.sin(Math.min(1, M.t / 0.6) * Math.PI) * 0.3; if (M.t > 0.8) { M.mode = 'walk'; M.t = 0; M.cool = 0.8 * cool; } }
+  else if (M.mode === 'calm') {   // calmed: he plods round behind the snowman and sits
+    const k = Math.min(1, M.t / 2.2), e = ease(k); M.x = M.from.x + (M.to.x - M.from.x) * e; M.z = M.from.z + (M.to.z - M.from.z) * e; walking = k < 1;
+    if (k >= 1) M.mode = 'sit';
+  } else if (M.mode === 'sit') { pose = 'sit'; const talking = G.talk && talkWho === mamNpc; hop = talking ? Math.abs(Math.sin(t * 6)) * 0.08 : Math.sin(t * 1.2) * 0.03; }
+  else if (M.mode === 'doze') { pose = 'sit'; hop = Math.sin(t * 1.0) * 0.04; if ((M.zz -= dt) <= 0) { M.zz = 2.6; if (Math.hypot(p.x - M.x, p.z - M.z) < 30) burst(M.x + 3.4 * M.flip, 4.4, M.z, ['#ffffff', '#e8eef4'], 3, 0.45); } }
+  if (walking) { hop = Math.abs(Math.sin(t * 5)) * 0.12; if (Math.random() < dt * 2.2) burst(M.x, 0.25, M.z, ['#ffffff', '#e8eef4'], 3, 0.6); }
+  // the rig: faces the lens, turns to face where he goes (or her)
+  R.root.visible = true; R.root.position.set(M.x, hop, M.z); R.root.rotation.y = Math.atan2(cam.x - M.x, cam.z - M.z);
+  for (const k in R.poses) R.poses[k].visible = k === pose;
+  const sx = ['charge', 'skid', 'aim'].includes(M.mode) ? M.dx : M.mode === 'enter' || M.mode === 'calm' ? (M.to.x - M.from.x) || 1 : M.mode === 'sit' || M.mode === 'doze' ? (SITE[0] - M.x) : p.x - M.x, wantF = sx >= 0 ? 1 : -1;
+  M.flip += (wantF - M.flip) * (1 - Math.exp(-dt * 6)); if (Math.abs(M.flip) < 0.3) M.flip = 0.3 * wantF;
+  R.body.scale.set(MAM_S * M.flip, MAM_S, MAM_S); R.body.rotation.z = lean * Math.sign(M.flip) + (M.hurt > 0 ? 0.05 : 0);
+}
+function resetMamFight() {
+  if (G.mam !== 'mamFight') return;
+  clearMamFx(); MM.mode = 'hide'; G.mam = 'stomp'; MM.wait = 4; MM.x = MAM_DEN[0]; MM.z = MAM_DEN[1]; ui('stitle9');
+  for (const b of BALLS) if (b.mode !== 'off') ballReset(b);
+}
+// the stage as the save says (and after the page opens)
+function applySnowmanStage() {
+  if (!hareH) return;
+  ballShadows();
+  clearMamFx(); MM.hp = MAM_MAX(); MM.half = false; MM.t = 0;
+  const built = mamAt('stomp'); SM.n = built ? 3 : Math.min(2, (G.sm || []).length); SM.r = [0, 1, 2].map((i) => (built ? SNOWMAN_R[i] : G.sm?.[i] || 0)); SM.hint = '';
+  if (built) { const k = G.sm?.length === 3 ? G.sm : SNOWMAN_R; SM.r = k.slice(0, 3); }
+  snowmanShow();
+  for (const b of BALLS) { b.mode = 'off'; b.root.visible = false; b.sh.visible = false; }
+  if (mamAt('mamTalk')) { MM.mode = G.mam === 'mamTalk' ? 'sit' : 'doze'; MM.x = MAM_REST[0]; MM.z = MAM_REST[1]; mamNpc.x = MAM_REST[0]; mamNpc.z = MAM_REST[1] + 2.6; MM.from = MM.to = { x: MM.x, z: MM.z }; }
+  else { MM.mode = 'hide'; MM.x = MAM_DEN[0]; MM.z = MAM_DEN[1]; if (G.mam === 'stomp') MM.wait = 2; }
+  hareH.group.visible = G.mam !== 'mamFight';
+}
+// her snowball throw (the mammoth's gift): F flings a hard-packed snowball the way she faces; it knocks a beast back
+// and hurts it a little
+const SHOTS = [], THROW_COOL = 0.6;
+function throwSnow() {
+  if (!G.snowbag || G.dead || G.won || G.talk || G.busy || G.cine || G.throwT > 0 || G.mode !== 'play') return;
+  const p = hero(), a = heading(), fx = Math.sin(a), fz = Math.cos(a), m = ballMesh();
+  m.position.set(p.x + fx * 0.8, 1.6, p.z + fz * 0.8); H.scene.add(m);
+  SHOTS.push({ m, x: m.position.x, z: m.position.z, y: 1.6, vx: fx * 22, vz: fz * 22, t: 0 }); G.throwT = THROW_COOL;
+  AU.sfx('swing', { vol: 0.55, rate: 1.4 });
+}
+function shotsStep(dt) {
+  if (G.throwT > 0) G.throwT -= dt;
+  const cam = H.camera.position;
+  for (let i = SHOTS.length - 1; i >= 0; i--) {
+    const s = SHOTS[i]; s.t += dt; s.x += s.vx * dt; s.z += s.vz * dt; s.y = 1.6 + s.t * 1.2 - s.t * s.t * 4;
+    s.m.position.set(s.x, s.y, s.z); s.m.rotation.set(0, Math.atan2(cam.x - s.x, cam.z - s.z), s.t * 12);
+    let hit = null;
+    for (const b of beasts) { if (b.dead || b.dormant) continue; const q = b.h.group.position; if (Math.hypot(q.x - s.x, q.z - s.z) < 1.1 + (b.B.scale - 1) * 0.8) { hit = b; break; } }
+    const gone = hit || s.t > 0.75 || s.y < 0.2 || !walk.surface(s.x, s.z);
+    if (hit) {
+      const q = hit.h.group.position, d = Math.hypot(s.vx, s.vz) || 1; hit.hp -= Math.max(1, Math.floor(G.power / 2)); hit.hurt = 0.3; hit.wind = -1; hit.cool = Math.max(hit.cool, 0.9);
+      hit.kx = s.vx / d * 7; hit.kz = s.vz / d * 7; save.soon();
+      const [, ouch, r] = BEAST_VOICE[hit.kind]; sfxAt(ouch, q, { vol: 0.6, rate: r });
+      if (hit.hp <= 0) defeat(hit); if (G.quest === 'chief' || G.quest === 'bear') ui();
+    }
+    if (gone) { H.scene.remove(s.m); SHOTS.splice(i, 1); sfxAt('snowball_thud', s, { vol: hit ? 0.8 : 0.45, rate: 1.3 }); burst(s.x, Math.max(0.4, s.y), s.z, ['#ffffff', '#e8eef4', '#cfdbe4'], 8, 0.6); }
+  }
+}
+function snowTaleStep(t, dt, p, alive) { kidStep(t, dt, p, alive); ballsStep(t, dt, p, alive); snowmanStep(t, dt); mamStep(t, dt, p, alive); shotsStep(dt); }
+// the hare child's and the mammoth's lines
+const SAY_KID = {
+  meet: () => ({ lines: ['훌쩍… 어? 누, 누구야? …사람이다! 우와, 고원에 사람이 오다니!',
+    '나는 이 눈 집에 사는 <b>눈토끼 솜이</b>야. 여기서 혼자 살아. 그래서 겨울마다 <b>눈사람 친구</b>를 만들어.',
+    '그런데 매년 밤만 되면 누가 와서 눈사람을 쿵! 하고 부숴 버려. 그리고 난 너무 작아서 큰 눈덩이를 못 굴려… 훌쩍.',
+    '나 좀 도와줄래? 눈덩이는 <b>굴릴수록 커져</b>. 걸어가서 밀면 굴러가고, 지팡이를 휘두르면 뻥 차져!',
+    '저기 표시해 둔 자리에 <b>큰 것</b>, <b>중간 것</b>, <b>작은 것</b> 차례로 쌓아 줘. 너무 커지면 바위나 나무에 세게 차서 부수면 돼!'],
+    then: () => { setMam('build'); for (const b of BALLS) ballReset(b); } }),
+  build: () => ({ lines: [SM.n ? `벌써 ${SM.n}개나 쌓았어! 다음은 <b>${SIZE_NAME[SM.n]}</b> 눈덩이야.` : '먼저 바닥이 될 <b>제일 큰</b> 눈덩이부터! 마당을 빙빙 굴리면 점점 커져.',
+    '눈덩이 곁에 가면 크기를 알려 줄게. 너무 크면 바위에 뻥 차서 부숴 버려!'] }),
+  stomp: () => ({ lines: ['저 소리… 눈사람 부수는 그 녀석이야! 북쪽 얼음 들판에 사는 <b>털북숭이 매머드</b>!',
+    '그 녀석 털은 엄청 두꺼워서 아무것도 안 들어가. 하지만 <b>커다란 눈덩이</b>에 맞으면 엉덩방아를 찧을지도 몰라.',
+    '눈덩이를 굴려 크게 만든 다음 녀석한테 <b>뻥 차</b>! 넘어지면 그때 지팡이로 혼내 줘. 난… 난 집에 숨어 있을게!'] }),
+  back: () => ({ lines: ['정말? 그 매머드가… 눈사람이랑 친구가 되고 싶어서 그랬던 거야? 꼭 안아 주려다가 부서진 거고?',
+    '…나도 그 마음 알아. 혼자는 정말 심심하거든. 이제부턴 뭉게랑 셋이서 눈사람을 지킬 거야!',
+    '고마워! 이건 내가 짠 <b>눈토끼 털장갑</b>이야. 이거 끼면 손이 하나도 안 시려. 기운도 펄펄 날걸? <small>눈토끼 털장갑 · 최대 마음 +1</small>'],
+    then: () => { G.mitts = true; G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); ui('qstaff'); setMam('done', false); AU.jingle('win'); kidHop(2); MM.mode = 'doze'; save.now();
+      sfxAt('hare_squeak', hareH.group.position, { vol: 1 }); burst(HARE_AT[0], 2.4, HARE_AT[1], ['#c8402e', '#ffffff', '#3a6aa8'], 30, 1.4); note('<small>솜이의 선물</small>눈토끼 털장갑 · 최대 마음 +1', 4.6); } }),
+  done: () => ({ lines: ['뭉게가 눈사람 옆에서 낮잠 자는 거 봐! 쿨쿨~', '눈덩이 굴리고 싶으면 언제든 와! 마당 눈은 내 거지만 너한텐 빌려줄게.'] }),
+};
+SAY_KID.mamFight = SAY_KID.stomp; SAY_KID.mamTalk = () => ({ lines: ['매, 매머드가 얌전해졌어… 무슨 일인지 네가 물어봐 줄래?'] });
+const SAY_MAM = {
+  mamTalk: () => ({ lines: ['뿌우… 아이고, 엉덩이야. 그만, 그만. 이제 안 그럴게, 작은 친구.',
+    '나는 이 고원에 남은 마지막 <b>매머드 뭉게</b>란다. 옛날엔 동무들이 많았는데… 다들 따뜻한 남쪽으로 떠나 버렸지.',
+    '어느 밤 이 마당에서 하얗고 동그란 녀석을 봤어. 멀리서 보니 꼭 아기 매머드 같더구나. 반가워서 달려가 꼭 껴안았는데… 와르르 무너져 버렸어.',
+    '그 뒤로 눈사람만 보면 이번엔 안 무너지겠지 하고 또 껴안았단다. 오늘도 그만… 미안하다고 솜이에게 전해 주겠니?',
+    '대신 내 <b>눈뭉치 던지기</b>를 알려 주마. 코로 눈을 꽉꽉 뭉쳐 휙! 이 <b>녹지 않는 눈 주머니</b>도 가져가렴. <small>눈뭉치 던지기 · F 키로 바라보는 쪽에 눈뭉치를 던져요 (짐승을 밀쳐 내요)</small>'],
+    then: () => { G.snowbag = true; ui('qstaff'); setMam('back'); sfxAt('mammoth_trumpet', MM, { vol: 0.5, rate: 1.2 });
+      note('<small>뭉게의 선물</small>녹지 않는 눈 주머니 · F 키로 눈뭉치를 던져요', 4.2); setTimeout(() => note(`<small>눈사람 친구</small>${NQUEST.back.title}`, 3.4), 4300); } }),
+  back: () => ({ lines: ['솜이에게 가 보렴. 나는 여기서 이 눈사람 친구를… 살살, 살살 지켜보고 있으마.'] }),
+  done: () => ({ lines: ['뿌우~ 이 눈사람은 아무리 봐도 안 질리는구나.', '안아 주고 싶을 땐 코끝으로 살짝만 톡. 솜이가 그렇게 하랬어.'] }),
+};
 // the music and the light of the legends' fights
 const legendBattle = () => {
   const p = hero(), king = spiderKing();
   return (G.tale === 'witchFight' && WS.mode !== 'hidden' && Math.hypot(p.x - witchAt().x, p.z - witchAt().z) < 36) || (G.tale === 'spiritFight' && Math.hypot(p.x - SPIRIT.x, p.z - SPIRIT.z) < 36)
     || (inMine(p) && king && !king.dead && !king.dormant)
     || (G.gob === 'gobFight' && CB.mode !== 'hidden' && Math.hypot(p.x - GOB_CAMP.x, p.z - GOB_CAMP.z) < 34) || (G.gob === 'eagleFight' && Math.hypot(p.x - EAGLE_AT.x, p.z - EAGLE_AT.z) < 40)
-    || (G.crane === 'owlFight' && Math.hypot(p.x - OWL_AT.x, p.z - OWL_AT.z) < 36) || (G.frog === 'fishFight' && Math.hypot(p.x - POOL.x, p.z - POOL.z) < 34) || (G.rock === 'rollFight' && PS.mode !== 'hide' && Math.hypot(p.x - RING.x, p.z - RING.z) < 34);
+    || (G.crane === 'owlFight' && Math.hypot(p.x - OWL_AT.x, p.z - OWL_AT.z) < 36) || (G.frog === 'fishFight' && Math.hypot(p.x - POOL.x, p.z - POOL.z) < 34) || (G.rock === 'rollFight' && PS.mode !== 'hide' && Math.hypot(p.x - RING.x, p.z - RING.z) < 34)
+    || (G.mam === 'mamFight' && MM.mode !== 'hide' && Math.hypot(p.x - YARD.x, p.z - YARD.z) < 34);
 };
-function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); craneStep(t, dt, p, alive); owlStep(t, dt, p, alive); whistleStep(t, dt, p); marshStep(t, dt, p, alive); rockStep(t, dt, p, alive); }
+function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); craneStep(t, dt, p, alive); owlStep(t, dt, p, alive); whistleStep(t, dt, p); marshStep(t, dt, p, alive); rockStep(t, dt, p, alive); snowTaleStep(t, dt, p, alive); }
 
 let talkWho = null;
 function startTalk(who = nearestNpc()) {
   if (!who) return;
-  const s = who === goatNpc ? (SAY_GOAT[G.rock] || SAY_GOAT.done)() : who === pangoNpc ? (SAY_PANGO[G.rock] || SAY_PANGO.done)() : who === toadNpc ? (SAY_TOAD[G.frog] || SAY_TOAD.done)() : who === fishNpc ? (SAY_FISH[G.frog] || SAY_FISH.done)() : who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
+  const s = who === kidNpc ? (SAY_KID[G.mam] || SAY_KID.done)() : who === mamNpc ? (SAY_MAM[G.mam] || SAY_MAM.done)() : who === goatNpc ? (SAY_GOAT[G.rock] || SAY_GOAT.done)() : who === pangoNpc ? (SAY_PANGO[G.rock] || SAY_PANGO.done)() : who === toadNpc ? (SAY_TOAD[G.frog] || SAY_TOAD.done)() : who === fishNpc ? (SAY_FISH[G.frog] || SAY_FISH.done)() : who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who; if (who === giantNpc) who.who = GNAME();
   G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who));
 }
-const VOICE = (who) => (who === goatNpc ? 60 : who === pangoNpc ? 50 : who === toadNpc ? 46 : who === fishNpc ? 34 : who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
+const VOICE = (who) => (who === kidNpc ? 96 : who === mamNpc ? 34 : who === goatNpc ? 60 : who === pangoNpc ? 50 : who === toadNpc ? 46 : who === fishNpc ? 34 : who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
 const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
 function showTalk() {
   const ch = choosing() ? `<div class="choices">${G.talk.choices.map((c, i) => `<div class="ch${i === G.talk.sel ? ' on' : ''}">${c}</div>`).join('')}</div>` : '';
@@ -5262,7 +5799,7 @@ function drawMap(t) {
     const pr = (out ? 4.5 : 6) * (1 + 0.2 * Math.sin(t * 4 + 1)); g.strokeStyle = '#4f7d36'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#6f9a45', out ? 0.75 : 0.3); g.fill();
   }
   // the mine's errand (teal) and the legend's (plum)
-  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e'], [gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, '#4f6d2a', '#8ab35a'], [craneLive() ? CQUEST[G.crane].to?.() : null, '#3a6a8a', '#7fb0d0'], [frogLive() ? KQUEST[G.frog].to?.() : null, '#4a6a2a', '#a8c86a'], [rockLive() ? RQUEST[G.rock].to?.() : null, '#7a6040', '#c8a878']]) {
+  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e'], [gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, '#4f6d2a', '#8ab35a'], [craneLive() ? CQUEST[G.crane].to?.() : null, '#3a6a8a', '#7fb0d0'], [frogLive() ? KQUEST[G.frog].to?.() : null, '#4a6a2a', '#a8c86a'], [rockLive() ? RQUEST[G.rock].to?.() : null, '#7a6040', '#c8a878'], [mamLive() ? NQUEST[G.mam].to?.() : null, '#3a6aa8', '#a8d0f0']]) {
     if (!to) continue;
     let tx = MX(to.x), tz = MZ(to.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
     tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
@@ -5306,6 +5843,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyM' && !e.repeat) setMapSize((mapSize + 1) % 3);
   else if (e.code === 'KeyQ' && !e.repeat) blowWhistle();
   else if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) heroRoll();
+  else if (e.code === 'KeyF' && !e.repeat) throwSnow();
   else if (e.code === 'KeyR' && !e.repeat && G.won) { store.del(SAVE_KEY); location.href = location.pathname; }
 });
 function space() {
@@ -5339,7 +5877,7 @@ function strike() {
     sound(0.3, false); AU.sfx('hit', { vol: 0.9 }); const [, ouch, r] = BEAST_VOICE[b.kind]; sfxAt(ouch, q, { vol: b.hp <= 0 ? 0.9 : 0.7, rate: r });
     if (b.hp <= 0) defeat(b);
   }
-  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p) + strikeMarsh(p) + strikeRock(p);
+  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p) + strikeMarsh(p) + strikeRock(p) + strikeSnow(p);
   if (hit && (G.quest === 'chief' || G.quest === 'bear')) ui();
   if (!hit) pickFrom(p);
 }
@@ -5400,7 +5938,7 @@ function faint() {
 }
 // she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
 const WAKE_AT = () => { const p = hero(); if (inMine(p)) return [MINE_DOOR[0], MINE_DOOR[1], '광산 입구'];
-  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x - 3.2, WITCH.z + 4, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(frogAt('lights') ? [[TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.2, '두꺼비 영감']] : []), ...(rockAt('song') ? [[GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6, '산양 할아버지']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
+  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x - 3.2, WITCH.z + 4, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(frogAt('lights') ? [[TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.2, '두꺼비 영감']] : []), ...(mamAt('build') ? [[HARE_AT[0] + 1.5, HARE_AT[1] + 3, '눈토끼 집']] : []), ...(rockAt('song') ? [[GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6, '산양 할아버지']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
     ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8, '농부 아저씨']] : []), ...(ranger && !['none', 'rumor'].includes(G.giant) ? [[RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6, '산지기 아주머니']] : [])];
   return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
 function revive() {
@@ -5408,7 +5946,7 @@ function revive() {
   const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]); if (lazy) stream(true);
   H.fold(H.hero, true, 0);
   for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
-  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight(); resetOwlFight(); resetFishFight(); resetPangoFight();
+  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight(); resetOwlFight(); resetFishFight(); resetPangoFight(); resetMamFight();
   ui();
 }
 const moveBeast = (b, dx, dz) => {
@@ -5420,8 +5958,8 @@ const moveBeast = (b, dx, dz) => {
 const nearer = (a, b) => { if (!a || !b) return a || b; const p = hero(); return Math.hypot(a.x - p.x, a.z - p.z) <= Math.hypot(b.x - p.x, b.z - p.z) ? a : b; };
 function pointArrow() {
   const gTo = giantLive() ? GQUEST[G.giant].to?.() : null, fTo = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
-  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, cTo = craneLive() ? CQUEST[G.crane].to?.() : null, kTo = frogLive() ? KQUEST[G.frog].to?.() : null, rTo = rockLive() ? RQUEST[G.rock].to?.() : null;
-  const to = (G.region === 'mine' && mTo) || ((G.region === 'marsh' || G.region === 'snow') && tTo) || (G.region === 'snow' && cTo) || (G.region === 'marsh' && kTo) || (G.region === 'wood' && wTo) || (G.region === 'giant' && nearer(gTo, rTo)) || QUEST[G.quest].to?.() || gTo || tTo || wTo || cTo || kTo || rTo || mTo || fTo;
+  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, cTo = craneLive() ? CQUEST[G.crane].to?.() : null, kTo = frogLive() ? KQUEST[G.frog].to?.() : null, rTo = rockLive() ? RQUEST[G.rock].to?.() : null, nTo = mamLive() ? NQUEST[G.mam].to?.() : null;
+  const to = (G.region === 'mine' && mTo) || (G.region === 'marsh' && tTo) || (G.region === 'snow' && nearer(nearer(tTo, cTo), nTo)) || (G.region === 'marsh' && kTo) || (G.region === 'wood' && wTo) || (G.region === 'giant' && nearer(gTo, rTo)) || QUEST[G.quest].to?.() || gTo || tTo || wTo || cTo || kTo || rTo || nTo || mTo || fTo;
   if (!to || !arrowEl) { if (arrowEl) arrowEl.style.opacity = 0; return; }
   const p = hero(); _a.set(p.x, p.y + 1, p.z).project(H.camera); _b.set(to.x, 1, to.z).project(H.camera);
   const ang = Math.atan2((_b.x - _a.x) * H.camera.aspect, _b.y - _a.y), d = Math.hypot(to.x - p.x, to.z - p.z);
@@ -5547,7 +6085,7 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 const save = (() => {
   let soonT = -1, tickT = 0;
   const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, crane: G.crane, chicks: [...G.chicks], scarf: G.scarf, whistle: G.whistle, toldChick: G.toldChick, frog: G.frog, swarms: [...G.swarms], lit: [...G.lit], pearl: G.pearl, ffjar: G.ffjar, toldSwarm: G.toldSwarm, rock: G.rock, tune: G.tune, roll: G.roll, bell: G.bell, toldDull: G.toldDull, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, crane: G.crane, chicks: [...G.chicks], scarf: G.scarf, whistle: G.whistle, toldChick: G.toldChick, frog: G.frog, swarms: [...G.swarms], lit: [...G.lit], pearl: G.pearl, ffjar: G.ffjar, toldSwarm: G.toldSwarm, rock: G.rock, tune: G.tune, roll: G.roll, bell: G.bell, toldDull: G.toldDull, mam: G.mam, sm: SM.r.slice(0, SM.n), snowbag: G.snowbag, mitts: G.mitts, toldBall: G.toldBall, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
@@ -5577,6 +6115,9 @@ function applySave(d) {
   G.frog = KQUEST[d.frog] ? d.frog : 'none'; if (G.frog === 'fishFight') G.frog = 'fish'; G.swarms = [0, 1, 2].map((i) => (d.swarms?.[i] || frogAt('fish') ? 1 : 0)); G.lit = [0, 1, 2].map((i) => (d.lit?.[i] || frogAt('fish') ? 1 : 0));
   G.pearl = !!d.pearl || frogAt('back'); G.ffjar = !!d.ffjar || G.frog === 'done'; G.toldSwarm = !!d.toldSwarm; G.pearlT = 0;
   G.rock = RQUEST[d.rock] ? d.rock : 'none'; if (G.rock === 'rollFight') G.rock = 'roll'; G.tune = rockAt('roll') ? 3 : Math.min(2, d.tune | 0); G.roll = !!d.roll || rockAt('back'); G.bell = !!d.bell || G.rock === 'done'; G.toldDull = !!d.toldDull; G.rolling = 0; G.rollT = 0;
+  G.mam = NQUEST[d.mam] ? d.mam : 'none'; if (G.mam === 'mamFight') G.mam = 'stomp';
+  G.sm = Array.isArray(d.sm) ? d.sm.slice(0, 3).map((r, i) => Math.max([1.15, 0.8, 0.4][i], Math.min([BALL_MAX, 1.14, 0.79][i], +r || SNOWMAN_R[i]))) : [];
+  G.snowbag = !!d.snowbag || mamAt('back'); G.mitts = !!d.mitts || G.mam === 'done'; G.toldBall = !!d.toldBall; G.throwT = 0;
   applyGiantStage(); applyLegendStage();
   ui();
 }
@@ -5685,7 +6226,7 @@ function releaseCamera() {
 const CS = { on: false, k: 0, want: 0, kind: null, who: null, t: 0, hold: 0, push: 0, anchor: new V3(), goal: { pos: new V3(), look: new V3() }, cur: { pos: new V3(), look: new V3() }, fresh: true };
 const _wp = new V3(), _wl = new V3(), _pp = new V3(), _pl = new V3(), _cb = new THREE.Box3(), _cr = new THREE.Raycaster();
 const DEG = Math.PI / 180;
-const npcBody = (o) => (o === goatNpc ? goatH?.group : o === pangoNpc ? pangoRig?.root : o === toadNpc ? toadH?.group : o === fishNpc ? fishRig?.root : o === craneNpc ? craneH?.group : o === owlNpc ? owlRig?.root : o === gobNpc ? gobH?.group : o === eagleNpc ? eagleRig?.root : o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
+const npcBody = (o) => (o === kidNpc ? hareH?.group : o === mamNpc ? mamRig?.root : o === goatNpc ? goatH?.group : o === pangoNpc ? pangoRig?.root : o === toadNpc ? toadH?.group : o === fishNpc ? fishRig?.root : o === craneNpc ? craneH?.group : o === owlNpc ? owlRig?.root : o === gobNpc ? gobH?.group : o === eagleNpc ? eagleRig?.root : o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
 function lensAt(out, look, yawD, pitD, dist) { const a = yawD * DEG, b = pitD * DEG; return out.set(look.x + Math.sin(a) * Math.cos(b) * dist, look.y + Math.sin(b) * dist, look.z + Math.cos(a) * Math.cos(b) * dist); }
 function shotCards(look, r, skip) {   // the standing cards near enough to the shot to get in its way
   return H.hinges.filter((h) => !skip.includes(h.group) && h.group.visible && Math.hypot(h.group.position.x - look.x, h.group.position.z - look.z) < r).map((h) => h.group);
@@ -5808,7 +6349,7 @@ front.innerHTML = `
     <div class="row"><span>난이도</span>${seg('diff', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']])}</div>
     <details class="help"><summary>조작법</summary><ul>
       <li><b>방향키</b> 걷기</li><li><b>M</b> 지도 크게 · 작게 · 숨기기 (지도를 눌러도 커져요)</li><li><b>스페이스</b> 말 걸기 · 지팡이 휘두르기 · 열매 따기</li>
-      <li><b>E</b> 산딸기 먹기 (마음 1칸)</li><li><b>Q</b> 두루미 피리 불기 (받은 뒤)</li><li><b>Shift</b> 데굴 구르기 (배운 뒤)</li><li><b>Esc</b> 잠깐 쉬기 메뉴</li><li><b>드래그</b> 둘러보기</li></ul></details>
+      <li><b>E</b> 산딸기 먹기 (마음 1칸)</li><li><b>Q</b> 두루미 피리 불기 (받은 뒤)</li><li><b>Shift</b> 데굴 구르기 (배운 뒤)</li><li><b>F</b> 눈뭉치 던지기 (배운 뒤)</li><li><b>Esc</b> 잠깐 쉬기 메뉴</li><li><b>드래그</b> 둘러보기</li></ul></details>
     <nav class="menu row-menu"><button type="button" class="opt" data-act="back">돌아가기</button></nav>
   </section>
   <section class="panel dress-card" id="p-dress">
@@ -5957,7 +6498,7 @@ if (capture || Q.has('play') || flags.TEST) {
   if (goNew) setMode('story'); else setMode('title');
 }
 window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, hurtHero, QUEST, act2, look, rebuildHero, save, applySave, readSave,
-  OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers, FS, KQUEST, setFrog, swarms, lanterns, frogs, applyMarshStage, strikeMarsh, PS, SONG, RQUEST, setRock, ringStones, applyRockStage, strikeRock, tapStone, heroRoll, RING, STONES, goatNpc: () => goatNpc, pangoNpc: () => pangoNpc, pangoRig: () => pangoRig, goatH: () => goatH, toadNpc: () => toadNpc, fishNpc: () => fishNpc, fishRig: () => fishRig, POOL, LANTERN_A, poolAt,
+  OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers, FS, KQUEST, setFrog, swarms, lanterns, frogs, applyMarshStage, strikeMarsh, MM, SM, BALLS, SHOTS, NQUEST, setMam, applySnowmanStage, strikeSnow, throwSnow, kickBall, YARD, SITE, kidNpc: () => kidNpc, mamNpc: () => mamNpc, mamRig: () => mamRig, hareH: () => hareH, snowman: () => snowman, PS, SONG, RQUEST, setRock, ringStones, applyRockStage, strikeRock, tapStone, heroRoll, RING, STONES, goatNpc: () => goatNpc, pangoNpc: () => pangoNpc, pangoRig: () => pangoRig, goatH: () => goatH, toadNpc: () => toadNpc, fishNpc: () => fishNpc, fishRig: () => fishRig, POOL, LANTERN_A, poolAt,
   CB, ES, WQUEST, setGob, checkGob, applyWoodStage, WAKE_AT, saveNow: () => save.now(), eagleFly, gobLurkers, gobCrew, gobStumps, gobNpc: () => gobNpc, eagleNpc: () => eagleNpc, gobH: () => gobH, eagleRig: () => eagleRig, campEgg: () => campEgg, nestEgg: () => nestEgg,
   MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
 
