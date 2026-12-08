@@ -78,7 +78,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd36b;outline-offse
 #bubble.on{opacity:1}
 #app.touring .hud,#app.touring #hint{visibility:hidden}#app.touring #tags,#app.touring #names{display:none}
 #skip{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:none}#app.touring #skip{display:block}
-#cap{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 180px);text-align:center;font-size:clamp(16px,2.2vw,21px);color:#efe4ff;text-shadow:0 2px 8px #000,0 0 18px rgba(180,124,255,.5);opacity:0;transition:opacity .6s;pointer-events:none}#cap.on{opacity:1}@media (max-width:640px){#cap{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);max-width:calc(100% - 32px)}}#cap.scare{color:#ffd0d0;font-size:clamp(22px,3.4vw,34px);font-weight:700;text-shadow:0 2px 10px #000,0 0 22px rgba(255,40,40,.75);transition:opacity .15s}
+#cap{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100% - 180px);text-align:center;font-size:clamp(16px,2.2vw,21px);color:#efe4ff;text-shadow:0 2px 8px #000,0 0 18px rgba(180,124,255,.5);opacity:0;transition:opacity .6s;pointer-events:none}#cap.on{opacity:1}#cap.gc{bottom:calc(max(14px,env(safe-area-inset-bottom)) + 58px)}@media (max-width:640px){#cap{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 62px);max-width:calc(100% - 32px)}}#cap.scare{color:#ffd0d0;font-size:clamp(22px,3.4vw,34px);font-weight:700;text-shadow:0 2px 10px #000,0 0 22px rgba(255,40,40,.75);transition:opacity .15s}
 #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 #app.titling .hud,#app.titling #names,#app.titling #hint,#app.titling #msg{visibility:hidden}#app.titling #tags,#app.titling #names{display:none}
 @media (prefers-reduced-motion:reduce){#startBtn{animation:none}}
@@ -771,7 +771,7 @@ function leaderFrac(){let m=0;active.forEach(c=>{if(c.len)m=Math.max(m,c.d/c.len
 const grp=()=>active.length&&phase!=='setup'&&phase!=='done'?active:chars;
 function placeStart(){dracReset();chars.forEach(c=>{const s=W(c.i,0);c.root.position.set(s.x,s.y,s.z);c.gy=s.y;c.yaw=c.yawT=0;c.root.rotation.y=0;c.d=c.d0=c.d1=0;c.wait=0;c.mv=false;c.warp=null;c.warpNext=null;c.sprint=false;c.faint=0;c.gagT=-1;c.gagDur=0;c.bonked=c.gotUp=false;c.fainting=0;catcher.visible=false;c.root.scale.setScalar(1.15);c.done=false;c.arrived=false;c.gd=0;c.shiver=0;c.scare=0;c.smile.visible=!c.noSmile;c.oh.visible=false;if(c.trail)c.trail.m.geometry.setDrawRange(0,0)})}
 function start(){
-  if(phase!=='setup'||sum()!==N)return;
+  if(phase!=='setup'||sum()!==N)return;gcDone={};endGateCam();
   computePaths();placeStart();
   audio();setMusic('walk');duck(1);resEl.classList.remove('on');
   finale=null;chars.forEach(c=>c.rollUp=false);
@@ -791,7 +791,7 @@ function startRound(r){round=r;active=rounds[r];phase='count';countT=r===rounds.
   const est=rounds[r].B-2,types=['lightning','ghost','candles'].sort(()=>Math.random()-.5);
   events=[.2,.58].map((f,i)=>({b:Math.round(est*f)+Math.floor(Math.random()*3),type:types[i]}));
 }
-function reset(regen){phase='setup';active=[];round=0;rndEl.classList.remove('on');setMusic('title');duck(1);finale=null;soloDim=0;sfx.rollOff();$('#flash').style.background='';chars.forEach(c=>c.rollUp=false);sfx.droneOff();resEl.classList.remove('on');msgEl.classList.remove('on');
+function reset(regen){endGateCam();phase='setup';active=[];round=0;rndEl.classList.remove('on');setMusic('title');duck(1);finale=null;soloDim=0;sfx.rollOff();$('#flash').style.background='';chars.forEach(c=>c.rollUp=false);sfx.droneOff();resEl.classList.remove('on');msgEl.classList.remove('on');
   gates.forEach(g=>{g.open=0;g.lit=0});resetTiles();if(spark){scene.remove(spark);spark=null}
   ghosts.forEach(g=>{g.visible=true;g.userData.mat.opacity=.6});
   if(regen){newLadder();shuffleSlots()}trailG.clear();chars.forEach(c=>c.trail=null);placeStart();chars.forEach(c=>setTag(c.i));setCtl()}
@@ -1097,7 +1097,16 @@ let ambT=6,ambLast='';
 const AMB=['howl','chains','musicbox','giggle','owl','moan','drip','creak','whisper'];
 function ambientStep(dt){if(titleOn||tour||phase==='reveal'||phase==='done'||drac.state==='wake'||!ac||!st.sound)return;ambT-=dt;if(ambT>0)return;ambT=9+Math.random()*10;
   let k;do k=AMB[Math.floor(Math.random()*AMB.length)];while(k===ambLast);ambLast=k;play(k,{gain:k==='whisper'?.45:k==='creak'?.6:.85,pan:(Math.random()*2-1)*.8,rate:.92+Math.random()*.16})}
-function step(dt){ambientStep(dt);
+/* exit-gate cut: once per round, a low telephoto shot from the finish watching the walkers come over the hills */
+let gcam=null,gcDone={};const gcLook=new V3();
+function gateCamCheck(){if(gcam||phase!=='walk'||gcDone[round]||(gag&&gag.r===round&&gag.state<3)||soloChar())return;
+  if(leaderFrac()<(round===rounds.length-1?.58:.5))return;gcDone[round]=1;gcam={t:0};
+  camera.fov=camera.aspect<1?44:32;camera.updateProjectionMatrix();const a=avg();camPos.set(0,1.85,GATEZ-.5);camLook.set(a.x*.9,a.y+.8,a.z);
+  capEl.textContent=round===rounds.length-1&&drac.state==='follow'?'출구에서 본 모습… 드라큘라가 뒤따라온다!':'출구에서 친구들을 기다리는 중…';capEl.classList.add('on','gc')}
+function endGateCam(){if(!gcam)return;if(gcam.t<1.5)delete gcDone[round];gcam=null;capEl.classList.remove('on','gc');camera.fov=48;camera.updateProjectionMatrix();camTarget();camPos.copy(tp);camLook.copy(tl)}
+function gateCamStep(dt){gcam.t+=dt;const a=avg();camLook.lerp(gcLook.set(a.x*.9,a.y+.8,a.z),1-Math.exp(-dt*4));camPos.set(Math.sin(gcam.t*.4)*.35,1.85+gcam.t*.03,GATEZ-.5-gcam.t*.18);
+  if(gcam.t>4.2||phase!=='walk'||(gag&&gag.state===2)||soloChar()||(a.z>-5))endGateCam()}
+function step(dt){ambientStep(dt);gateCamCheck();
   gameT+=dt;
   if(phase==='count'){countT+=dt;const n=3-Math.floor(countT/.65);if(countT>=0&&n>=1&&showMsg.last!==n){showMsg.last=n;showMsg(['','하나','둘','셋'][n]);sfx.heart()}
     if(countT>=1.95){showMsg.last=0;showMsg('출발…',700);phase='walk';beatT=0;beatIdx=0;freeze=0;onBeat()}}
@@ -1207,7 +1216,7 @@ function step(dt){ambientStep(dt);
   for(let i=fbursts.length-1;i>=0;i--){const b=fbursts[i],u=b.userData;u.t+=dt;const pa=b.geometry.attributes.position;u.vel.forEach((v,k)=>{v.y-=dt*6;pa.setXYZ(k,pa.getX(k)+v.x*dt,Math.max(.05,pa.getY(k)+v.y*dt),pa.getZ(k)+v.z*dt)});pa.needsUpdate=true;b.material.opacity=Math.max(0,1-u.t/2.2);if(u.t>2.3){scene.remove(b);fbursts.splice(i,1)}}
   if(spark){const u=spark.userData;u.t+=dt;const pa=spark.geometry.attributes.position;u.vel.forEach((v,i)=>{v.y-=dt*3.2;pa.setXYZ(i,pa.getX(i)+v.x*dt,Math.max(.05,pa.getY(i)+v.y*dt),pa.getZ(i)+v.z*dt)});pa.needsUpdate=true;spark.material.opacity=Math.max(0,1-u.t/3);if(u.t>3.2){scene.remove(spark);spark=null}}
   spiderStep(dt);dracStep(dt);eyeBalls.forEach(e=>e.lookAt(camera.position));
-  camTarget();if(tour&&!titleOn)tourStep(dt);else{const k=1-Math.exp(-dt*(phase==='done'?1.6:phase==='gather'?3.2:phase==='count'?1.8:3));camPos.lerp(tp,k);camLook.lerp(tl,k)}
+  camTarget();if(gcam)gateCamStep(dt);else if(tour&&!titleOn)tourStep(dt);else{const k=1-Math.exp(-dt*(phase==='done'?1.6:phase==='gather'?3.2:phase==='count'?1.8:3));camPos.lerp(tp,k);camLook.lerp(tl,k)}
   camera.position.copy(camPos);camera.lookAt(camLook);
   trauma=Math.max(0,trauma-dt*1.3);if(trauma>0&&!RM){const s=trauma*trauma;camera.position.x+=Math.sin(gameT*37)*.5*s;camera.position.y+=Math.sin(gameT*29+1)*.35*s;camera.rotation.z+=Math.sin(gameT*23+2)*.06*s}
   camera.rotation.z+=Math.sin(gameT*.6)*.004;
@@ -1256,7 +1265,7 @@ $('#ppl').addEventListener('click',()=>setN(N===10?9:10));
 await Promise.race([Promise.all([document.fonts.load('100px Jua'),document.fonts.load('100px "East Sea Dokdo"')]),new Promise(r=>setTimeout(r,1800))]).catch(()=>{});
 buildTitle();rpass.scene=tscene;rpass.camera=tcam;makeLetterTextures();makeTiles();newLadder();shuffleSlots();makeGates();makeMascots();buildChars();placeStart();buildUI();renderCnts();setCtl();resize();
 camTarget();camPos.copy(tp);camLook.copy(tl);
-window.__game={get gag(){return gag?gag.state+':'+gag.c.i:'-'},get music(){return (music?music.k:'-')+'|'+Object.keys(mbuf).join(',')},get title(){return titleOn},enter:titleStart,get phase(){return phase},get sfx(){return Object.keys(sbuf)},get played(){return playCount},get fin(){return !!finale},get round(){return round},get drac(){return drac.state+":"+drac.t.toFixed(2)},get tour(){return tour?tour.t:-1},get beats(){return rounds.map(r=>r.B)},start,chars,set ts(v){TS=v},costume:i=>cos(i).n};
+window.__game={get gag(){return gag?gag.state+':'+gag.c.i:'-'},get music(){return (music?music.k:'-')+'|'+Object.keys(mbuf).join(',')},get title(){return titleOn},enter:titleStart,get phase(){return phase},get sfx(){return Object.keys(sbuf)},get played(){return playCount},get fin(){return !!finale},get round(){return round},get gcam(){return gcam?gcam.t:-1},get gcams(){return Object.keys(gcDone).join(',')},get drac(){return drac.state+":"+drac.t.toFixed(2)},get tour(){return tour?tour.t:-1},get beats(){return rounds.map(r=>r.B)},start,chars,set ts(v){TS=v},costume:i=>cos(i).n};
 requestAnimationFrame(frame);
 
 </script>
