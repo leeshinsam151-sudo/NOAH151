@@ -1097,15 +1097,19 @@ let ambT=6,ambLast='';
 const AMB=['howl','chains','musicbox','giggle','owl','moan','drip','creak','whisper'];
 function ambientStep(dt){if(titleOn||tour||phase==='reveal'||phase==='done'||drac.state==='wake'||!ac||!st.sound)return;ambT-=dt;if(ambT>0)return;ambT=9+Math.random()*10;
   let k;do k=AMB[Math.floor(Math.random()*AMB.length)];while(k===ambLast);ambLast=k;play(k,{gain:k==='whisper'?.45:k==='creak'?.6:.85,pan:(Math.random()*2-1)*.8,rate:.92+Math.random()*.16})}
-/* exit-gate cut: once per round, a low telephoto shot from the finish watching the walkers come over the hills */
-let gcam=null,gcDone={};const gcLook=new V3();
-function gateCamCheck(){if(gcam||phase!=='walk'||gcDone[round]||(gag&&gag.r===round&&gag.state<3)||soloChar())return;
-  if(leaderFrac()<(round===rounds.length-1?.58:.5))return;gcDone[round]=1;gcam={t:0};
-  camera.fov=camera.aspect<1?44:32;camera.updateProjectionMatrix();const a=avg();camPos.set(0,1.85,GATEZ-.5);camLook.set(a.x*.9,a.y+.8,a.z);
-  capEl.textContent=round===rounds.length-1&&drac.state==='follow'?'출구에서 본 모습… 드라큘라가 뒤따라온다!':'출구에서 친구들을 기다리는 중…';capEl.classList.add('on','gc')}
-function endGateCam(){if(!gcam)return;if(gcam.t<1.5)delete gcDone[round];gcam=null;capEl.classList.remove('on','gc');camera.fov=48;camera.updateProjectionMatrix();camTarget();camPos.copy(tp);camLook.copy(tl)}
-function gateCamStep(dt){gcam.t+=dt;const a=avg();camLook.lerp(gcLook.set(a.x*.9,a.y+.8,a.z),1-Math.exp(-dt*4));camPos.set(Math.sin(gcam.t*.4)*.35,1.85+gcam.t*.03,GATEZ-.5-gcam.t*.18);
-  if(gcam.t>4.2||phase!=='walk'||(gag&&gag.state===2)||soloChar()||(a.z>-5))endGateCam()}
+/* over-the-shoulder cut: from behind the friends who already arrived, watching the next group come down */
+let gcam=null,gcDone={};const gcLook=new V3(),gcPos=new V3();
+const waiting=()=>chars.filter(c=>c.arrived&&!active.includes(c));
+function gateCamCheck(){if(gcam||phase!=='walk'||round<1||gcDone[round]||(gag&&gag.r===round&&gag.state<3)||soloChar())return;
+  if(leaderFrac()<(round===rounds.length-1?.58:.52))return;const wt=waiting();if(!wt.length)return;
+  const a=avg(),cnt=[0,0,0];wt.forEach(c=>cnt[c.team]++);let k=0;for(let q=1;q<3;q++)if(cnt[q]>cnt[k]||(cnt[q]===cnt[k]&&Math.abs(DX[q]-a.x)<Math.abs(DX[k]-a.x)))k=q;
+  const sd=k===0?1:k===2?-1:(a.x>=0?1:-1);gcDone[round]=1;gcam={t:0,k,sd};
+  camera.fov=camera.aspect<1?48:33;camera.updateProjectionMatrix();gcPos.set(DX[k]-sd*2.3,2.4,ZONEZ+8.7);mascots.forEach(m=>{if(m.k===k)m.g.visible=false});camPos.copy(gcPos);camLook.set(a.x*.9,a.y+.7,a.z);
+  capEl.textContent=round===rounds.length-1&&drac.state==='follow'?'먼저 온 친구들이 지켜보는 중… 뒤에 드라큘라가!':'먼저 도착한 친구들이 기다리는 중… 어서 와!';capEl.classList.add('on','gc')}
+function endGateCam(){if(!gcam)return;if(gcam.t<1.5)delete gcDone[round];gcam=null;capEl.classList.remove('on','gc');camera.fov=48;camera.updateProjectionMatrix();
+  waiting().forEach(c=>c.yawT=0);mascots.forEach(m=>m.g.visible=true);camTarget();camPos.copy(tp);camLook.copy(tl)}
+function gateCamStep(dt){gcam.t+=dt;const a=avg();camLook.lerp(gcLook.set(a.x*.9,a.y+.7,a.z),1-Math.exp(-dt*4));camPos.copy(gcPos).add(gcLook.set(-gcam.sd*gcam.t*.12,-gcam.t*.04,-gcam.t*.22));
+  if(gcam.t>4.4||phase!=='walk'||(gag&&gag.state===2)||soloChar()||(a.z>-4))endGateCam()}
 function step(dt){ambientStep(dt);gateCamCheck();
   gameT+=dt;
   if(phase==='count'){countT+=dt;const n=3-Math.floor(countT/.65);if(countT>=0&&n>=1&&showMsg.last!==n){showMsg.last=n;showMsg(['','하나','둘','셋'][n]);sfx.heart()}
@@ -1171,7 +1175,9 @@ function step(dt){ambientStep(dt);gateCamCheck();
     if(finale&&phase==='reveal'&&c.team===finale.c.team&&c!==finale.c&&!RM)c.body.position.y=Math.abs(Math.sin((gameT+idx)*7))*.35;
     c.shiver=Math.max(0,c.shiver-dt);c.scare=Math.max(0,c.scare-dt*.9);
     c.body.position.x=c.shiver>0&&!RM?Math.sin(gameT*70+idx)*.03*c.shiver:0;
-    if(cheering){const t=cheerT+c.rank*.08,up=Math.min(1,cheerT*3);A[0].rotation.set(0,0,-(lerp(.2,2.7,up)+Math.sin(t*9)*.22));A[1].rotation.set(0,0,lerp(.2,2.7,up)+Math.sin(t*9+1)*.22);
+    if(gcam&&c.arrived&&!active.includes(c)){const a=avg();c.yawT=Math.atan2(a.x-c.root.position.x,a.z-c.root.position.z);const t=gameT+c.rank*.7,up=clamp(gcam.t*2.5-c.rank*.15,0,1);
+      A[0].rotation.set(0,0,-(lerp(.2,2.5,up)+Math.sin(t*8)*.35*up));A[1].rotation.set(0,0,lerp(.2,1.2,up)+Math.sin(t*6+1)*.2*up);c.body.position.y=RM?0:Math.abs(Math.sin(t*4))*.12*up}
+    else if(cheering){const t=cheerT+c.rank*.08,up=Math.min(1,cheerT*3);A[0].rotation.set(0,0,-(lerp(.2,2.7,up)+Math.sin(t*9)*.22));A[1].rotation.set(0,0,lerp(.2,2.7,up)+Math.sin(t*9+1)*.22);
       c.body.position.y=RM?0:Math.abs(Math.sin(t*5.5))*.38;c.body.scale.set(1,1+Math.sin(t*11)*.04,1);c.smile.visible=false;c.oh.visible=true}
     else{const sc=c.scare;A[0].rotation.z=-(.15+sc*2.2);A[1].rotation.z=.15+sc*1.2;
       if(c.fwd&&!running){A[0].rotation.x=-1.35+Math.sin(gameT*3)*.08;A[1].rotation.x=-1.35+Math.sin(gameT*3+1)*.08}
