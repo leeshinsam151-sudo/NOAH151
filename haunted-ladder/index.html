@@ -37,6 +37,12 @@ h1{margin:0;font:400 clamp(40px,6vw,64px)/.95 "East Sea Dokdo",Jua,sans-serif;co
 .btn.go{background:linear-gradient(#ffb04a,#ff7a1a);border-color:#ffc47a;color:#2a1000;font-size:21px;padding:0 24px;box-shadow:0 0 22px rgba(255,138,31,.45)}
 .btn:disabled,.cnt button:disabled{opacity:.38;cursor:not-allowed}
 button:focus-visible,input:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+#tnp{flex-basis:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:6px;padding:8px;border-radius:14px;background:var(--panel);border:1px solid var(--edge);backdrop-filter:blur(6px)}
+#tnp[hidden]{display:none}
+#tnp input{min-width:0;height:40px;padding:0 10px;font-size:16px;border-radius:11px;border:2px solid var(--cc);background:rgba(14,8,24,.85);color:var(--cc)}
+#tnp input::placeholder{color:var(--cc);opacity:.55}
+#tnp .btn{height:40px;font-size:15px;padding:0 12px}
+#tnb[aria-expanded=true]{border-color:#e9dcff}
 .sum{font-size:14px;color:var(--soft);text-shadow:0 1px 2px #000}
 .sum.bad{color:#ff9a9a}
 #tags,#names{position:absolute;inset:0;pointer-events:none;overflow:hidden}
@@ -87,7 +93,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd36b;outline-offse
 .hint{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:14px;color:var(--soft);text-shadow:0 1px 2px #000;white-space:nowrap;pointer-events:none}
 .narrow .hint{display:none}
 .narrow .tag{font-size:13px;padding:0 6px;border-width:1.5px}
-@media(max-width:700px){.ctl{justify-content:flex-start}.sub{display:none}#res{grid-template-columns:minmax(0,1fr);max-height:60%;overflow:auto}.ra{flex-direction:row}.ra .btn{flex:1}}
+@media(max-width:700px){.ctl{justify-content:flex-start}#tnp{grid-template-columns:minmax(0,1fr)}.sub{display:none}#res{grid-template-columns:minmax(0,1fr);max-height:60%;overflow:auto}.ra{flex-direction:row}.ra .btn{flex:1}}
 @media(prefers-reduced-motion:reduce){#res{transition:none}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/"}}</script>
@@ -110,10 +116,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #ffd36b;outline-offse
       <div id="cnts" style="display:flex;flex-wrap:wrap;gap:6px"></div>
       <span class="sum" id="sum"></span>
       <div class="cnt" id="pplc" style="--tc:#e9dcff"><b style="width:auto;padding:0 8px;font-size:15px">인원</b><button type="button" data-d="-1" aria-label="인원 줄이기">−</button><span id="ppln">10</span><button type="button" data-d="1" aria-label="인원 늘리기">+</button></div>
+      <button class="btn" id="tnb" type="button" aria-expanded="false" aria-controls="tnp">도착지 이름</button>
       <button class="btn" id="snd" type="button">소리 켜짐</button>
       <button class="btn" id="spd" type="button">보통 걸음</button>
       <button class="btn" id="mix" type="button">사다리 섞기</button>
       <button class="btn go" id="go" type="button">출발!</button>
+      <div id="tnp" hidden></div>
     </div>
   </header>
   <section id="res" aria-live="polite"></section>
@@ -137,6 +145,8 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 let N=10;const ROWS=23,SP=1.7,LEN=46,SLOTZ=1.4,GATEZ=4.6,ZONEZ=6.6,DX=[-6,0,6],STEP=1.2,AMP=2.6,K=6*Math.PI/LEN;
 const TEAMS=[{k:'A',c:'#ff8a1f',m:'호박 도깨비'},{k:'B',c:'#5ee0ff',m:'꼬마 유령'},{k:'C',c:'#b47cff',m:'박쥐'}];
+/* destination names: players can rename each exit; empty means the default */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]),tdef=k=>`${TEAMS[k].k}조 ${TEAMS[k].m}`,tname=k=>(st.tn[k]||'').trim()||tdef(k),tshort=k=>(st.tn[k]||'').trim()||`${TEAMS[k].k}조`;
 const COS=[
   {id:'witch',n:'마녀',c:'#6a3dad',t:'#a66bff'},
   {id:'mummy',n:'미라',c:'#e6dcc2',t:'#e6cf8f',fwd:true},
@@ -165,7 +175,7 @@ const GH=(x,z)=>{const env=sstep(-LEN+2.5,-LEN+8,z)*(1-sstep(-7.5,-2.5,z))*(1-ss
 const W=(i,v,o=new V3())=>{const c=cofK(v);o.set(laneX(i)+(i<(N-1)/2?-.55:N%2?1.45:.55)*c+(sway(v)+.24*Math.sin(v*1.15+i*1.7)*Math.min(1,v/3)*Math.min(1,(LEN-v)/3))*(1-c),0,-LEN+v);o.y=GH(o.x,o.z);return o};
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let st={v:2,n:10,names:SAMPLE.slice(),counts:[3,3,4],looks:Array(10).fill(0),fast:false,sound:true};
+let st={v:2,n:10,tn:['','',''],names:SAMPLE.slice(),counts:[3,3,4],looks:Array(10).fill(0),fast:false,sound:true};
 try{const s=JSON.parse(localStorage.getItem('haunted-ladder')||'null');if(s)merge(s)}catch(e){}
 const hd=window.claude?.hot?.data;if(hd)merge(hd);
 window.claude?.hot?.snapshot?.(()=>st);
@@ -175,6 +185,7 @@ function defCounts(){const b=Math.floor(N/3),r=N%3;return[0,1,2].map(k=>b+(k>=3-
 /* rounds of about three: 10 -> 3,3,4 · 9 -> 3,3,3 · 7 -> 2,2,3 · 5 -> 2,3 · 4 or fewer go together */
 function roundSizes(){const R=N<=4?1:N<=6?2:3,b=Math.floor(N/R),r=N%R;return Array.from({length:R},(_,k)=>b+(k>=R-r?1:0))}
 function merge(s){
+  if(Array.isArray(s.tn)&&s.tn.length===3)st.tn=s.tn.map(x=>String(x??'').slice(0,12));
   if(Number.isInteger(s.n)&&s.n>=1&&s.n<=10)st.n=s.n;
   if(Array.isArray(s.names)&&s.names.length===10)st.names=s.names.map(x=>String(x??'').slice(0,6));
   if(s.v>=2&&Array.isArray(s.counts)&&s.counts.length===3&&s.counts.every(n=>Number.isInteger(n)&&n>=0&&n<=10))st.counts=s.counts.slice();
@@ -212,8 +223,10 @@ let qTex,letterTex=[],signTex=[];
 function makeLetterTextures(){
   qTex=ctex(256,256,(g,w,h)=>{g.fillStyle='#1b1226';g.fillRect(0,0,w,h);g.strokeStyle='#6d5a8a';g.lineWidth=10;g.strokeRect(10,10,w-20,h-20);g.fillStyle='#b9a6e0';g.font='170px Jua, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('?',w/2,h/2+10)});
   letterTex=TEAMS.map(t=>ctex(256,256,(g,w,h)=>{g.fillStyle=t.c;g.fillRect(0,0,w,h);g.fillStyle='#160c20';g.font='190px Jua, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(t.k,w/2,h/2+12)}));
-  signTex=TEAMS.map(t=>ctex(512,160,(g,w,h)=>{g.fillStyle='#120a18';g.fillRect(0,0,w,h);g.strokeStyle=t.c;g.lineWidth=8;g.strokeRect(6,6,w-12,h-12);g.fillStyle=t.c;const tx=t.k+'조  '+t.m;let fs=120;do{g.font=fs+'px "East Sea Dokdo", Jua, sans-serif';fs-=4}while(g.measureText(tx).width>w-56&&fs>40);g.textAlign='center';g.textBaseline='middle';g.fillText(tx,w/2,h/2+6)}));
+  signTex=TEAMS.map((t,k)=>ctex(512,160,(g,w,h)=>drawSign(g,w,h,k)));
 }
+function drawSign(g,w,h,k){const t=TEAMS[k];{g.clearRect(0,0,w,h);g.fillStyle='#120a18';g.fillRect(0,0,w,h);g.strokeStyle=t.c;g.lineWidth=8;g.strokeRect(6,6,w-12,h-12);g.fillStyle=t.c;const tx=tname(k);let fs=120;do{g.font=fs+'px "East Sea Dokdo", Jua, sans-serif';fs-=4}while(g.measureText(tx).width>w-56&&fs>40);g.textAlign='center';g.textBaseline='middle';g.fillText(tx,w/2,h/2+6)}}
+function redrawSign(k){const tx=signTex&&signTex[k];if(!tx)return;const c=tx.image;drawSign(c.getContext('2d'),c.width,c.height,k);tx.needsUpdate=true}
 
 /* ---------- materials & helpers ---------- */
 const M=(o)=>new THREE.MeshStandardMaterial(o);
@@ -755,12 +768,13 @@ function setCtl(){const s=sum(),ok=s===N,el=$('#sum');el.textContent=ok?`합계 
   goBtn.textContent=phase==='done'?'다시 보기':'출발!';goBtn.disabled=phase==='setup'?!ok:phase!=='done';
   mixBtn.disabled=!ok||(phase!=='setup'&&phase!=='done');$('#cnts').querySelectorAll('button').forEach(b=>b.disabled=phase!=='setup');
   $('#snd').textContent=st.sound?'소리 켜짐':'소리 꺼짐';$('#ppln').textContent=N;$('#pplc').querySelectorAll('button').forEach(b=>b.disabled=phase!=='setup'||(b.dataset.d<0?N<=1:N>=10));$('#spd').textContent=st.fast?'빠른 걸음':'보통 걸음';
+  $('#tnb').style.display=phase==='setup'?'':'none';if(phase!=='setup')tnOpen(false);
   namesEl.classList.toggle('hide',phase!=='setup');$('.sub').style.visibility=phase==='setup'?'':'hidden';$('#hint').style.display=phase==='setup'?'':'none'}
 function showMsg(t,ms,pri=0){const now=performance.now();if(pri<(showMsg.pri||0)&&now<(showMsg.until||0))return;showMsg.pri=pri;showMsg.until=ms?now+ms:0;msgEl.textContent=t;msgEl.classList.add('on');clearTimeout(showMsg.h);if(ms)showMsg.h=setTimeout(()=>msgEl.classList.remove('on'),ms)}
 function teamNames(k){return chars.filter(c=>c.team===k).sort((a,b)=>a.rank-b.rank).map(c=>`${nm(c.i)}(${cos(c.i).n})`)}
-function showRes(){resEl.innerHTML=TEAMS.map((t,k)=>`<div class="rt" style="--tc:${t.c}"><h2>${t.k}조 · ${t.m}</h2><p data-k="${k}"></p></div>`).join('')+`<div class="ra"><button class="btn" id="copy" type="button">결과 복사</button><button class="btn" id="again" type="button">새 사다리</button></div>`;
+function showRes(){resEl.innerHTML=TEAMS.map((t,k)=>`<div class="rt" style="--tc:${t.c}"><h2>${esc(tname(k))}</h2><p data-k="${k}"></p></div>`).join('')+`<div class="ra"><button class="btn" id="copy" type="button">결과 복사</button><button class="btn" id="again" type="button">새 사다리</button></div>`;
   TEAMS.forEach((t,k)=>resEl.querySelector(`p[data-k="${k}"]`).textContent=teamNames(k).join(', ')||'없음');
-  $('#copy').addEventListener('click',e=>{const b=e.currentTarget,txt=TEAMS.map((t,k)=>`${t.k}조: ${chars.filter(c=>c.team===k).sort((a,b)=>a.rank-b.rank).map(c=>nm(c.i)).join(', ')}`).join('\n');Promise.resolve().then(()=>navigator.clipboard.writeText(txt)).then(()=>b.textContent='복사했어요').catch(()=>b.textContent='복사할 수 없어요')});
+  $('#copy').addEventListener('click',e=>{const b=e.currentTarget,txt=TEAMS.map((t,k)=>`${tname(k)}: ${chars.filter(c=>c.team===k).sort((a,b)=>a.rank-b.rank).map(c=>nm(c.i)).join(', ')}`).join('\n');Promise.resolve().then(()=>navigator.clipboard.writeText(txt)).then(()=>b.textContent='복사했어요').catch(()=>b.textContent='복사할 수 없어요')});
   $('#again').addEventListener('click',()=>reset(true));resEl.classList.add('on')}
 
 /* ---------- game flow ---------- */
@@ -783,7 +797,7 @@ const rndEl=$('#rnd');
 function rndBar(label,list){rndEl.textContent='';const d=document.createElement('span');d.className='dots';rounds.forEach((r,k)=>{const i=document.createElement('i');if(k<=round)i.className='on';d.appendChild(i)});rndEl.appendChild(d);
   const l=document.createElement('span');l.className='rl';l.textContent=label;rndEl.appendChild(l);
   list.forEach(([t,cc,tm])=>{const w=document.createElement('span');w.className='who';w.style.setProperty('--cc',cc);w.textContent=t;rndEl.appendChild(w);
-    if(tm){const x=document.createElement('span');x.className='tm';x.style.setProperty('--tc',tm.c);x.textContent=`→ ${tm.k}조`;rndEl.appendChild(x)}});rndEl.classList.add('on')}
+    if(tm){const x=document.createElement('span');x.className='tm';x.style.setProperty('--tc',tm.c);x.textContent=`→ ${tshort(TEAMS.indexOf(tm))}`;rndEl.appendChild(x)}});rndEl.classList.add('on')}
 function startRound(r){round=r;active=rounds[r];phase='count';countT=r===rounds.length-1?-4.4:-1.5;if(r===rounds.length-1)dracWake();setCtl();chars.forEach(c=>setTag(c.i));
   sfx.droneOn();lastMsg=false;moveBeat=0;beatIdx=0;freeze=0;
   if(r===0){gates.forEach((g,k)=>g.open=st.counts[k]?1:0);sfx.door()}
@@ -1238,7 +1252,7 @@ function arrive(c){c.arrived=true;const g=gates[c.team],p=c.root.position;g.lit=
 function doFinale(c){const t=TEAMS[c.team],p=c.root.position;finale={c};setMusic(null);
   sfx.rollOff();sfx.impact();sfx.sting(c.team);hitstop=.55;trauma=1;flashV=1;$('#flash').style.background=t.c;
   shockAt(p.x,p.z,t.c);burstAt(p.x,p.z,t.c);
-  const n=chars.filter(x=>x.team===c.team).length;showMsg(`${nm(c.i)}, ${t.k}조 ${n}번째 합류!`,2400)}
+  const n=chars.filter(x=>x.team===c.team).length;showMsg(`${nm(c.i)}, ${tshort(c.team)} ${n}번째 합류!`,2400)}
 function overlay(){
   const Wd=cv.clientWidth,H=cv.clientHeight;
   chars.forEach((c,i)=>{
@@ -1267,6 +1281,12 @@ $('#spd').addEventListener('click',()=>{st.fast=!st.fast;save();setCtl()});
 /* 9 or 10 players: rebuild the lanes, the walkers and the name boxes */
 function setN(n){n=clamp(n,1,10);if(phase!=='setup'||n===N)return;N=n;st.n=n;st.counts=defCounts();save();
   buildChars();newLadder();shuffleSlots();trailG.clear();placeStart();buildUI();renderCnts();setCtl();resize();showMsg(`${N}명 · ${roundSizes().join('·')}명씩 출발`,1600)}
+function tnOpen(on){const p=$('#tnp');p.hidden=!on;$('#tnb').setAttribute('aria-expanded',on);$('#tnb').textContent=on?'이름 닫기':'도착지 이름'}
+function buildTn(){const p=$('#tnp');p.innerHTML=TEAMS.map((t,k)=>`<input data-k="${k}" maxlength="12" style="--cc:${t.c}" placeholder="${tdef(k)}" aria-label="${t.k} 도착지 이름" autocomplete="off">`).join('')+'<button class="btn" type="button" id="tnr">기본 이름으로</button>';
+  p.querySelectorAll('input').forEach(i=>{i.value=st.tn[+i.dataset.k];i.addEventListener('input',()=>{const k=+i.dataset.k;st.tn[k]=i.value.slice(0,12);save();redrawSign(k)});i.addEventListener('keydown',e=>{if(e.key==='Enter')i.blur()})});
+  $('#tnr').addEventListener('click',()=>{st.tn=['','',''];save();p.querySelectorAll('input').forEach(i=>i.value='');TEAMS.forEach((t,k)=>redrawSign(k))})}
+buildTn();
+$('#tnb').addEventListener('click',()=>tnOpen($('#tnp').hidden));
 $('#pplc').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setN(clamp(N+(+b.dataset.d),1,10))});
 
 /* boot */
