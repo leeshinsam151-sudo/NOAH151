@@ -39,7 +39,7 @@ BF.Game = class {
     this.mouseDown = false;
     this.running = false;
     this.over = false;
-    this.pointerFallback = false; // 마우스 잠금이 안 되는 환경이면 오른쪽 버튼 끌기로 시점 회전
+    this.pointerFallback = false; // 마우스 잠금이 안 되는 환경이면 마우스를 움직이기만 해도 시점 회전
     this.time = 0;
 
     this.ui = {
@@ -78,17 +78,16 @@ BF.Game = class {
     canvas.addEventListener('mousedown', e => {
       if (!this.running) return;
       if (e.button === 0) { this.mouseDown = true; this.tryFire(); }
-      if (e.button === 2) this.dragging = true;
+      if (e.button === 2) this.tryRoll();
     });
     window.addEventListener('mouseup', e => {
       if (e.button === 0) this.mouseDown = false;
-      if (e.button === 2) this.dragging = false;
     });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
     window.addEventListener('mousemove', e => {
       if (!this.running) return;
       const locked = document.pointerLockElement === canvas;
-      if (!locked && !(this.pointerFallback && this.dragging)) return;
+      if (!locked && !this.pointerFallback) return;
       // 마우스 잠금 직후 한 번씩 튀는 큰 값은 무시
       if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;
       const sens = 0.0025;
@@ -100,22 +99,31 @@ BF.Game = class {
     });
     document.addEventListener('pointerlockerror', () => { this.pointerFallback = true; });
 
-    const gameKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight', 'Space'];
+    const gameKeys = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
     window.addEventListener('keydown', e => {
       if (gameKeys.includes(e.code) && this.running) e.preventDefault();
       if (e.code === 'KeyR' && this.over) { this.restart(); return; }
       if (e.code === 'Escape' && this.running && this.pointerFallback) { this.pause(); return; }
       if (e.repeat) return;
       this.keys.add(e.code);
-      if (!this.running) return;
-      // 구르기: Shift를 누른 채 좌우 방향키(또는 A/D)
-      const shift = this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
-      const left = this.keys.has('KeyA') || this.keys.has('ArrowLeft');
-      const right = this.keys.has('KeyD') || this.keys.has('ArrowRight');
-      if (shift && (left !== right)) this.player.startRoll(this.player.right.multiplyScalar(right ? 1 : -1));
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
     window.addEventListener('blur', () => { this.keys.clear(); this.mouseDown = false; });
+  }
+
+  // 구르기: 방향키(또는 WASD)를 누른 채 오른쪽 클릭하면 그 방향으로 구른다
+  moveDir() {
+    const p = this.player, k = this.keys, d = new THREE.Vector3();
+    if (k.has('KeyW') || k.has('ArrowUp')) d.add(p.forward);
+    if (k.has('KeyS') || k.has('ArrowDown')) d.sub(p.forward);
+    if (k.has('KeyD') || k.has('ArrowRight')) d.add(p.right);
+    if (k.has('KeyA') || k.has('ArrowLeft')) d.sub(p.right);
+    return d;
+  }
+
+  tryRoll() {
+    const d = this.moveDir();
+    if (d.lengthSq() > 0) this.player.startRoll(d);
   }
 
   start() {
@@ -245,14 +253,10 @@ BF.Game = class {
 
   // ----- 매 프레임 -----
   playerInput() {
-    const p = this.player, k = this.keys;
+    const p = this.player;
     p.wish.set(0, 0, 0);
     if (!this.running) return;
-    const fwd = p.forward, right = p.right;
-    if (k.has('KeyW') || k.has('ArrowUp')) p.wish.add(fwd);
-    if (k.has('KeyS') || k.has('ArrowDown')) p.wish.sub(fwd);
-    if (k.has('KeyD') || k.has('ArrowRight')) p.wish.add(right);
-    if (k.has('KeyA') || k.has('ArrowLeft')) p.wish.sub(right);
+    p.wish.copy(this.moveDir());
     if (this.mouseDown) this.tryFire();
   }
 
