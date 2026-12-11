@@ -55,7 +55,7 @@ BF.Bot = class {
     for (const r of a.ramps) {
       if (Math.abs(r.low.y - f.pos.y) > 0.6) continue; // 지금 높이에서 시작하는 경사로만
       if (r.high.y < f.pos.y + 0.8) continue;
-      const d = Math.hypot(r.bottom.x - f.pos.x, r.bottom.z - f.pos.z) + Math.abs(r.high.y - target.pos.y) * 4;
+      const d = Math.hypot(r.bottom.x - f.pos.x, r.bottom.z - f.pos.z) + Math.hypot(r.top.x - target.pos.x, r.top.z - target.pos.z) + Math.abs(r.high.y - target.pos.y) * 4;
       if (d < bestD) { bestD = d; best = r; }
     }
     if (!best) return null;

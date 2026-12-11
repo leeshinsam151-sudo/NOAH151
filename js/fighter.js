@@ -16,7 +16,8 @@ BF.FIGHTER = {
   trapTime: 3,
   respawnShield: 1.5,
   freeShield: 1,
-  gravity: 26
+  gravity: 26,
+  jumpSpeed: 8.5
 };
 
 // 3D 모델. 앞쪽이 +z.
@@ -137,6 +138,13 @@ BF.Fighter = class {
     return true;
   }
 
+  jump() {
+    if (this.state !== 'normal' || !this.grounded) return false;
+    this.vy = BF.FIGHTER.jumpSpeed;
+    this.grounded = false;
+    return true;
+  }
+
   trap() {
     this.state = 'trapped';
     this.trapT = BF.FIGHTER.trapTime;
@@ -172,22 +180,30 @@ BF.Fighter = class {
     }
 
     // 축마다 따로 움직여서 벽을 따라 미끄러지게 한다
+    // 이미 겹쳐 있으면 덜 겹치는 쪽으로는 움직일 수 있다 (끼임 방지)
     const r = F.radius, y = this.pos.y;
+    const ok = (x, z) => {
+      const cur = arena.penetration(this.pos.x, this.pos.z, r, y);
+      const pen = arena.penetration(x, z, r, y);
+      return pen <= 1e-4 || pen < cur - 1e-5;
+    };
     const nx = this.pos.x + this.vel.x * dt;
-    if (!arena.blocked(nx, this.pos.z, r, y)) this.pos.x = nx;
+    if (ok(nx, this.pos.z)) this.pos.x = nx;
     const nz = this.pos.z + this.vel.z * dt;
-    if (!arena.blocked(this.pos.x, nz, r, y)) this.pos.z = nz;
+    if (ok(this.pos.x, nz)) this.pos.z = nz;
 
-    // 높낮이: 계단은 올라서고, 높은 곳에서는 떨어진다
-    const g = arena.groundAt(this.pos.x, this.pos.z, this.pos.y);
-    if (this.pos.y > g + 0.01) {
+    // 높낮이: 계단은 올라서고, 점프하거나 높은 곳에서 벗어나면 떨어진다
+    const g = arena.groundAt(this.pos.x, this.pos.z, this.pos.y, r * 0.5);
+    if (this.pos.y > g + 0.01 || this.vy > 0) {
       this.vy -= F.gravity * dt;
-      this.pos.y = Math.max(g, this.pos.y + this.vy * dt);
-      if (this.pos.y === g) this.vy = 0;
+      this.pos.y += this.vy * dt;
+      if (this.pos.y <= g) { this.pos.y = g; this.vy = 0; }
     } else {
       this.pos.y = g;
       this.vy = 0;
     }
+    this.grounded = this.pos.y <= g + 0.01 && this.vy === 0;
+    arena.resolve(this.pos, r);
 
     this.updateModel(dt, time);
   }

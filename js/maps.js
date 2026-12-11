@@ -13,6 +13,11 @@ BF.MAPS = {
     wall: '#5A7891', wallCap: '#7F9AB0',
     spawns: [{ x: -12, z: 0 }, { x: 12, z: 0 }],
     props: [
+      { type: 'crate', x: -11, z: -3, s: 1.6 }, { type: 'crate', x: 11, z: 3, s: 1.6 },
+      { type: 'crate', x: -4.5, z: 4.2, s: 1.4 }, { type: 'crate', x: 4.5, z: -4.2, s: 1.4 },
+      { type: 'crate', x: -12.5, z: 5.5, s: 1.2 }, { type: 'crate', x: 12.5, z: -5.5, s: 1.2 },
+      { type: 'tree', x: -6, z: -1.5 }, { type: 'tree', x: 6, z: 1.5 },
+      { type: 'tree', x: 0, z: -4.2 }, { type: 'tree', x: 0, z: 4.2 },
       { type: 'pool', x: 0, z: 0, w: 5.6, d: 5.6 },
       { type: 'crate', x: -8, z: -4, s: 1.8 },
       { type: 'crate', x: -8, z: 4, s: 1.8 },
@@ -41,6 +46,12 @@ BF.MAPS = {
     wall: '#55606B', wallCap: '#6E7A86',
     spawns: [{ x: -16, z: 0.5 }, { x: 16, z: -0.5 }],
     props: [
+      { type: 'block', x: 0.5, z: -9.5, w: 3, d: 0.7, top: 0.6, color: '#8A6A4A', walkable: true },
+      { type: 'block', x: -0.5, z: 9.5, w: 3, d: 0.7, top: 0.6, color: '#8A6A4A', walkable: true },
+      { type: 'car', x: -12, z: 1.6, color: '#F2F2F2' }, { type: 'car', x: 12, z: -1.6, color: '#333B44' },
+      { type: 'tree', x: -3, z: -8.5 }, { type: 'tree', x: 3, z: 8.5 },
+      { type: 'block', x: 3.5, z: -9.5, w: 0.8, d: 0.8, top: 1.0, color: '#4C6A55', walkable: false },
+      { type: 'block', x: -3.5, z: 9.5, w: 0.8, d: 0.8, top: 1.0, color: '#4C6A55', walkable: false },
       // 횡단보도와 차선
       ...[-2.4, -1.2, 0, 1.2, 2.4].map(z => ({ type: 'stripe', x: -3, z, w: 2.4, d: 0.6, color: '#F4F4F4' })),
       ...[-2.4, -1.2, 0, 1.2, 2.4].map(z => ({ type: 'stripe', x: 3, z, w: 2.4, d: 0.6, color: '#F4F4F4' })),
@@ -81,6 +92,12 @@ BF.MAPS = {
     wall: '#C98B4B', wallCap: '#E0A868',
     spawns: [{ x: -12, z: 0 }, { x: 12, z: 0 }],
     props: [
+      { type: 'block', x: -12, z: -2.5, w: 1.6, d: 1.6, top: 1.2, color: '#D9BB79', walkable: true },
+      { type: 'block', x: 12, z: 2.5, w: 1.6, d: 1.6, top: 1.2, color: '#D9BB79', walkable: true },
+      { type: 'block', x: -5.5, z: -1, w: 0.4, d: 1.6, top: 1.9, color: '#F2C94C', walkable: false },
+      { type: 'block', x: 5.5, z: 1, w: 0.4, d: 1.6, top: 1.9, color: '#4CAF7A', walkable: false },
+      { type: 'crate', x: -9, z: 7.5, s: 1.3 }, { type: 'crate', x: 9, z: -7.5, s: 1.3 },
+      { type: 'umbrella', x: -6, z: -8, color: '#4CAF7A' }, { type: 'umbrella', x: 6, z: 8, color: '#F2994A' },
       // 구조 요원 망루 (2.8) + 경사 계단 + 난간
       { type: 'block', x: 0, z: -1, w: 3, d: 3, top: 2.8, color: '#F4F4F4', trim: '#E05A47' },
       { type: 'ramp', x: 0, z: 2.6, w: 1.6, d: 4.2, dir: '-z', h1: 2.8, style: 'stairs', color: '#E05A47', color2: '#F4F4F4' },
@@ -115,6 +132,11 @@ BF.MAPS = {
     wall: '#8DA9C4', wallCap: '#B7CCE0',
     spawns: [{ x: -12, z: 0 }, { x: 12, z: 0 }],
     props: [
+      { type: 'snowman', x: -2, z: -7.5 }, { type: 'snowman', x: 2, z: 7.5 },
+      { type: 'snowman', x: -12, z: -2.5 }, { type: 'snowman', x: 12, z: 2.5 },
+      { type: 'block', x: -7, z: 2.5, w: 1.4, d: 1.4, top: 1.4, color: '#A9D8F0', walkable: true },
+      { type: 'block', x: 7, z: -2.5, w: 1.4, d: 1.4, top: 1.4, color: '#A9D8F0', walkable: true },
+      { type: 'pine', x: -4.5, z: 8 }, { type: 'pine', x: 4.5, z: -8 },
       // 가운데 눈 언덕 (1.8) + 네 방향 비탈
       { type: 'block', x: 0, z: 0, w: 4, d: 4, top: 1.8, color: '#E3EEF6', trim: '#C9DCEA' },
       { type: 'ramp', x: -3.75, z: 0, w: 3.5, d: 4, dir: '+x', h1: 1.8, color: '#D3E4F0' },
@@ -140,6 +162,10 @@ BF.MAPS = {
     wall: '#E0B13A', wallCap: '#3B3B3B',
     spawns: [{ x: -13, z: 0 }, { x: 13, z: 0 }],
     props: [
+      { type: 'crate', x: -9, z: 1.5, s: 1.4 }, { type: 'crate', x: 9, z: -1.5, s: 1.4 },
+      { type: 'crate', x: 3.5, z: 2, s: 1.2 }, { type: 'crate', x: -3.5, z: -2, s: 1.2 },
+      { type: 'block', x: -12, z: -8, w: 2.6, d: 1.2, top: 1.0, color: '#8C99A6', walkable: false },
+      { type: 'block', x: 12, z: 8, w: 2.6, d: 1.2, top: 1.0, color: '#8C99A6', walkable: false },
       // 컨테이너 (높이 2.6) + 비계 경사로
       { type: 'block', x: -6, z: -5, w: 6, d: 2.4, top: 2.6, color: '#D9534F', trim: '#A83A37' },
       { type: 'ramp', x: -11, z: -5, w: 4, d: 2.4, dir: '+x', h1: 2.6, color: '#9AA0A6' },

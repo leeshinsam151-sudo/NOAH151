@@ -4,6 +4,7 @@
 window.BF = window.BF || {};
 
 BF.STEP = 0.45; // 이 높이까지는 그냥 걸어 올라간다
+BF.MAP_GROW = 2; // 맵 데이터보다 가로세로 두 배로 넓게 만든다
 
 // 인원수에 따른 맵 크기 배율 (2명 기준 1)
 BF.mapScale = function (players) {
@@ -37,7 +38,7 @@ BF.topAt = function (s, x, z) {
 BF.Arena = class {
   constructor(scene, mapId, players) {
     const def = BF.MAPS[mapId];
-    const k = BF.mapScale(players);
+    const k = BF.mapScale(players) * BF.MAP_GROW;
     this.def = def;
     this.id = mapId;
     this.sx = k;
@@ -55,27 +56,68 @@ BF.Arena = class {
   }
 
   // ----- 판정 -----
-  // 원(캐릭터)이 높이 y에서 이 위치로 갈 수 없는지
-  blocked(x, z, r, y) {
-    if (Math.abs(x) > this.hw - r || Math.abs(z) > this.hd - r) return true;
+  // 덩어리 s가 높이 y에 있는 캐릭터를 (cx, cz 지점에서) 막는지
+  blocksAt(s, cx, cz, y) {
+    if (s.base >= y + BF.FIGHTER.height) return false; // 머리 위에 있음
+    if (!s.walkable) return s.top > y + 0.05;
+    return BF.topAt(s, cx, cz) > y + BF.STEP;
+  }
+
+  // 원(캐릭터)이 막는 지형과 얼마나 겹치는지. 0이면 안 겹침.
+  penetration(x, z, r, y) {
+    let pen = Math.max(0, Math.abs(x) - (this.hw - r), Math.abs(z) - (this.hd - r));
     for (const s of this.solids) {
       const cx = Math.max(s.minX, Math.min(x, s.maxX));
       const cz = Math.max(s.minZ, Math.min(z, s.maxZ));
       const dx = x - cx, dz = z - cz;
-      if (dx * dx + dz * dz >= r * r) continue;
-      if (s.base >= y + BF.FIGHTER.height) continue; // 머리 위에 있음
-      if (!s.walkable) { if (s.top > y + 0.05) return true; continue; }
-      if (BF.topAt(s, cx, cz) > y + BF.STEP) return true;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= r * r) continue;
+      if (!this.blocksAt(s, cx, cz, y)) continue;
+      const depth = d2 > 0 ? r - Math.sqrt(d2) : r + Math.min(x - s.minX, s.maxX - x, z - s.minZ, s.maxZ - z);
+      if (depth > pen) pen = depth;
     }
-    return false;
+    return pen;
   }
 
-  // 발밑 높이: 높이 y에 있는 캐릭터가 설 수 있는 가장 높은 면
-  groundAt(x, z, y) {
+  blocked(x, z, r, y) { return this.penetration(x, z, r, y) > 1e-4; }
+
+  // 지형에 파묻힌 캐릭터를 밖으로 밀어낸다 (건물 사이 끼임 방지)
+  resolve(pos, r) {
+    for (let it = 0; it < 4; it++) {
+      let moved = false;
+      for (const s of this.solids) {
+        const cx = Math.max(s.minX, Math.min(pos.x, s.maxX));
+        const cz = Math.max(s.minZ, Math.min(pos.z, s.maxZ));
+        const dx = pos.x - cx, dz = pos.z - cz;
+        const d2 = dx * dx + dz * dz;
+        if (d2 >= r * r - 1e-6 || !this.blocksAt(s, cx, cz, pos.y)) continue;
+        if (d2 > 1e-8) {
+          const d = Math.sqrt(d2), push = r - d + 1e-3;
+          pos.x += dx / d * push;
+          pos.z += dz / d * push;
+        } else {
+          const opts = [[s.minX - r - 1e-3 - pos.x, 0], [s.maxX + r + 1e-3 - pos.x, 0], [0, s.minZ - r - 1e-3 - pos.z], [0, s.maxZ + r + 1e-3 - pos.z]];
+          opts.sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]));
+          pos.x += opts[0][0];
+          pos.z += opts[0][1];
+        }
+        moved = true;
+      }
+      pos.x = Math.max(-this.hw + r, Math.min(this.hw - r, pos.x));
+      pos.z = Math.max(-this.hd + r, Math.min(this.hd - r, pos.z));
+      if (!moved) break;
+    }
+  }
+
+  // 발밑 높이: 높이 y에 있는 캐릭터가 설 수 있는 가장 높은 면.
+  // 발 반쪽(rs)만 걸쳐도 서 있을 수 있다.
+  groundAt(x, z, y, rs) {
+    rs = rs || 0;
     let g = 0;
     for (const s of this.solids) {
-      if (x < s.minX || x > s.maxX || z < s.minZ || z > s.maxZ) continue;
-      const t = BF.topAt(s, x, z);
+      if (x < s.minX - rs || x > s.maxX + rs || z < s.minZ - rs || z > s.maxZ + rs) continue;
+      if (!s.walkable) continue;
+      const t = BF.topAt(s, Math.max(s.minX, Math.min(x, s.maxX)), Math.max(s.minZ, Math.min(z, s.maxZ)));
       if (t <= y + BF.STEP && t > g) g = t;
     }
     return g;
@@ -107,7 +149,7 @@ BF.Arena = class {
   build() {
     const T = THREE, def = this.def, scene = this.scene;
     scene.background = new T.Color(def.sky);
-    scene.fog = new T.Fog(def.sky, 50, 110);
+    scene.fog = new T.Fog(def.sky, 70, 160);
 
     const floorTex = BF.makeTexture((g, s) => {
       g.fillStyle = def.floor[0]; g.fillRect(0, 0, s, s);

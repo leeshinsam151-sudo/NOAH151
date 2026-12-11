@@ -63,11 +63,14 @@ BF.Game = class {
     const sun = new T.DirectionalLight('#FFF6E5', 0.7);
     sun.position.set(-10, 24, 12);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 24, bottom: -24, near: 1, far: 80 });
+    sun.shadow.mapSize.set(4096, 4096);
     this.scene.add(sun);
 
     this.arena = new BF.Arena(this.scene, this.mapId, 2);
+    const ext = Math.max(this.arena.hw, this.arena.hd) + 4;
+    Object.assign(sun.shadow.camera, { left: -ext, right: ext, top: ext, bottom: -ext, near: 1, far: 140 });
+    sun.position.set(-20, 50, 24);
+    sun.shadow.camera.updateProjectionMatrix();
     this.balloons = new BF.Balloons(this.scene);
     this.balloons.onHit = (b, f) => this.onHit(b, f);
     this.effects = [];
@@ -142,6 +145,7 @@ BF.Game = class {
       if (e.code === 'Escape' && this.running && this.pointerFallback) { this.pause(); return; }
       if (e.repeat) return;
       this.keys.add(e.code);
+      if (e.code === 'Space' && this.running) this.player.jump();
     });
     window.addEventListener('keyup', e => this.keys.delete(e.code));
     window.addEventListener('blur', () => { this.keys.clear(); this.mouseDown = false; });

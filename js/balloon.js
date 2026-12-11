@@ -3,7 +3,7 @@ window.BF = window.BF || {};
 
 BF.BALLOON = {
   speed: 18,
-  range: 22,
+  range: 28,
   radius: 0.28,
   cooldown: 0.45
 };
