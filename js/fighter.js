@@ -15,7 +15,8 @@ BF.FIGHTER = {
   rollCooldown: 1.5,
   trapTime: 3,
   respawnShield: 1.5,
-  freeShield: 1
+  freeShield: 1,
+  gravity: 26
 };
 
 // 3D 모델. 앞쪽이 +z.
@@ -105,6 +106,7 @@ BF.Fighter = class {
 
   respawn(shield) {
     this.pos.set(this.spawn.x, 0, this.spawn.z);
+    this.vy = 0;
     this.yaw = this.spawn.yaw;
     this.pitch = 0.2;
     this.state = 'normal'; // normal | rolling | trapped
@@ -170,11 +172,22 @@ BF.Fighter = class {
     }
 
     // 축마다 따로 움직여서 벽을 따라 미끄러지게 한다
-    const r = F.radius;
+    const r = F.radius, y = this.pos.y;
     const nx = this.pos.x + this.vel.x * dt;
-    if (!BF.circleHits(arena.obstacles, nx, this.pos.z, r)) this.pos.x = nx;
+    if (!arena.blocked(nx, this.pos.z, r, y)) this.pos.x = nx;
     const nz = this.pos.z + this.vel.z * dt;
-    if (!BF.circleHits(arena.obstacles, this.pos.x, nz, r)) this.pos.z = nz;
+    if (!arena.blocked(this.pos.x, nz, r, y)) this.pos.z = nz;
+
+    // 높낮이: 계단은 올라서고, 높은 곳에서는 떨어진다
+    const g = arena.groundAt(this.pos.x, this.pos.z, this.pos.y);
+    if (this.pos.y > g + 0.01) {
+      this.vy -= F.gravity * dt;
+      this.pos.y = Math.max(g, this.pos.y + this.vy * dt);
+      if (this.pos.y === g) this.vy = 0;
+    } else {
+      this.pos.y = g;
+      this.vy = 0;
+    }
 
     this.updateModel(dt, time);
   }
@@ -183,7 +196,7 @@ BF.Fighter = class {
     const u = this.model.userData;
     const trapped = this.state === 'trapped';
     const bob = trapped ? 0.1 + Math.sin(time * 2) * 0.12 : 0;
-    this.model.position.set(this.pos.x, bob, this.pos.z);
+    this.model.position.set(this.pos.x, this.pos.y + bob, this.pos.z);
     this.model.rotation.y = this.yaw;
 
     // 구르기: 몸을 옆으로 한 바퀴

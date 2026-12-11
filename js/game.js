@@ -14,25 +14,9 @@ BF.Game = class {
     this.renderer.outputEncoding = T.sRGBEncoding;
     container.appendChild(this.renderer.domElement);
 
-    this.scene = new T.Scene();
     this.camera = new T.PerspectiveCamera(60, 1, 0.1, 300);
-    this.scene.add(new T.HemisphereLight('#ffffff', '#B8A57A', 0.55));
-    const sun = new T.DirectionalLight('#FFF6E5', 0.7);
-    sun.position.set(-10, 20, 12);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 18, bottom: -18, near: 1, far: 70 });
-    this.scene.add(sun);
-
-    this.arena = BF.buildArena(this.scene, 'pool', 2);
-    this.balloons = new BF.Balloons(this.scene);
-    this.balloons.onHit = (b, f) => this.onHit(b, f);
-
-    const s = this.arena.spawns;
-    this.player = new BF.Fighter(this.scene, { name: '나', team: 'orange', spawn: s[0] });
-    const botF = new BF.Fighter(this.scene, { name: '컴퓨터', team: 'blue', spawn: s[1], isBot: true });
-    this.fighters = [this.player, botF];
-    this.bots = [new BF.Bot(botF, this)];
+    this.mapId = BF.MAP_ORDER[0];
+    this.buildWorld();
 
     this.raycaster = new T.Raycaster();
     this.keys = new Set();
@@ -43,6 +27,7 @@ BF.Game = class {
     this.time = 0;
 
     this.ui = {
+      maps: document.getElementById('maps'),
       score: document.getElementById('score'),
       status: document.getElementById('status'),
       roll: document.getElementById('roll-fill'),
@@ -64,6 +49,44 @@ BF.Game = class {
 
   isEnemy(a, b) { return a.team !== b.team; }
 
+  // 맵을 (다시) 만든다
+  buildWorld() {
+    const T = THREE;
+    if (this.scene) {
+      this.scene.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); });
+      });
+    }
+    this.scene = new T.Scene();
+    this.scene.add(new T.HemisphereLight('#ffffff', '#B8A57A', 0.55));
+    const sun = new T.DirectionalLight('#FFF6E5', 0.7);
+    sun.position.set(-10, 24, 12);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 24, bottom: -24, near: 1, far: 80 });
+    this.scene.add(sun);
+
+    this.arena = new BF.Arena(this.scene, this.mapId, 2);
+    this.balloons = new BF.Balloons(this.scene);
+    this.balloons.onHit = (b, f) => this.onHit(b, f);
+    this.effects = [];
+
+    const s = this.arena.spawns;
+    this.player = new BF.Fighter(this.scene, { name: '나', team: 'orange', spawn: s[0] });
+    const botF = new BF.Fighter(this.scene, { name: '컴퓨터', team: 'blue', spawn: s[1], isBot: true });
+    this.fighters = [this.player, botF];
+    this.bots = [new BF.Bot(botF, this)];
+    if (this.ui) this.updateHud();
+  }
+
+  setMap(id) {
+    if (id === this.mapId) return;
+    this.mapId = id;
+    this.over = false;
+    this.buildWorld();
+  }
+
   resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     this.renderer.setSize(w, h, false);
@@ -75,6 +98,19 @@ BF.Game = class {
   bindInput() {
     const canvas = this.renderer.domElement;
     this.ui.startBtn.addEventListener('click', () => this.start());
+    // 맵 고르기 버튼
+    BF.MAP_ORDER.forEach(id => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'map-btn';
+      b.dataset.map = id;
+      const n = document.createElement('b'); n.textContent = BF.MAPS[id].name;
+      const d = document.createElement('small'); d.textContent = BF.MAPS[id].desc;
+      b.append(n, d);
+      b.addEventListener('click', () => { this.setMap(id); this.markMap(); });
+      this.ui.maps.appendChild(b);
+    });
+    this.markMap();
     canvas.addEventListener('mousedown', e => {
       if (!this.running) return;
       if (e.button === 0) { this.mouseDown = true; this.tryFire(); }
@@ -126,6 +162,10 @@ BF.Game = class {
     if (d.lengthSq() > 0) this.player.startRoll(d);
   }
 
+  markMap() {
+    this.ui.maps.querySelectorAll('.map-btn').forEach(b => b.setAttribute('aria-pressed', b.dataset.map === this.mapId));
+  }
+
   start() {
     if (this.over) this.restart();
     const canvas = this.renderer.domElement;
@@ -166,7 +206,7 @@ BF.Game = class {
   // 화면 가운데 조준점이 가리키는 곳을 향해 쏜다
   aimPoint() {
     this.raycaster.setFromCamera({ x: 0, y: 0 }, this.camera);
-    this.raycaster.near = this.camera.position.distanceTo(this.player.pos.clone().setY(1.9)) + 0.5;
+    this.raycaster.near = this.camera.position.distanceTo(this.player.pos.clone().setY(this.player.pos.y + 1.9)) + 0.5;
     const targets = this.arena.meshes.concat(this.fighters.filter(f => f !== this.player).map(f => f.model));
     const hit = this.raycaster.intersectObjects(targets, true)[0];
     return hit ? hit.point : this.raycaster.ray.at(40, new THREE.Vector3());
@@ -204,9 +244,9 @@ BF.Game = class {
       if (t.state !== 'trapped') continue;
       for (const f of this.fighters) {
         if (f === t || f.state === 'trapped' || !this.isEnemy(f, t)) continue;
-        if (f.pos.distanceTo(t.pos) < 1.5) {
+        if (Math.hypot(f.pos.x - t.pos.x, f.pos.z - t.pos.z) < 1.5 && Math.abs(f.pos.y - t.pos.y) < 1.6) {
           f.score++;
-          this.balloons.splash(t.pos.clone().setY(1.1), 4, 40);
+          this.balloons.splash(t.pos.clone().setY(t.pos.y + 1.1), 4, 40);
           this.popText(t.pos);
           t.respawn();
           this.updateHud();
@@ -230,13 +270,13 @@ BF.Game = class {
     g.fillText('+1', 128, 100);
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
     sp.scale.set(1.6, 0.8, 1);
-    sp.position.set(pos.x, 2.6, pos.z);
+    const baseY = pos.y + 2.6;
+    sp.position.set(pos.x, baseY, pos.z);
     this.scene.add(sp);
     const born = this.time;
-    this.effects = this.effects || [];
     this.effects.push(t => {
       const a = t - born;
-      sp.position.y = 2.6 + a * 1.2;
+      sp.position.y = baseY + a * 1.2;
       sp.material.opacity = 1 - a;
       if (a >= 1) { this.scene.remove(sp); return false; }
       return true;
@@ -263,12 +303,12 @@ BF.Game = class {
   updateCamera(dt) {
     const p = this.player;
     const dir = new THREE.Vector3(Math.sin(p.yaw) * Math.cos(p.pitch), -Math.sin(p.pitch), Math.cos(p.yaw) * Math.cos(p.pitch));
-    const pivot = p.pos.clone().setY(1.9).addScaledVector(p.right, 0.9);
+    const pivot = p.pos.clone().setY(p.pos.y + 1.9).addScaledVector(p.right, 0.9);
     // 카메라와 캐릭터 사이에 상자나 벽이 있으면 카메라를 앞으로 당긴다
     let dist = 4.5;
     for (let d = 0.5; d <= 4.5; d += 0.25) {
       const q = pivot.clone().addScaledVector(dir, -d);
-      if (this.arena.obstacles.some(o => q.y < o.h + 0.3 && q.x > o.minX - 0.3 && q.x < o.maxX + 0.3 && q.z > o.minZ - 0.3 && q.z < o.maxZ + 0.3)) { dist = Math.max(0.8, d - 0.3); break; }
+      if (this.arena.pointSolid(q.x, q.z, q.y, 0.3)) { dist = Math.max(0.8, d - 0.3); break; }
     }
     const camPos = pivot.clone().addScaledVector(dir, -dist);
     camPos.y = Math.max(0.6, camPos.y);
@@ -280,7 +320,7 @@ BF.Game = class {
     const p = this.player, b = this.fighters[1];
     this.ui.score.innerHTML = '';
     const mk = (cls, txt) => { const s = document.createElement('span'); s.className = cls; s.textContent = txt; return s; };
-    this.ui.score.append(mk('o', `나 ${p.score}`), mk('goal', `${BF.WIN_SCORE}점 먼저`), mk('b', `${b.score} 컴퓨터`));
+    this.ui.score.append(mk('o', `나 ${p.score}`), mk('goal', `${BF.MAPS[this.mapId].name} · ${BF.WIN_SCORE}점 먼저`), mk('b', `${b.score} 컴퓨터`));
   }
 
   frame(now) {
@@ -297,7 +337,7 @@ BF.Game = class {
       this.fighters.forEach(f => f.updateModel(0, this.time));
     }
     this.arena.animated.forEach(fn => fn(now / 1000));
-    if (this.effects) this.effects = this.effects.filter(fn => fn(this.time));
+    this.effects = this.effects.filter(fn => fn(this.time));
     this.updateCamera(dt);
 
     const p = this.player;

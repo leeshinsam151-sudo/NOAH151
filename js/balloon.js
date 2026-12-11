@@ -89,7 +89,8 @@ BF.Balloons = class {
           if (f === b.owner || !isEnemy(b.owner, f)) continue;
           const dx = f.pos.x - b.pos.x, dz = f.pos.z - b.pos.z;
           const r = BF.FIGHTER.radius + R;
-          if (dx * dx + dz * dz < r * r && b.pos.y < BF.FIGHTER.height + R && b.pos.y > -R) {
+          const ry = b.pos.y - f.pos.y;
+          if (dx * dx + dz * dz < r * r && ry < BF.FIGHTER.height + R && ry > -R) {
             if (f.hittable) {
               this.splash(b.pos, 2.5, 14);
               if (this.onHit) this.onHit(b, f);
@@ -100,11 +101,8 @@ BF.Balloons = class {
         }
         if (done) break;
 
-        for (const o of arena.obstacles) {
-          if (!o.blocksBalloon || b.pos.y - R > o.h) continue;
-          if (b.pos.x > o.minX - R && b.pos.x < o.maxX + R && b.pos.z > o.minZ - R && b.pos.z < o.maxZ + R) { done = true; break; }
-        }
-        if (b.pos.y < R * 0.5 || b.traveled > BF.BALLOON.range) done = true;
+        if (arena.pointSolid(b.pos.x, b.pos.z, b.pos.y - R * 0.5, R * 0.6)) done = true;
+        if (b.traveled > BF.BALLOON.range) done = true;
         if (done) this.splash(b.pos, 2, 16);
       }
       if (done) { this.remove(b); continue; }
