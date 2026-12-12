@@ -10,8 +10,8 @@ BF.FIGHTER = {
   radius: 0.5,
   height: 1.9,
   speed: 5,
-  rollSpeed: 12,
-  rollTime: 0.35,
+  rollSpeed: 12.7, // 평균 속도. 0.55초 동안 약 7m
+  rollTime: 0.55,
   rollCooldown: 1.5,
   trapTime: 3,
   respawnShield: 1.5,
@@ -171,7 +171,9 @@ BF.Fighter = class {
       }
     } else if (this.state === 'rolling') {
       this.rollT -= dt;
-      this.vel.copy(this.rollDir).multiplyScalar(F.rollSpeed);
+      // 처음엔 빠르게 튀어 나가고 끝에서 느려진다
+      const p = 1 - Math.max(0, this.rollT) / F.rollTime;
+      this.vel.copy(this.rollDir).multiplyScalar(F.rollSpeed * (1.6 - 1.2 * p));
       if (this.rollT <= 0) this.state = 'normal';
     } else {
       const w = this.wish.clone().setY(0);
@@ -215,13 +217,19 @@ BF.Fighter = class {
     this.model.position.set(this.pos.x, this.pos.y + bob, this.pos.z);
     this.model.rotation.y = this.yaw;
 
-    // 구르기: 몸을 옆으로 한 바퀴
+    // 구르기: 구르는 방향으로 몸을 웅크려 한 바퀴 데굴
     if (this.state === 'rolling') {
-      const p = 1 - this.rollT / BF.FIGHTER.rollTime;
-      u.pivot.rotation.z = -this.rollSign * p * Math.PI * 2;
-      u.pivot.position.y = 0.9 - Math.sin(p * Math.PI) * 0.35;
+      const p = Math.min(1, 1 - this.rollT / BF.FIGHTER.rollTime);
+      const e = 1 - Math.pow(1 - p, 2); // 끝에서 천천히
+      // 회전축은 구르는 방향과 수직 (위 × 방향), 캐릭터 기준 좌표로 바꾼다
+      const axis = new THREE.Vector3(this.rollDir.z, 0, -this.rollDir.x).applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw).normalize();
+      u.pivot.quaternion.setFromAxisAngle(axis, e * Math.PI * 2);
+      const tuck = Math.sin(p * Math.PI);
+      u.pivot.scale.setScalar(1 - tuck * 0.35);
+      u.pivot.position.y = 0.9 - tuck * 0.35;
     } else {
-      u.pivot.rotation.z = 0;
+      u.pivot.quaternion.identity();
+      u.pivot.scale.setScalar(1);
       u.pivot.position.y = 0.9;
     }
     // 걷기 흔들림

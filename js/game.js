@@ -335,6 +335,15 @@ BF.Game = class {
       this.playerInput();
       this.bots.forEach(b => b.update(dt));
       this.fighters.forEach(f => f.update(dt, this.arena, this.time));
+      // 구르는 자리에 물방울 튀기기
+      this.fighters.forEach(f => {
+        if (f.state !== 'rolling') return;
+        f.splashT = (f.splashT || 0) - dt;
+        if (f.splashT <= 0) {
+          f.splashT = 0.06;
+          this.balloons.splash(f.pos.clone().setY(f.pos.y + 0.15), 1.2, 3);
+        }
+      });
       this.balloons.update(dt, this.arena, this.fighters, (a, b) => this.isEnemy(a, b));
       this.checkPops();
     } else {
