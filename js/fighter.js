@@ -2,8 +2,8 @@
 window.BF = window.BF || {};
 
 BF.TEAMS = {
-  orange: { body: '#F2994A', light: '#FFF4E8', skin: '#FFD9B8', ui: '#FFB877', label: '주황' },
-  blue: { body: '#2F6FDB', light: '#EAF1FF', skin: '#F2C29B', ui: '#9DBDF5', label: '파랑' }
+  orange: { body: '#FF8A3D', dark: '#D9631C', accent: '#FFD34D', light: '#FFE6C9', skin: '#FFD7B5', ui: '#FFB877', label: '주황' },
+  blue: { body: '#3A7BFF', dark: '#2456C7', accent: '#7FE0FF', light: '#E3EDFF', skin: '#F0C29C', ui: '#9DBDF5', label: '파랑' }
 };
 
 BF.FIGHTER = {
@@ -20,61 +20,98 @@ BF.FIGHTER = {
   jumpSpeed: 8.5
 };
 
-// 3D 모델. 앞쪽이 +z.
-BF.makeFighterModel = function (colors) {
-  const T = THREE;
-  const mat = c => new T.MeshLambertMaterial({ color: c });
-  const add = (mesh, x, y, z, parent) => {
-    mesh.position.set(x, y, z);
-    mesh.castShadow = true;
-    parent.add(mesh);
-    return mesh;
-  };
+// 3D 모델 (고퀄리티 2차 디자인). 앞쪽이 +z.
+// 툰 셰이딩 + 윤곽선, 머리 위 지느러미 장식, 구명조끼, 오리발, 물통과 호스로 이어진 물총
+BF.makeFighterModel = function (c) {
+  const T = THREE, P = BF.part;
   const root = new T.Group();
-  // 구르기 회전축 (몸 가운데)
-  const pivot = new T.Group();
-  pivot.position.y = 0.9;
-  root.add(pivot);
-  const g = new T.Group();
-  g.position.y = -0.9;
-  pivot.add(g);
+  const pivot = new T.Group(); pivot.position.y = 0.9; root.add(pivot);
+  const g = new T.Group(); g.position.y = -0.9; pivot.add(g);
+  const navy = '#1F3348';
 
-  const teamM = mat(colors.body), skinM = mat(colors.skin), navy = mat('#12324A'), white = mat('#FFFFFF');
-  add(new T.Mesh(new T.SphereGeometry(0.5, 24, 16), teamM), 0, 0.62, 0, g).scale.set(1, 1.05, 0.9);
-  add(new T.Mesh(new T.SphereGeometry(0.3, 16, 12), mat(colors.light)), 0, 0.58, 0.24, g).scale.set(1, 1, 0.6);
-  [-0.22, 0.22].forEach(x => add(new T.Mesh(new T.SphereGeometry(0.17, 12, 8), navy), x, 0.14, 0.05, g).scale.set(1, 0.6, 1.3));
-  const head = new T.Group();
-  head.position.y = 1.38;
-  g.add(head);
-  add(new T.Mesh(new T.SphereGeometry(0.52, 28, 20), skinM), 0, 0, 0, head);
-  add(new T.Mesh(new T.SphereGeometry(0.545, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), teamM), 0, 0.02, 0, head);
-  add(new T.Mesh(new T.TorusGeometry(0.4, 0.035, 8, 30, Math.PI), white), 0, 0.06, -0.02, head).rotation.set(0, Math.PI / 2, 0);
-  [-0.17, 0.17].forEach(x => {
-    add(new T.Mesh(new T.TorusGeometry(0.11, 0.035, 8, 20), navy), x, 0.3, 0.4, head).rotation.x = -0.6;
-    add(new T.Mesh(new T.CircleGeometry(0.1, 20), new T.MeshPhongMaterial({ color: '#BFE9FA', shininess: 120 })), x, 0.3, 0.41, head).rotation.x = -0.6;
-    add(new T.Mesh(new T.SphereGeometry(0.07, 12, 8), navy), x * 0.95, -0.02, 0.48, head).scale.set(0.8, 1.1, 0.5);
-    add(new T.Mesh(new T.SphereGeometry(0.06, 10, 8), mat('#FF9E9E')), x * 1.6, -0.14, 0.42, head).scale.set(1.2, 0.7, 0.4);
+  // 다리와 오리발
+  [-0.16, 0.16].forEach(x => {
+    P(new T.CylinderGeometry(0.1, 0.11, 0.26, 12), c.dark, g, x, 0.25, 0);
+    const fin = P(new T.SphereGeometry(0.17, 16, 10), c.accent, g, x, 0.07, 0.08);
+    fin.scale.set(0.9, 0.42, 1.45);
   });
-  add(new T.Mesh(new T.TorusGeometry(0.07, 0.02, 6, 12, Math.PI), navy), 0, -0.16, 0.49, head).rotation.z = Math.PI;
-  add(new T.Mesh(new T.CylinderGeometry(0.2, 0.2, 0.6, 16), new T.MeshPhongMaterial({ color: '#4FB8E8', transparent: true, opacity: 0.85, shininess: 80 })), 0, 0.8, -0.45, g);
-  add(new T.Mesh(new T.SphereGeometry(0.15, 12, 8), skinM), -0.5, 0.65, 0.1, g);
-  const gun = new T.Group();
-  gun.position.set(0.45, 0.7, 0.25);
-  g.add(gun);
-  add(new T.Mesh(new T.SphereGeometry(0.15, 12, 8), skinM), 0, 0, -0.1, gun);
-  add(new T.Mesh(new T.BoxGeometry(0.24, 0.26, 0.55), mat('#5A7891')), 0, 0.02, 0.15, gun);
-  add(new T.Mesh(new T.CylinderGeometry(0.08, 0.1, 0.35, 12), mat('#FFD34D')), 0, 0.05, 0.55, gun).rotation.x = Math.PI / 2;
-  const tip = new T.Object3D();
-  tip.position.set(0, 0.05, 0.8);
-  gun.add(tip);
+  // 몸통: 팀 색 구명조끼
+  const body = P(new T.SphereGeometry(0.42, 28, 20), c.body, g, 0, 0.66, 0); body.scale.set(1, 1.02, 0.86);
+  P(new T.SphereGeometry(0.27, 20, 14), c.light, g, 0, 0.6, 0.2, { outline: false }).scale.set(1, 1.05, 0.55);
+  // 조끼 끈과 버클
+  [-0.15, 0.15].forEach(x => P(new T.BoxGeometry(0.07, 0.5, 0.05), '#FFFFFF', g, x, 0.72, 0.34, { outline: false }).rotation.x = -0.25);
+  P(new T.BoxGeometry(0.34, 0.07, 0.05), '#FFFFFF', g, 0, 0.6, 0.37, { outline: false });
+  P(new T.BoxGeometry(0.1, 0.1, 0.06), navy, g, 0, 0.6, 0.39, { outline: false });
+  // 허리띠
+  P(new T.TorusGeometry(0.37, 0.04, 8, 32), navy, g, 0, 0.42, 0, { outline: false }).rotation.x = Math.PI / 2;
+
+  // 왼팔 (흔드는 팔)
+  const armL = new T.Group(); armL.position.set(-0.4, 0.82, 0); g.add(armL);
+  P(new T.CylinderGeometry(0.085, 0.08, 0.34, 10), c.body, armL, 0, -0.14, 0).rotation.z = -0.35;
+  P(new T.SphereGeometry(0.11, 14, 10), c.skin, armL, -0.08, -0.32, 0.02);
+  armL.rotation.x = 0.2;
+
+  // 머리
+  const head = new T.Group(); head.position.y = 1.36; g.add(head);
+  const skull = P(new T.SphereGeometry(0.5, 32, 24), c.skin, head, 0, 0, 0, { thick: 0.03 }); skull.scale.set(1, 0.96, 0.95);
+  [-0.49, 0.49].forEach(x => P(new T.SphereGeometry(0.09, 12, 8), c.skin, head, x, -0.04, 0, { outline: false }));
+  // 수영모 + 가운데 줄무늬 + 지느러미 장식
+  P(new T.SphereGeometry(0.525, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.43), c.body, head, 0, 0.02, 0, { thick: 0.03 }).scale.set(1, 0.97, 0.97);
+  P(new T.TorusGeometry(0.47, 0.035, 8, 40, Math.PI), '#FFFFFF', head, 0, 0.07, 0, { outline: false }).rotation.y = Math.PI / 2;
+  const finShape = new T.Shape();
+  finShape.moveTo(-0.22, 0); finShape.quadraticCurveTo(-0.05, 0.42, 0.24, 0.36); finShape.quadraticCurveTo(0.08, 0.16, 0.2, 0); finShape.lineTo(-0.22, 0);
+  const finGeo = new T.ExtrudeGeometry(finShape, { depth: 0.06, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 2 });
+  finGeo.translate(0, 0, -0.03);
+  const crest = P(finGeo, c.accent, head, 0, 0.46, -0.05, { thick: 0.025 });
+  crest.rotation.y = -Math.PI / 2;
+  // 물안경 (이마 위) + 끈
+  P(new T.TorusGeometry(0.5, 0.025, 6, 40), navy, head, 0, 0.2, 0, { outline: false }).rotation.x = Math.PI / 2 - 0.25;
+  [-0.16, 0.16].forEach(x => {
+    const rim = P(new T.TorusGeometry(0.12, 0.04, 10, 24), navy, head, x, 0.24, 0.41, { outline: false }); rim.rotation.x = -0.5;
+    const lens = P(new T.CircleGeometry(0.105, 24), null, head, x, 0.24, 0.415, { outline: false, material: new T.MeshPhongMaterial({ color: '#9FE3FF', shininess: 140, specular: '#ffffff' }) }); lens.rotation.x = -0.5;
+    const glint = P(new T.CircleGeometry(0.03, 10), '#FFFFFF', head, x - 0.04, 0.28, 0.42, { outline: false, material: new T.MeshBasicMaterial({ color: '#FFFFFF' }) }); glint.rotation.x = -0.5;
+  });
+  P(new T.BoxGeometry(0.08, 0.04, 0.04), navy, head, 0, 0.24, 0.43, { outline: false });
+  // 얼굴: 큰 눈, 눈썹, 볼, 입
+  [-0.17, 0.17].forEach(x => {
+    P(new T.SphereGeometry(0.085, 16, 12), navy, head, x, -0.02, 0.43, { outline: false, material: new T.MeshBasicMaterial({ color: navy }) }).scale.set(0.8, 1.15, 0.45);
+    P(new T.SphereGeometry(0.028, 8, 6), '#FFFFFF', head, x + 0.025, 0.03, 0.47, { outline: false, material: new T.MeshBasicMaterial({ color: '#FFFFFF' }) });
+    P(new T.SphereGeometry(0.014, 6, 4), '#FFFFFF', head, x - 0.02, -0.05, 0.475, { outline: false, material: new T.MeshBasicMaterial({ color: '#FFFFFF' }) });
+    P(new T.BoxGeometry(0.1, 0.022, 0.02), navy, head, x, 0.11, 0.45, { outline: false }).rotation.z = x > 0 ? -0.15 : 0.15;
+    P(new T.SphereGeometry(0.065, 10, 8), '#FF8E8E', head, x * 1.55, -0.13, 0.4, { outline: false, material: new T.MeshBasicMaterial({ color: '#FF9E9E', transparent: true, opacity: 0.75 }) }).scale.set(1.2, 0.65, 0.35);
+  });
+  const mouth = P(new T.TorusGeometry(0.06, 0.018, 6, 14, Math.PI), navy, head, 0, -0.14, 0.47, { outline: false }); mouth.rotation.z = Math.PI;
+
+  // 등 뒤 물통 (반투명, 안에 물)
+  const tank = new T.Group(); tank.position.set(0, 0.78, -0.42); g.add(tank);
+  P(new T.CylinderGeometry(0.2, 0.2, 0.5, 18), null, tank, 0, 0, 0, { material: new T.MeshPhongMaterial({ color: '#BFEFFF', transparent: true, opacity: 0.55, shininess: 120 }) });
+  P(new T.CylinderGeometry(0.17, 0.17, 0.32, 18), '#3FB6F0', tank, 0, -0.07, 0, { outline: false });
+  [-0.25, 0.25].forEach(y => P(new T.CylinderGeometry(0.21, 0.21, 0.06, 18), navy, tank, 0, y, 0, { outline: false }));
+  P(new T.CylinderGeometry(0.06, 0.06, 0.08, 10), c.accent, tank, 0, 0.3, 0, { outline: false });
+
+  // 오른팔 + 물총
+  const gun = new T.Group(); gun.position.set(0.42, 0.68, 0.22); g.add(gun);
+  P(new T.CylinderGeometry(0.085, 0.08, 0.3, 10), c.body, gun, -0.02, 0.12, -0.12, { outline: false }).rotation.x = 0.9;
+  P(new T.SphereGeometry(0.11, 14, 10), c.skin, gun, 0, -0.02, 0.0);
+  P(new T.BoxGeometry(0.22, 0.24, 0.5), '#E9F1F7', gun, 0, 0.06, 0.18, { thick: 0.025 });
+  P(new T.BoxGeometry(0.23, 0.08, 0.3), c.body, gun, 0, 0.17, 0.12, { outline: false });
+  P(new T.CylinderGeometry(0.075, 0.09, 0.34, 14), c.accent, gun, 0, 0.08, 0.56, { thick: 0.02 }).rotation.x = Math.PI / 2;
+  P(new T.TorusGeometry(0.08, 0.025, 8, 16), '#FF6B57', gun, 0, 0.08, 0.73, { outline: false });
+  const tip = new T.Object3D(); tip.position.set(0, 0.08, 0.8); gun.add(tip);
+  // 물통과 물총을 잇는 호스
+  const hose = new T.CatmullRomCurve3([new T.Vector3(0.12, 0.6, -0.48), new T.Vector3(0.38, 0.45, -0.3), new T.Vector3(0.5, 0.55, 0.05), new T.Vector3(0.42, 0.66, 0.2)]);
+  P(new T.TubeGeometry(hose, 20, 0.035, 8, false), '#3FB6F0', g, 0, 0, 0, { outline: false });
 
   // 갇혔을 때 물방울
   const bubble = new T.Group();
   bubble.position.y = 1.0;
   bubble.visible = false;
   root.add(bubble);
-  bubble.add(new T.Mesh(new T.SphereGeometry(1.25, 32, 20), new T.MeshPhongMaterial({ color: '#9ADCF7', transparent: true, opacity: 0.38, shininess: 150, specular: '#ffffff', depthWrite: false })));
-  const shine = new T.Mesh(new T.SphereGeometry(0.22, 12, 8), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.75 }));
+  bubble.add(new T.Mesh(new T.SphereGeometry(1.25, 32, 20), new T.MeshPhongMaterial({ color: '#A8E4FA', transparent: true, opacity: 0.36, shininess: 160, specular: '#ffffff', depthWrite: false })));
+  const rim = new T.Mesh(new T.SphereGeometry(1.25, 32, 20), new T.MeshBasicMaterial({ color: '#6CCBF0', side: T.BackSide, transparent: true, opacity: 0.5 }));
+  rim.scale.setScalar(1.03);
+  bubble.add(rim);
+  const shine = new T.Mesh(new T.SphereGeometry(0.22, 12, 8), new T.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8 }));
   shine.position.set(-0.55, 0.65, 0.7);
   shine.scale.set(1, 0.6, 0.3);
   bubble.add(shine);
@@ -84,9 +121,10 @@ BF.makeFighterModel = function (colors) {
   ringBg.visible = false;
   root.add(ringBg);
 
-  root.userData = { pivot, body: g, head, gun, tip, bubble, ringBg, ring: null, ringFrac: -1 };
+  root.userData = { pivot, body: g, head, gun, tip, armL, bubble, ringBg, ring: null, ringFrac: -1 };
   return root;
 };
+
 
 BF.Fighter = class {
   constructor(scene, opts) {
@@ -234,7 +272,8 @@ BF.Fighter = class {
     }
     // 걷기 흔들림
     const moving = this.state === 'normal' && this.vel.lengthSq() > 0.1;
-    u.head.position.y = 1.38 + (moving ? Math.abs(Math.sin(time * 12)) * 0.05 : 0);
+    u.head.position.y = 1.36 + (moving ? Math.abs(Math.sin(time * 12)) * 0.05 : 0);
+    u.armL.rotation.x = moving ? Math.sin(time * 12) * 0.7 : 0.2;
     u.body.rotation.x = 0;
 
     // 보호막 깜박임

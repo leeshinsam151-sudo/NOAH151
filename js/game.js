@@ -59,8 +59,8 @@ BF.Game = class {
       });
     }
     this.scene = new T.Scene();
-    this.scene.add(new T.HemisphereLight('#ffffff', '#B8A57A', 0.55));
-    const sun = new T.DirectionalLight('#FFF6E5', 0.7);
+    this.scene.add(new T.HemisphereLight('#ffffff', '#9C8A68', 0.5));
+    const sun = new T.DirectionalLight('#FFF3DC', 0.75);
     sun.position.set(-10, 24, 12);
     sun.castShadow = true;
     sun.shadow.mapSize.set(4096, 4096);
