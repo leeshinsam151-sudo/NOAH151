@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>물풍선 대전</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="game">
+  <div id="view"></div>
+  <div id="score" class="hud-score" aria-live="polite"></div>
+  <div id="crosshair" aria-hidden="true"></div>
+  <div id="hitmark" aria-hidden="true">명중!</div>
+  <div id="status" class="status" aria-live="assertive"></div>
+  <div class="meters">
+    <div class="meter"><span>구르기</span><div class="bar"><div id="roll-fill" class="fill roll"></div></div></div>
+    <div class="meter"><span>물풍선</span><div class="bar"><div id="reload-fill" class="fill"></div></div></div>
+  </div>
+  <section id="overlay" class="overlay">
+    <div class="card">
+      <h1 id="overlay-title">물풍선 대전</h1>
+      <p id="overlay-text">물풍선을 맞혀 상대를 물방울에 가두고, 다가가 터뜨리세요. 5점을 먼저 얻으면 이깁니다.</p>
+      <ul class="keys">
+        <li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 또는 방향키: 이동</li>
+        <li><kbd>마우스</kbd> 시점과 조준, <kbd>클릭</kbd> 발사</li>
+        <li>방향키를 누른 채 <kbd>오른쪽 클릭</kbd>: 그 방향으로 구르기, 구르는 동안은 안 맞아요</li>
+        <li><kbd>스페이스바</kbd> 점프</li>
+        <li><kbd>Esc</kbd> 잠시 멈춤</li>
+      </ul>
+      <div id="maps" class="maps" role="group" aria-label="맵 고르기"></div>
+      <button id="start-btn" type="button">시작하기</button>
+    </div>
+  </section>
+</main>
+<script src="vendor/three.min.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/arena.js"></script>
+<script src="js/fighter.js"></script>
+<script src="js/balloon.js"></script>
+<script src="js/bot.js"></script>
+<script src="js/game.js"></script>
+<script>
+  window.game = new BF.Game(document.getElementById('view'));
+</script>
+</body>
+</html>
