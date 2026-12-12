@@ -12,7 +12,7 @@ BF.FIGHTER = {
   speed: 5,
   rollSpeed: 12.7, // 평균 속도. 0.55초 동안 약 7m
   rollTime: 0.55,
-  rollCooldown: 1.5,
+  rollCooldown: 0.7, // 구르기 시작부터 0.7초 = 끝나고 0.15초 뒤 다시 가능
   trapTime: 3,
   respawnShield: 1.5,
   freeShield: 1,

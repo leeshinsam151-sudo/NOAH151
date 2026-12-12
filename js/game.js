@@ -163,7 +163,9 @@ BF.Game = class {
 
   tryRoll() {
     const d = this.moveDir();
-    if (d.lengthSq() > 0) this.player.startRoll(d);
+    if (d.lengthSq() > 0 && this.player.startRoll(d)) { this.rollQueue = 0; return; }
+    // 구르는 중에 누르면 잠깐 기억했다가 끝나자마자 이어서 구른다
+    if (this.player.state === 'rolling' || this.player.rollCd > 0) this.rollQueue = this.player.rollCd + 0.2;
   }
 
   markMap() {
@@ -333,6 +335,10 @@ BF.Game = class {
     if (this.running) {
       this.time += dt;
       this.playerInput();
+      if (this.rollQueue > 0) {
+        this.rollQueue -= dt;
+        if (this.player.state === 'normal' && this.player.rollCd <= 0) this.tryRoll();
+      }
       this.bots.forEach(b => b.update(dt));
       this.fighters.forEach(f => f.update(dt, this.arena, this.time));
       // 구르는 자리에 물방울 튀기기
