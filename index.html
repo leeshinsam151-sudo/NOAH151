@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>물방울 난투</title>
+<meta name="claude:search" content="A top-down 3 vs 3 water balloon team shooter played in the browser. Move with the keyboard or a touch joystick, shoot water balloons to trap opponents in bubbles, bump them to pop them, and touch trapped teammates to rescue them. Bright cartoon pool-deck arena with inflatable obstacles and computer-controlled teammates and rivals. Similar to arcade water-fight and bubble battle games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap">
+<style>
+/* VOICE: sunny, splashy, toy-like — a summer afternoon fight at the backyard pool.
+   IDEA: an inflatable pool deck seen from above; the HUD is a poolside scoreboard.
+   PICTURE: the live arena itself — round blob fighters, yellow floats, flying water balloons.
+   COLOUR and TYPE: deep pool teal ground, blue vs coral teams, float yellow accent; Jua titles, Gowun Dodum text.
+   LAYOUT: modest title, scoreboard, arena filling the width, controls and rules below. */
+:root{color-scheme:light dark;--bg:light-dark(#0e5866,#06262d);--ink:#f1fbfb;--soft:light-dark(#c6ecee,#9cc9cc);--card:light-dark(#fffdf5,#e9f6f4);--cink:#10343b;--a:#2a8cf0;--b:#ff5f4f;--y:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,12px)}
+h1,h2,.num,button{font-family:Jua,"Gowun Dodum",system-ui,sans-serif;font-weight:400}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin-bottom:14px}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0;text-wrap:balance}
+header p{margin:0;color:var(--soft);max-width:46ch}
+.hud{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;background:rgba(255,255,255,.08);border-radius:18px 18px 0 0;padding:8px 18px}
+.team{display:flex;align-items:center;gap:10px;font-size:17px}.team.r{justify-content:flex-end}
+.dot{width:16px;height:16px;border-radius:50%;flex:none;box-shadow:inset -3px -3px 0 rgba(0,0,0,.2)}
+.num{font-size:36px;line-height:1}
+#tm{font-size:24px;background:var(--y);color:#3a2a00;border-radius:12px;padding:2px 14px;white-space:nowrap}
+.frame{position:relative;aspect-ratio:8/5;border:6px solid light-dark(#fff,#d6f1f2);border-top-width:0;border-radius:0 0 22px 22px;overflow:hidden;background:#bfeef0;box-shadow:0 18px 40px rgba(0,20,30,.35)}
+.hudwrap{border:6px solid light-dark(#fff,#d6f1f2);border-bottom:0;border-radius:24px 24px 0 0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.ov{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,38,45,.5);overflow:auto;padding:12px}
+.ov[hidden]{display:none}
+.card{background:var(--card);color:var(--cink);border-radius:20px;padding:22px 26px;max-width:460px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.card h2{font-size:34px;line-height:1.05;margin:0 0 6px}
+.card ul{text-align:left;margin:10px 0 14px;padding-left:20px;font-size:15px}
+.seg{display:flex;gap:6px;justify-content:center;margin:10px 0 14px}
+.seg button{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid #cfe3e3;background:#fff;color:var(--cink);font-size:17px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--cink);border-color:var(--cink);color:#fff}
+.go{min-height:52px;padding:0 34px;border:0;border-radius:16px;background:var(--y);color:#3a2a00;font-size:22px;cursor:pointer;box-shadow:0 4px 0 #d9a400}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #d9a400}
+button:focus-visible{outline:3px solid var(--a);outline-offset:2px}
+.bar{display:flex;justify-content:flex-end;gap:8px;margin-top:10px}
+.bar button{min-height:44px;padding:0 16px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:transparent;color:var(--ink);font-size:16px;cursor:pointer}
+.help{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 32px;margin-top:20px}
+.help h2{font-size:22px;margin:0 0 4px}
+.help dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}
+.help dt{color:var(--y);white-space:nowrap}.help dd{margin:0}
+.help ol{margin:0;padding-left:20px}
+.small{font-size:13px;color:var(--soft)}
+@media(max-width:600px){.help{grid-template-columns:minmax(0,1fr)}.card{padding:12px 14px}.card h2{font-size:24px}.card .rules{display:none}.num{font-size:28px}.team span:not(.num){display:none}.seg button{padding:0 10px}.seg{margin:6px 0 8px}.card p{margin:4px 0}.go{min-height:44px;font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>물방울 난투</h1>
+  <p>물풍선으로 상대를 방울에 가두고, 몸으로 부딪혀 터뜨리면 1점. 먼저 7점을 내는 팀이 이깁니다.</p>
+</header>
+<div class="hudwrap"><div class="hud">
+  <div class="team"><i class="dot" style="background:var(--a)"></i><span>파도팀</span><b class="num" id="s0">0</b></div>
+  <b id="tm">2:00</b>
+  <div class="team r"><b class="num" id="s1">0</b><span>산호팀</span><i class="dot" style="background:var(--b)"></i></div>
+</div></div>
+<div class="frame">
+  <canvas id="c" aria-label="게임 화면"></canvas>
+  <div class="ov" id="ov"></div>
+</div>
+<div class="bar"><button id="pz" type="button">일시정지</button><button id="mu" type="button">소리 켜짐</button></div>
+<section class="help">
+  <div><h2>조작</h2><dl>
+    <dt>이동</dt><dd>WASD 또는 방향키</dd>
+    <dt>조준·발사</dt><dd>마우스로 조준, 클릭(누르고 있으면 연사) 또는 스페이스</dd>
+    <dt>일시정지</dt><dd>P 또는 Esc</dd>
+    <dt>모바일</dt><dd>왼쪽 절반을 끌어서 이동, 오른쪽 절반을 끌어서 조준·발사 (톡 누르면 가장 가까운 상대를 자동 조준)</dd>
+  </dl></div>
+  <div><h2>규칙</h2><ol>
+    <li>물풍선 4발을 맞으면 방울에 갇혀 느리게만 움직일 수 있어요.</li>
+    <li>상대가 갇힌 방울에 닿으면 펑! 상대 팀 1점, 3초 뒤 기지에서 부활.</li>
+    <li>같은 팀이 닿으면 구출. 5.5초를 버티면 스스로 빠져나옵니다.</li>
+    <li>물통은 쏘지 않으면 다시 차요. 발밑의 물방울 개수를 보세요.</li>
+    <li>2분이 끝나면 점수가 높은 팀이 승리합니다.</li>
+  </ol></div>
+</section>
+</div>
+<script>
+{
+const W=960,H=600,R=16,SPD=175,BSPD=430,RANGE=330,DMG=25,GOAL=7,TIME=120,AMMO=8;
+const cv=document.getElementById('c'),ov=document.getElementById('ov');let ctx=cv.getContext('2d');
+const $=id=>document.getElementById(id);
+const TEAM=[{name:'파도팀',c:'#2a8cf0',d:'#0f4f99',l:'#a8d4ff'},{name:'산호팀',c:'#ff5f4f',d:'#ad2a1e',l:'#ffc2b8'}];
+const WALLS=[{x:450,y:235,w:60,h:130},{x:215,y:110,w:130,h:38},{x:615,y:452,w:130,h:38},{x:215,y:452,w:130,h:38},{x:615,y:110,w:130,h:38},{x:335,y:270,w:38,h:60},{x:587,y:270,w:38,h:60}];
+const DIFF={easy:{err:.34,react:.45,lead:.3,cd:.6},normal:{err:.19,react:.3,lead:.65,cd:.44},hard:{err:.08,react:.18,lead:.95,cd:.34}};
+const SPAWN=[[[70,190],[70,300],[70,410]],[[890,190],[890,300],[890,410]]];
+const NAMES=[['나','방울','퐁당'],['산호','파닥','첨벙']];
+let chars=[],shots=[],parts=[],spots=[],texts=[],score=[0,0],timeLeft=TIME,state='demo',diff='normal',paused=false,clock=0,lastSec=-1;
+const keys={},inp={mx:W/2,my:H/2,fire:false},joy={on:false,id:null,ox:0,oy:0,x:0,y:0},stk={on:false,id:null,ox:0,oy:0,dx:0,dy:0};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const near=(b,list)=>{let best=null,bd=1e9;for(const c of list){const d=dist(b,c);if(d<bd){bd=d;best=c}}return best};
+function inWall(x,y,p=0){if(x<p||y<p||x>W-p||y>H-p)return true;for(const w of WALLS)if(x>w.x-p&&x<w.x+w.w+p&&y>w.y-p&&y<w.y+w.h+p)return true;return false}
+function los(a,b){const n=Math.ceil(dist(a,b)/8);for(let i=1;i<n;i++){const t=i/n;if(inWall(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t))return false}return true}
+function collide(e,r){for(const w of WALLS){const cx=clamp(e.x,w.x,w.x+w.w),cy=clamp(e.y,w.y,w.y+w.h);let dx=e.x-cx,dy=e.y-cy;const d=Math.hypot(dx,dy);if(d<r){if(d<.01){dx=0;dy=e.y<w.y+w.h/2?-1:1;e.y+=dy*r;continue}e.x+=dx/d*(r-d);e.y+=dy/d*(r-d)}}e.x=clamp(e.x,r,W-r);e.y=clamp(e.y,r,H-r)}
+
+/* sound */
+let AC=null,mute=false;
+function snd(k){if(!AC||mute||state!=='play')return;try{const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.connect(g);g.connect(AC.destination);
+  const P={shoot:[620,300,.07,.04,'triangle'],pop:[300,1000,.2,.12,'sine'],trap:[760,220,.28,.07,'sine'],free:[420,860,.16,.07,'triangle'],end:[440,880,.6,.08,'square']}[k];
+  o.type=P[4];o.frequency.setValueAtTime(P[0],t);o.frequency.exponentialRampToValueAtTime(P[1],t+P[2]);g.gain.setValueAtTime(P[3],t);g.gain.exponentialRampToValueAtTime(.001,t+P[2]);o.start(t);o.stop(t+P[2]+.02)}catch(e){}}
+
+/* game setup */
+function spawn(c){const s=SPAWN[c.team][c.slot];Object.assign(c,{x:s[0],y:s[1],vx:0,vy:0,wet:0,state:'ok',inv:1.5,ammo:AMMO,cd:0,ang:c.team?Math.PI:0})}
+function newGame(demo){chars=[];for(let t=0;t<2;t++)for(let s=0;s<3;s++){const c={team:t,slot:s,isP:!demo&&t===0&&s===0,name:NAMES[t][s],last:0,wetT:0,trapT:0,deadT:0,ai:{t:Math.random()*.3,mx:0,my:0,gx:W/2,gy:H/2,side:Math.random()<.5?1:-1,tgt:null}};spawn(c);chars.push(c)}
+  shots=[];parts=[];spots=[];texts=[];score=[0,0];timeLeft=TIME;clock=0;lastSec=-1;paused=false;state=demo?'demo':'play';inp.fire=false;hud()}
+function fire(c,a){if(c.cd>0||c.ammo<1||c.state!=='ok')return;c.cd=c.isP?.26:DIFF[diff].cd;c.ammo--;c.last=clock;c.ang=a;const ox=Math.cos(a),oy=Math.sin(a);
+  shots.push({x:c.x+ox*20,y:c.y+oy*20,vx:ox*BSPD,vy:oy*BSPD,team:c.team,d:0});if(c.isP)snd('shoot')}
+function splash(x,y,col,n){for(let i=0;i<n;i++){const a=Math.random()*6.283,s=40+Math.random()*160;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.5+Math.random()*.4,max:.9,r:2+Math.random()*3,col})}
+  spots.push({x,y,r:10+n*.8,life:5});if(spots.length>70)spots.shift()}
+function say(x,y,txt,col){texts.push({x,y,txt,col,life:1.1})}
+function hud(){$('s0').textContent=score[0];$('s1').textContent=score[1]}
+function end(){if(state==='demo'){newGame(true);return}state='over';snd('end');
+  const r=score[0]>score[1]?'승리!':score[0]<score[1]?'패배…':'무승부';
+  showOv(`<h2>${r}</h2><p>파도팀 ${score[0]} : ${score[1]} 산호팀</p><div class="seg" role="group" aria-label="난이도">${segs()}</div><button class="go" id="go" type="button">다시 하기</button>`)}
+
+/* bots */
+function steer(b,dx,dy){const d=Math.hypot(dx,dy);if(d<6){b.ai.mx=b.ai.my=0;return}let a=Math.atan2(dy,dx);const s=b.ai.side;
+  for(const o of [0,.5,-.5,1,-1,1.5,-1.5,2.2,-2.2,3]){const aa=a+o*s;if(!inWall(b.x+Math.cos(aa)*30,b.y+Math.sin(aa)*30,R-2)){a=aa;break}}b.ai.mx=Math.cos(a);b.ai.my=Math.sin(a)}
+function think(b){const ai=b.ai,foes=chars.filter(c=>c.team!==b.team),pals=chars.filter(c=>c.team===b.team&&c!==b);
+  const tf=near(b,foes.filter(c=>c.state==='trap')),tp=near(b,pals.filter(c=>c.state==='trap')),en=near(b,foes.filter(c=>c.state==='ok'));
+  ai.tgt=en;let gx=W/2+(b.team?60:-60),gy=H/2+(b.slot-1)*140;
+  if(tf&&dist(b,tf)<420){gx=tf.x;gy=tf.y}
+  else if(tp&&dist(b,tp)<460){gx=tp.x;gy=tp.y}
+  else if(en){const d=dist(b,en);
+    if(b.ammo<2&&d<260){gx=b.x-(en.x-b.x);gy=b.y-(en.y-b.y)}
+    else if(d>250||!los(b,en)){gx=en.x;gy=en.y}
+    else{const nx=(en.x-b.x)/d,ny=(en.y-b.y)/d,k=d<150?-.7:.15;if(Math.random()<.25)ai.side*=-1;gx=b.x+(-ny*ai.side+nx*k)*100;gy=b.y+(nx*ai.side+ny*k)*100}}
+  ai.gx=gx;ai.gy=gy}
+function bot(b,dt){const D=DIFF[diff],ai=b.ai;
+  if(b.state==='trap'){const p=near(b,chars.filter(c=>c.team===b.team&&c!==b&&c.state==='ok'));if(p)steer(b,p.x-b.x,p.y-b.y);else ai.mx=ai.my=0;return}
+  ai.t-=dt;if(ai.t<=0){ai.t=D.react*(.7+Math.random()*.6);think(b)}
+  steer(b,ai.gx-b.x,ai.gy-b.y);
+  const t=ai.tgt;if(t&&t.state==='ok'){b.ang=Math.atan2(t.y-b.y,t.x-b.x);const d=dist(b,t);
+    if(b.cd<=0&&b.ammo>=1&&d<RANGE+10&&los(b,t)){const tt=d/BSPD*D.lead;fire(b,Math.atan2(t.y+t.vy*tt-b.y,t.x+t.vx*tt-b.x)+(Math.random()-.5)*2*D.err)}}}
+
+/* update */
+function update(dt){clock+=dt;timeLeft-=dt;if(timeLeft<=0){timeLeft=0;end();return}
+  const sec=Math.ceil(timeLeft);if(sec!==lastSec){lastSec=sec;$('tm').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
+  for(const c of chars){
+    if(c.state==='dead'){c.deadT-=dt;if(c.deadT<=0)spawn(c);continue}
+    c.cd-=dt;c.inv-=dt;if(clock-c.last>.5)c.ammo=Math.min(AMMO,c.ammo+dt*5);
+    if(c.state==='ok'&&clock-c.wetT>2)c.wet=Math.max(0,c.wet-dt*12);
+    let mx=0,my=0;
+    if(c.isP){mx=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);my=(keys.KeyS||keys.ArrowDown?1:0)-(keys.KeyW||keys.ArrowUp?1:0);if(joy.on){mx=joy.x;my=joy.y}
+      if(c.state==='ok'){
+        if(stk.on){if(Math.hypot(stk.dx,stk.dy)>12)c.ang=Math.atan2(stk.dy,stk.dx);else{const e=near(c,chars.filter(o=>o.team!==c.team&&o.state==='ok'&&los(c,o)));if(e)c.ang=Math.atan2(e.y-c.y,e.x-c.x)}fire(c,c.ang)}
+        else{c.ang=Math.atan2(inp.my-c.y,inp.mx-c.x);if(inp.fire||keys.Space)fire(c,c.ang)}}}
+    else{bot(c,dt);mx=c.ai.mx;my=c.ai.my}
+    const m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m}
+    const sp=c.state==='trap'?45:SPD;c.vx=mx*sp;c.vy=my*sp;c.x+=c.vx*dt;c.y+=c.vy*dt;collide(c,c.state==='trap'?24:R);
+    if(c.state==='trap'){c.trapT-=dt;if(c.trapT<=0){c.state='ok';c.wet=40;c.inv=1;splash(c.x,c.y,'#ffffff',14);say(c.x,c.y-34,'탈출!','#fff');snd('free')}}}
+  for(let i=0;i<chars.length;i++)for(let j=i+1;j<chars.length;j++){const a=chars[i],b=chars[j];if(a.state!=='ok'||b.state!=='ok')continue;const d=dist(a,b);if(d<R*2&&d>.01){const p=(R*2-d)/2,nx=(b.x-a.x)/d,ny=(b.y-a.y)/d;a.x-=nx*p;a.y-=ny*p;b.x+=nx*p;b.y+=ny*p;collide(a,R);collide(b,R)}}
+  for(const a of chars)if(a.state==='ok')for(const b of chars)if(b.state==='trap'&&dist(a,b)<R+24){
+    if(a.team===b.team){b.state='ok';b.wet=0;b.inv=1.2;splash(b.x,b.y,'#ffffff',16);say(b.x,b.y-34,'구출!','#fff');snd('free')}
+    else{b.state='dead';b.deadT=3;score[a.team]++;hud();splash(b.x,b.y,TEAM[b.team].l,32);say(b.x,b.y-30,'펑! +1',TEAM[a.team].c);snd('pop');if(score[a.team]>=GOAL){end();return}}}
+  for(const s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;s.d+=BSPD*dt;let hit=s.d>RANGE||inWall(s.x,s.y);
+    if(!hit)for(const c of chars)if(c.team!==s.team&&c.state==='ok'&&Math.hypot(c.x-s.x,c.y-s.y)<R+6){hit=true;
+      if(c.inv<=0){c.wet+=DMG;c.wetT=clock;if(c.wet>=100){c.wet=100;c.state='trap';c.trapT=5.5;say(c.x,c.y-34,'갇혔다!',TEAM[s.team].c);snd('trap')}}break}
+    if(hit){s.dead=1;splash(s.x,s.y,TEAM[s.team].l,8)}}
+  shots=shots.filter(s=>!s.dead);
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.9;p.vy*=.9;p.life-=dt}parts=parts.filter(p=>p.life>0);
+  for(const s of spots)s.life-=dt;spots=spots.filter(s=>s.life>0);
+  for(const t of texts){t.y-=28*dt;t.life-=dt}texts=texts.filter(t=>t.life>0)}
+
+/* drawing */
+function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+const floor=document.createElement('canvas');
+function paintFloor(){floor.width=W*2;floor.height=H*2;const g=floor.getContext('2d'),o=ctx;g.scale(2,2);
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#c9f2f3');gr.addColorStop(1,'#a9e2e8');g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.strokeStyle='rgba(255,255,255,.55)';g.lineWidth=2;for(let x=0;x<=W;x+=48){g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}for(let y=0;y<=H;y+=48){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+  g.fillStyle='rgba(42,140,240,.16)';g.fillRect(0,0,120,H);g.fillStyle='rgba(255,95,79,.16)';g.fillRect(W-120,0,120,H);
+  g.setLineDash([14,12]);g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=4;g.beginPath();g.moveTo(W/2,0);g.lineTo(W/2,H);g.stroke();g.setLineDash([]);
+  ctx=g;
+  for(const w of WALLS){const r=Math.min(w.w,w.h)/2;g.fillStyle='rgba(0,60,80,.2)';rr(w.x+4,w.y+7,w.w,w.h,r);g.fill();
+    const wg=g.createLinearGradient(0,w.y,0,w.y+w.h);wg.addColorStop(0,'#ffe680');wg.addColorStop(1,'#f5b400');g.fillStyle=wg;rr(w.x,w.y,w.w,w.h,r);g.fill();
+    g.save();rr(w.x,w.y,w.w,w.h,r);g.clip();g.fillStyle='rgba(255,255,255,.5)';for(let k=-w.h;k<w.w;k+=28){g.beginPath();g.moveTo(w.x+k,w.y+w.h);g.lineTo(w.x+k+12,w.y+w.h);g.lineTo(w.x+k+12+w.h,w.y);g.lineTo(w.x+k+w.h,w.y);g.fill()}g.restore();
+    g.strokeStyle='rgba(255,255,255,.75)';g.lineWidth=3;rr(w.x+5,w.y+4,w.w-10,Math.min(10,w.h/3),r);g.stroke();
+    g.strokeStyle='#d39500';g.lineWidth=2;rr(w.x,w.y,w.w,w.h,r);g.stroke()}
+  ctx=o;
+  g.strokeStyle='rgba(255,255,255,.9)';g.lineWidth=6;g.strokeRect(3,3,W-6,H-6)}
+function drawChar(c){const T=TEAM[c.team],x=c.x,y=c.y,moving=Math.hypot(c.vx,c.vy)>5,bob=moving&&c.state==='ok'?Math.sin(clock*16+c.slot)*1.6:0;
+  if(c.inv>0&&c.state==='ok'&&Math.floor(clock*12)%2)ctx.globalAlpha=.5;
+  ctx.fillStyle='rgba(0,50,70,.2)';ctx.beginPath();ctx.ellipse(x,y+15,15,5.5,0,0,6.283);ctx.fill();
+  if(c.isP){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.setLineDash([5,4]);ctx.beginPath();ctx.ellipse(x,y+15,22,8,0,0,6.283);ctx.stroke();ctx.setLineDash([])}
+  const by=y+bob,ca=Math.cos(c.ang),sa=Math.sin(c.ang);
+  if(c.state==='ok'){ctx.save();ctx.translate(x,by);ctx.rotate(c.ang);ctx.fillStyle='#3b4a55';rr(6,-4,20,8,3);ctx.fill();ctx.fillStyle=T.l;rr(22,-5,7,10,2);ctx.fill();ctx.restore()}
+  const g=ctx.createRadialGradient(x-5,by-6,2,x,by,R+2);g.addColorStop(0,T.l);g.addColorStop(.45,T.c);g.addColorStop(1,T.d);ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,by,R,0,6.283);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.45)';ctx.beginPath();ctx.ellipse(x-6,by-8,5,3,-.6,0,6.283);ctx.fill();
+  const ex=ca*4,ey=sa*3;
+  if(c.state==='trap'){ctx.strokeStyle='#fff';ctx.lineWidth=2;for(const s of [-1,1]){const cx=x+s*6,cy=by-2;ctx.beginPath();ctx.moveTo(cx-3,cy-3);ctx.lineTo(cx+3,cy+3);ctx.moveTo(cx+3,cy-3);ctx.lineTo(cx-3,cy+3);ctx.stroke()}ctx.beginPath();ctx.arc(x,by+7,3,0,6.283);ctx.stroke()}
+  else for(const s of [-1,1]){const cx=x+s*6+ex,cy=by-3+ey;ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(cx,cy,4.2,5,0,0,6.283);ctx.fill();ctx.fillStyle='#14232b';ctx.beginPath();ctx.arc(cx+ca*1.6,cy+sa*1.6,2.2,0,6.283);ctx.fill()}
+  if(c.state==='trap'){const k=1+Math.sin(clock*7)*.04,rb=26*k;const bg=ctx.createRadialGradient(x-8,by-10,4,x,by,rb);bg.addColorStop(0,'rgba(255,255,255,.15)');bg.addColorStop(.8,'rgba(190,240,255,.3)');bg.addColorStop(1,'rgba(255,255,255,.75)');
+    ctx.fillStyle=bg;ctx.beginPath();ctx.arc(x,by,rb,0,6.283);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,by,rb,0,6.283);ctx.stroke();
+    ctx.lineWidth=3;ctx.beginPath();ctx.arc(x,by,rb-6,3.6,4.4);ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.95)';ctx.fillRect(x-20,y-40,40*clamp(c.trapT/5.5,0,1),4)}
+  else if(c.wet>0){ctx.fillStyle='rgba(0,40,60,.35)';rr(x-16,y-30,32,6,3);ctx.fill();ctx.fillStyle='#3fc4ff';rr(x-16,y-30,32*c.wet/100,6,3);ctx.fill()}
+  if(c.isP&&c.state==='ok')for(let i=0;i<AMMO;i++){ctx.fillStyle=i<Math.floor(c.ammo)?'#1f9bff':'rgba(0,50,70,.18)';ctx.beginPath();ctx.arc(x-14+i*4,y+25,1.6,0,6.283);ctx.fill()}
+  ctx.font='13px Jua, sans-serif';ctx.textAlign='center';ctx.fillStyle=c.isP?'#fff':'rgba(20,50,60,.75)';ctx.fillText(c.name,x,y-(c.state==='trap'?46:36));
+  ctx.globalAlpha=1}
+function render(){const k=cv.width/W;ctx.setTransform(k,0,0,k,0,0);ctx.drawImage(floor,0,0,W,H);
+  for(const s of spots){ctx.fillStyle=`rgba(40,150,210,${.14*s.life/5})`;ctx.beginPath();ctx.ellipse(s.x,s.y,s.r,s.r*.6,0,0,6.283);ctx.fill()}
+  const P=chars.find(c=>c.isP);if(P&&P.state==='ok'&&!stk.on&&state==='play'){ctx.strokeStyle='rgba(255,255,255,.6)';ctx.lineWidth=2;ctx.setLineDash([3,7]);ctx.beginPath();ctx.moveTo(P.x+Math.cos(P.ang)*30,P.y+Math.sin(P.ang)*30);ctx.lineTo(P.x+Math.cos(P.ang)*110,P.y+Math.sin(P.ang)*110);ctx.stroke();ctx.setLineDash([])}
+  for(const c of [...chars].filter(c=>c.state!=='dead').sort((a,b)=>a.y-b.y))drawChar(c);
+  for(const s of shots){const T=TEAM[s.team];ctx.fillStyle='rgba(0,50,70,.18)';ctx.beginPath();ctx.ellipse(s.x,s.y+10,5,2,0,0,6.283);ctx.fill();
+    const g=ctx.createRadialGradient(s.x-2,s.y-2,1,s.x,s.y,7);g.addColorStop(0,'#fff');g.addColorStop(.5,T.l);g.addColorStop(1,T.c);ctx.fillStyle=g;ctx.beginPath();ctx.arc(s.x,s.y,6.5,0,6.283);ctx.fill()}
+  for(const p of parts){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.col;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,6.283);ctx.fill()}ctx.globalAlpha=1;
+  ctx.textAlign='center';for(const t of texts){ctx.globalAlpha=clamp(t.life,0,1);ctx.font='22px Jua, sans-serif';ctx.lineWidth=4;ctx.strokeStyle='rgba(10,40,50,.7)';ctx.strokeText(t.txt,t.x,t.y);ctx.fillStyle=t.col;ctx.fillText(t.txt,t.x,t.y)}ctx.globalAlpha=1;
+  for(const j of [joy,stk])if(j.on){ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(j.ox,j.oy,46,0,6.283);ctx.stroke();const dx=j===joy?j.x*46:clamp(j.dx,-46,46),dy=j===joy?j.y*46:clamp(j.dy,-46,46);ctx.fillStyle='rgba(255,255,255,.55)';ctx.beginPath();ctx.arc(j.ox+dx,j.oy+dy,18,0,6.283);ctx.fill()}
+  if(paused&&state==='play'){ctx.fillStyle='rgba(6,38,45,.55)';ctx.fillRect(0,0,W,H);ctx.fillStyle='#fff';ctx.font='48px Jua, sans-serif';ctx.fillText('일시정지',W/2,H/2);ctx.font='20px Jua, sans-serif';ctx.fillText('P 키 또는 일시정지 버튼으로 계속',W/2,H/2+40)}}
+
+/* overlay */
+const segs=()=>[['easy','쉬움'],['normal','보통'],['hard','어려움']].map(([k,l])=>`<button type="button" data-d="${k}" aria-pressed="${k===diff}">${l}</button>`).join('');
+function showOv(html){ov.innerHTML=`<div class="card">${html}</div>`;ov.hidden=false;const g=$('go');if(g)g.focus({preventScroll:true})}
+function menu(){showOv(`<h2>물방울 난투</h2><p>3대3 물풍선 팀 대전 — 당신은 <b style="color:var(--a)">파도팀</b>의 '나'</p>
+  <ul class="rules"><li>물풍선 4발이면 상대가 방울에 갇혀요</li><li>갇힌 상대에게 부딪히면 펑! 1점</li><li>갇힌 친구에게 닿으면 구출</li></ul>
+  <div class="seg" role="group" aria-label="난이도">${segs()}</div><button class="go" id="go" type="button">게임 시작</button>`)}
+ov.addEventListener('click',e=>{const d=e.target.closest('[data-d]');if(d){diff=d.dataset.d;for(const b of ov.querySelectorAll('[data-d]'))b.setAttribute('aria-pressed',b===d);return}
+  if(e.target.id==='go'){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume()}catch(err){}ov.hidden=true;newGame(false)}});
+$('pz').onclick=()=>{if(state==='play'){paused=!paused;$('pz').textContent=paused?'계속하기':'일시정지'}};
+$('mu').onclick=()=>{mute=!mute;$('mu').textContent=mute?'소리 꺼짐':'소리 켜짐'};
+
+/* input */
+const GAMEKEYS=['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+addEventListener('keydown',e=>{if(state==='play'&&GAMEKEYS.includes(e.code))e.preventDefault();keys[e.code]=true;if((e.code==='KeyP'||e.code==='Escape')&&state==='play')$('pz').click()});
+addEventListener('keyup',e=>{keys[e.code]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;inp.fire=false;if(state==='play'&&!paused)$('pz').click()});
+function pos(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*W,(e.clientY-r.top)/r.height*H]}
+cv.addEventListener('pointerdown',e=>{if(state!=='play')return;const [x,y]=pos(e);
+  if(e.pointerType==='mouse'){inp.mx=x;inp.my=y;if(e.button===0)inp.fire=true;return}
+  e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(err){}
+  if(x<W/2&&!joy.on)Object.assign(joy,{on:true,id:e.pointerId,ox:x,oy:y,x:0,y:0});else if(!stk.on)Object.assign(stk,{on:true,id:e.pointerId,ox:x,oy:y,dx:0,dy:0})});
+cv.addEventListener('pointermove',e=>{const [x,y]=pos(e);if(e.pointerType==='mouse'){inp.mx=x;inp.my=y;return}
+  if(joy.on&&e.pointerId===joy.id){let dx=(x-joy.ox)/46,dy=(y-joy.oy)/46;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}joy.x=dx;joy.y=dy}
+  if(stk.on&&e.pointerId===stk.id){stk.dx=x-stk.ox;stk.dy=y-stk.oy}});
+function release(e){if(e.pointerType==='mouse'){inp.fire=false;return}if(e.pointerId===joy.id){joy.on=false;joy.id=null}if(e.pointerId===stk.id){stk.on=false;stk.id=null}}
+addEventListener('pointerup',release);addEventListener('pointercancel',release);
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* loop */
+function fit(){const dpr=Math.min(devicePixelRatio||1,2),w=cv.clientWidth||W;cv.width=Math.round(w*dpr);cv.height=Math.round(w*dpr*H/W)}
+const fitObs=new ResizeObserver(fit);fitObs.observe(cv);fit();paintFloor();
+let prev=performance.now();
+function loop(now){const dt=Math.min((now-prev)/1000,.033);prev=now;if((state==='play'&&!paused)||state==='demo')update(dt);render();requestAnimationFrame(loop)}
+newGame(true);menu();requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
