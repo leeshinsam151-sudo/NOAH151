@@ -108,6 +108,16 @@ body{font-family:var(--f-story);padding-left:max(16px,env(safe-area-inset-left,0
 .pb:active,.pb.on{background:#22312e}
 .ab{display:flex;gap:12px;align-items:center}
 .ab .pb{width:64px;height:64px;border-radius:50%;font-size:13px}
+.rooms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:280px;margin:0 auto 12px}
+.kbtn.on{border-color:var(--accent);background:#1d2b28}
+.kbtn.blink{animation:blinkr 1s steps(2) infinite}
+@keyframes blinkr{50%{background:#3a2224}}
+.pat{text-align:center;font-family:var(--f-ui);font-size:13px;margin:0 0 12px;color:var(--fg);min-height:1.4em}
+.btnrow.center{justify-content:center}
+.slide .pic{display:block;font-size:12px;color:var(--dim);font-style:italic;margin-bottom:4px}
+.pages .slide .d{font-family:var(--f-story);font-size:14px;color:var(--fg)}
+.pages .slide .d.trap{color:var(--warn)}
+@media (prefers-reduced-motion:reduce){.kbtn.blink{animation:none}}
 #help{font-family:var(--f-ui);font-size:12px;color:var(--dim);margin:0;line-height:1.7}
 #help kbd{font-family:inherit;border:1px solid var(--line);padding:0 5px;color:var(--fg)}
 @media (prefers-reduced-motion:reduce){.hbtn.pulse,#more{animation:none}}
@@ -136,6 +146,7 @@ body{font-family:var(--f-story);padding-left:max(16px,env(safe-area-inset-left,0
       <div class="row">
         <button class="mbtn primary" id="btnNew" type="button">처음부터</button>
         <button class="mbtn" id="btnCont" type="button" disabled>이어하기</button>
+        <button class="mbtn" id="btnCh2" type="button">2장부터</button>
       </div>
       <p class="warn">헤드폰 권장 · 소리가 켜집니다</p>
     </div>
@@ -243,6 +254,26 @@ const SFX = {
   sw() { nburst({ dur: .04, peak: .14, type: 'bandpass', f: 1400, q: 2 }); },
   glass() { for (let i = 0; i < 5; i++) tone({ t: now() + i * .03, f: rnd(3000, 5200), dur: .12, peak: .015 }); },
   elevator() { SFX.ding(0); nburst({ buf: A.brown, dur: 1.5, a: .3, peak: .2, type: 'lowpass', f: 200 }); },
+  splash(p) { nburst({ dur: .18, peak: .16, type: 'lowpass', f: 1100, pan: p }); tone({ t: now() + .04, f: 1300, f2: 500, dur: .06, peak: .03, pan: p }); },
+  wolfStep(p) { nburst({ buf: A.brown, dur: .14, peak: .3, type: 'lowpass', f: 180, pan: p }); nburst({ t: now() + .02, dur: .1, peak: .025, type: 'bandpass', f: 900, q: 1, pan: p }); },
+  howl() { tone({ f: 330, f2: 210, type: 'sawtooth', a: .5, dur: 2.4, peak: .03, lp: 900, vib: true }); tone({ f: 166, f2: 105, type: 'sawtooth', a: .5, dur: 2.4, peak: .03, lp: 700 }); },
+  heartbeat() { tone({ f: 55, f2: 40, dur: .16, peak: .35 }); tone({ t: now() + .22, f: 50, f2: 38, dur: .2, peak: .28 }); },
+  bellShort() { tone({ f: 988, dur: .16, peak: .05 }); },
+  bellLong() { tone({ f: 988, a: .01, dur: .75, peak: .05 }); },
+  callBell(p) { tone({ f: 784, dur: .5, peak: .02, pan: p }); tone({ t: now() + .35, f: 659, dur: .7, peak: .02, pan: p }); },
+  paperFlip(p) { nburst({ dur: .2, peak: .035, type: 'bandpass', f: 2600, q: .7, pan: p }); },
+  phoneDown(p) { nburst({ dur: .1, peak: .12, type: 'lowpass', f: 600, pan: p, buf: A.brown }); tone({ t: now() + .02, f: 1200, dur: .05, peak: .01, pan: p }); },
+  slipper(p) { const t = now(); for (let i = 0; i < 4; i++) nburst({ t: t + i * .42, dur: .22, a: .05, peak: .03, type: 'bandpass', f: 1400, q: 1.5, pan: p }); },
+  childCough(p) { nburst({ dur: .09, peak: .05, type: 'bandpass', f: 1100, q: 2, pan: p }); nburst({ t: now() + .2, dur: .08, peak: .04, type: 'bandpass', f: 1000, q: 2, pan: p }); },
+  childBreath(p) { nburst({ dur: 1.1, a: .5, peak: .02, type: 'bandpass', f: 1600, f2: 900, q: 1.4, pan: p }); },
+  sheet(p) { nburst({ dur: .7, a: .2, peak: .025, type: 'bandpass', f: 2200, q: .8, pan: p }); },
+  musicNote(p) { bell(now(), [784, 659, 587, 523][Math.floor(Math.random() * 4)], .018, outNode(p)); },
+  blocks(p) { const t = now(); for (let i = 0; i < 5; i++) nburst({ t: t + i * .07 + Math.random() * .04, dur: .04, peak: .07, type: 'bandpass', f: rnd(500, 900), q: 3, pan: p }); },
+  dollEye(p) { const t = now(); for (let i = 0; i < 4; i++) tone({ t: t + i * .09, f: 2400 - i * 200, dur: .03, peak: .01, pan: p }); },
+  giggle(p) { const t = now(); [880, 932, 880].forEach((f, i) => tone({ t: t + i * .13, f, a: .02, dur: .08, peak: .008, pan: p, vib: true })); },
+  tray(p) { tone({ f: 1800, dur: .5, peak: .03, pan: p }); tone({ t: now() + .03, f: 2460, dur: .35, peak: .02, pan: p }); },
+  glove(p) { nburst({ dur: .04, peak: .09, type: 'highpass', f: 1800, pan: p }); },
+  curtain() { nburst({ dur: 1.1, a: .2, peak: .06, type: 'bandpass', f: 700, f2: 1800, q: .8 }); },
   sting() { tone({ f: 233, type: 'sawtooth', a: .02, dur: 1.4, peak: .03, lp: 1200 }); tone({ f: 247, type: 'sawtooth', a: .02, dur: 1.4, peak: .03, lp: 1200 }); }
 };
 const AMB = { cur: null, pending: null, next: 0, last: '', typing: 0 };
@@ -260,6 +291,9 @@ function setAmbient(prof) {
   }
   if (prof.fan) { const s = ctx.createBufferSource(); s.buffer = A.brown; s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = prof.fanCut || 400; const gg = ctx.createGain(); gg.gain.value = prof.fan; s.connect(f).connect(gg).connect(gm); s.start(); nodes.push(s); }
   if (prof.fridge) { const o = ctx.createOscillator(); o.frequency.value = 50; const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = 100.4; const gg = ctx.createGain(); gg.gain.value = prof.fridge; o.connect(gg); o2.connect(gg); gg.connect(gm); o.start(); o2.start(); nodes.push(o, o2); }
+  if (prof.rain) { const s = ctx.createBufferSource(); s.buffer = A.white; s.loop = true; const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3200; const gg = ctx.createGain(); gg.gain.value = prof.rain; s.connect(hp).connect(lp).connect(gg).connect(gm); s.start(); nodes.push(s);
+    const s2 = ctx.createBufferSource(); s2.buffer = A.brown; s2.loop = true; const l2 = ctx.createBiquadFilter(); l2.type = 'lowpass'; l2.frequency.value = 250; const g2 = ctx.createGain(); g2.gain.value = prof.rain * 2; s2.connect(l2).connect(g2).connect(gm); s2.start(); nodes.push(s2); }
+  if (prof.wind) { const s = ctx.createBufferSource(); s.buffer = A.brown; s.loop = true; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 400; bp.Q.value = .7; const gg = ctx.createGain(); gg.gain.value = prof.wind; const l = ctx.createOscillator(); l.frequency.value = .13; const lg = ctx.createGain(); lg.gain.value = prof.wind * .8; l.connect(lg).connect(gg.gain); s.connect(bp).connect(gg).connect(gm); s.start(); l.start(); nodes.push(s, l); }
   AMB.cur = { g: gm, nodes, prof, humG }; AMB.next = t + rnd(4, 10);
 }
 function silence(sec) { if (!A.on) return; const t = now(); A.amb.gain.cancelScheduledValues(t); A.amb.gain.setTargetAtTime(0, t, .04); A.amb.gain.setTargetAtTime(1, t + sec, .35); G.silentUntil = G.time + sec; }
@@ -297,12 +331,28 @@ function playBgm(name) {
     const tk = setInterval(() => { if (A.on) nburst({ dur: .012, peak: .07, type: 'highpass', f: 4200, bus: gm }); }, 1000); timers.push(tk);
     const play = () => { const c = chords[ci++ % chords.length]; const t0 = now(); c.forEach((f, i) => { tone({ t: t0 + i * .05, f, type: 'triangle', a: .01, dur: 3.2, peak: .028, bus: gm }); tone({ t: t0 + i * .05, f: f * 2, a: .01, dur: 1.8, peak: .01, bus: gm }); }); };
     play(); timers.push(setInterval(play, 4000));
+  } else if (name === 'chase') {
+    gm.gain.setTargetAtTime(.45, t, .6);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 650; lp.connect(gm);
+    const d = ctx.createOscillator(); d.frequency.value = 36.7; const dg = ctx.createGain(); dg.gain.value = .05; d.connect(dg).connect(gm); d.start(); nodes.push(d);
+    const notes = [73.4, 77.8, 73.4, 69.3, 73.4, 77.8, 82.4, 77.8]; let ni = 0;
+    timers.push(setInterval(() => { if (!A.on) return; const f = notes[ni++ % notes.length]; tone({ f, type: 'sawtooth', a: .02, dur: .26, peak: .07, bus: lp }); tone({ f: f * 2, type: 'triangle', a: .02, dur: .2, peak: .015, bus: lp }); }, 300));
+    BGM.boostFn = v => gm.gain.setTargetAtTime(v, now(), .5);
+  } else if (name === 'roof') {
+    gm.gain.setTargetAtTime(1, t, 1.5);
+    const chords = [[196, 246.9, 293.7], [174.6, 220, 261.6], [164.8, 196, 246.9], [174.6, 220, 261.6]]; let ci = 0;
+    const play = () => { const c = chords[ci++ % chords.length]; const t0 = now(); c.forEach((f, i) => tone({ t: t0 + i * .08, f, type: 'triangle', a: .02, dur: 3.6, peak: .022, bus: gm })); if (ci % 2) bell(t0 + 1.6, c[2] * 2, .012, gm, 2); };
+    play(); timers.push(setInterval(play, 4500));
+  } else if (name === 'wait') {
+    gm.gain.setTargetAtTime(1, t, .2);
+    const mel = [[659, .5], [587, .5], [523, .5], [587, .5], [659, .5], [659, .5], [659, 1], [587, .5], [587, .5], [659, .5], [587, .5], [523, 1.6]];
+    let tt = t + .3; for (let r = 0; r < 2; r++) mel.forEach(([f, dd]) => { bell(tt, f, .042, gm, 1.8); tt += dd * (1 + r * .2); });
   } else if (name === 'musicbox') {
     gm.gain.setTargetAtTime(1, t, .2);
     const mel = [[784, .45], [659, .45], [784, .45], [880, .9], [784, .45], [659, .45], [587, .9], [523, .45], [587, .45], [659, .45], [784, .45], [659, 1.4]];
     let tt = t + .3; for (let r = 0; r < 2; r++) mel.forEach(([f, d]) => { bell(tt, f, .045, gm, 1.8); tt += d * (1 + r * .18); });
   }
-  BGM.cur = { g: gm, nodes, timers };
+  BGM.cur = { g: gm, nodes, timers, name, boost: BGM.boostFn }; BGM.boostFn = null;
 }
 function stopBgm(fade = 1.5) {
   if (!BGM.cur || !A.on) return; const c = BGM.cur; BGM.cur = null; const t = now();
@@ -314,7 +364,7 @@ function stopBgm(fade = 1.5) {
 let S = null;
 const G = { mode: 'title', time: 0, busy: false, scene: null, typing: 0, silentUntil: 0, copier: false, copierT: 0, backT: 0, cwCool: 0, held: [], spill: 0, lightsOut: false, elevOpen: 0, flick: 0 };
 const P = { x: 6, y: 7, px: 192, py: 224, dir: 'up', moving: false, t: 0, fx: 0, fy: 0, tx: 0, ty: 0, phase: 0, scripted: false, onDone: null };
-function newState() { return { map: 'hub', x: 6, y: 7, dir: 'up', f: {}, v: { sanity: 10, pcFail: 0, overtime: 0 }, inv: [], notes: [], diary: [] }; }
+function newState() { return { map: 'hub', x: 6, y: 7, dir: 'up', f: {}, v: { sanity: 10, pcFail: 0, overtime: 0 }, inv: [], notes: [], diary: [], pages: [] }; }
 const SKEY = 'lostfound-ch1-v1';
 function save() { if (!S || S.f.climax) return; S.x = P.x; S.y = P.y; S.dir = P.dir; try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch (e) {} }
 function loadSave() { try { const s = localStorage.getItem(SKEY); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
@@ -415,6 +465,97 @@ const MAPS = {
       O('sofa', 1, 6, { h: 2, act: async () => nar('가죽 소파. 차갑다.') })
     ] }
 };
+/* ================= CHAPTER 2 — 젖은 그림책 ================= */
+Object.assign(ITEMS, {
+  book: ['젖은 그림책', '「비 오는 날의 늑대」. 물에 불어 페이지가 전부 들러붙어 있다.'],
+  tkey: ['처치실 열쇠', '간호사실 서랍에 있던 작은 열쇠. 꼬리표: 「처치실」']
+});
+Object.assign(NOTES, {
+  '2A': ['약 카트의 인계 메모', '3호 은솔이, 오늘 외출 후 계속 울음.\n승강장에 혼자 있던 꼬마 얘기만 함.\n\n— 야간 인계'],
+  '2B': ['놀이방 칠판', '늑대는 나쁜 애가 아니야.\n우산을 씌워 줬잖아.\n\n(은솔의 글씨)'],
+  '2C': ['창틀에 끼운 그림', '(크레파스 그림)\n노란 우비를 입은 작은 아이.\n그 옆에 모자를 쓴 키 큰 사람.'],
+  '2D': ['처치대 위의 쪽지', '주사 안 무서워.\n그 애는 혼자 기다렸는데.'],
+  '2E': ['화단의 방송 메모', '(간호사 필체)\n녹하역 21:15 안내방송\n「윤하준 어린이 보호자를 찾습니다」\n\n은솔이한테는 말하지 말 것.']
+});
+const PAGES = {
+  A: ['비 오는 정류장, 혼자 앉은 아이', '비가 오는 날, 아이는 혼자 기다렸어요.'],
+  B: ['우산을 든 늑대가 다가온다', '늑대가 말했어요. "따뜻한 데로 데려다줄까?"'],
+  C: ['아이가 고개를 젓는다', '"아니야. 누나가 여기서 기다리랬어."'],
+  D: ['늑대가 아이 옆에 우산을 씌우고 앉는다', '늑대는 아무 말 없이 우산을 씌워 주었어요.'],
+  E: ['멀리서 달려오는 누군가', '빗속에서 누군가 아이의 이름을 불렀어요.'],
+  F: ['손을 잡고 걷는 두 뒷모습', '아이는 기다린 보람이 있었답니다.']
+};
+function addPage(k) { S.pages = S.pages || []; if (S.pages.includes(k)) return; S.pages.push(k); SFX.paper && A.on && SFX.paper(); toast(`그림책 페이지 ${S.pages.length}/6`); }
+const hasPage = k => (S.pages || []).includes(k);
+const wolfOut = () => S.f.c2wolf && !S.f.c2wolfDone;
+
+Object.assign(MAPS, {
+  m23: { name: '해바라기 병동 — 간호사실', t: rows(11, 9, [[5, 0]]), floor: 'vinyl', face: '#2b3634', top: '#0b1110', dark: .6,
+    lamps: [[5, 3]], lampR: 130, amb: { hum: .01, fridge: .018, rain: .028, shots: ['paperFlip', 'phoneDown', 'callBell', 'slipper'] },
+    doors: [{ x: 5, y: 0, to: 'm21', tx: 6, ty: 5, dir: 'up' }],
+    objs: () => [
+      O('ndesk', 2, 4, { w: 5, act: actNurseDesk }),
+      O('bellpanel', 8, 0, { wall: true, act: actBellPanel }),
+      O('drawer', 9, 4, { act: actDrawer }),
+      O('medcart', 1, 7, { act: async () => { if (!has('note', '2A')) { await nar('약 카트. 맨 아래 칸에 메모가 끼워져 있다.'); await getNote('2A'); } else await nar('약병마다 같은 이름표. 「한은솔」'); } }),
+      O('plant', 9, 7, { act: async () => nar('해바라기 화분. 꽃이 전부 문 쪽으로 고개를 돌리고 있다.') })
+    ] },
+  m21: { name: '해바라기 병동 — 복도', t: rows(28, 7, [[4, 0], [11, 0], [18, 0], [6, 6], [27, 3]]), floor: 'vinyl', face: '#2b3634', top: '#0b1110', dark: .68,
+    lamps: [[3, 3], [10, 3], [17, 3], [24, 3]], lampR: 105, puddles: [[5, 3], [9, 2], [13, 4], [16, 2], [20, 3], [23, 4], [25, 2]],
+    amb: { rain: .04, hum: .007, shots: ['chairRoll', 'childCough', 'callBell', 'slipper', 'drip'] },
+    doors: [{ x: 4, y: 0, to: 'm22', tx: 6, ty: 9, dir: 'up' }, { x: 11, y: 0, to: 'm24', tx: 6, ty: 9, dir: 'up' }, { x: 18, y: 0, to: 'm25', tx: 4, ty: 7, dir: 'up' }, { x: 6, y: 6, to: 'm23', tx: 5, ty: 1, dir: 'down' }, { x: 27, y: 3, to: 'm26', tx: 1, ty: 5, dir: 'right' }],
+    objs: () => [
+      O('mural', 7, 0, { w: 3, wall: true, art: 'sun', act: async () => nar('해바라기 벽화. 꽃잎 몇 장이 물에 번져 흘러내렸다.') }),
+      O('mural', 13, 0, { w: 3, wall: true, art: 'rabbit', act: actRabbit }),
+      O('mural', 21, 0, { w: 3, wall: true, art: 'wolf', act: actWolfMural }),
+      O('lockdoor', 18, 0, { wall: true, when: () => !S.f.c2tOpen, act: actTreatDoor }),
+      O('sidedoor', 27, 3, { when: () => !S.f.c2p5, act: async () => nar('옥상으로 가는 문. 잠겨 있다.\n문 너머로 빗소리가 들린다.') }),
+      O('wheelchair', 1, 5, { act: async () => nar('휠체어. 바퀴가 아직 천천히 돌고 있다.') }),
+      O('ivpole', 25, 1, { act: async () => { if (!hasPage('D')) { await nar('링거대. 링거 팩 안에 접힌 종이가 들어 있다.'); addPage('D'); await nar('그림책 페이지를 찾았다.'); } else await nar('빈 링거 팩. 한 방울씩, 바닥으로 떨어진다.'); } }),
+      O('bench', 15, 5, { w: 2, act: async () => nar('보호자용 의자. 빗물이 고여 있다.') }),
+      O('umbrella', 26, 3, { solid: false, when: () => S.f.c2wolfDone, act: async () => { await nar('검은 우산이 문 앞에 놓여 있다.'); await nar('바깥은 이렇게 젖었는데, 우산 안쪽은 바싹 말라 있다.'); } })
+    ] },
+  m22: { name: '해바라기 병동 — 3호실', t: rows(13, 11, [[6, 10]]), floor: 'vinyl', face: '#2b3634', top: '#0b1110', dark: .64,
+    lamps: [[6, 5]], lampR: 130, amb: { rain: .05, hum: .005, shots: ['childBreath', 'sheet', 'musicNote'] },
+    doors: [{ x: 6, y: 10, to: 'm21', tx: 4, ty: 1, dir: 'down' }],
+    objs: () => [
+      O('bed', 1, 1, { h: 2, act: async () => nar('빈 침대. 시트가 팽팽하게 당겨져 있다.') }),
+      O('bed', 4, 1, { h: 2, act: async () => nar('빈 침대. 베개에 머리카락 한 올.') }),
+      O('bed', 7, 1, { h: 2, act: async () => nar('빈 침대. 이불 속에 인형이 하나 누워 있다. 눈을 감고 있다.') }),
+      O('bed', 10, 1, { h: 2, wet: true, act: actEunsolBed }),
+      O('window', 10, 0, { w: 2, wall: true, act: async () => { if (!has('note', '2C')) { await nar('창틀에 그림 한 장이 끼워져 있다.'); await getNote('2C'); } else await nar('창밖은 비. 유리 안쪽에 작은 손자국이 남아 있다.'); } }),
+      O('humid', 1, 8, { act: async () => nar('가습기. 물통이 비어 있는데도 하얀 김이 나온다.') }),
+      O('stool', 11, 4, { act: async () => nar('보호자 의자. 은솔의 엄마가 앉던 자리일까.') })
+    ] },
+  m24: { name: '해바라기 병동 — 놀이방', t: rows(13, 11, [[6, 10]]), floor: 'vinyl', face: '#2e3634', top: '#0b1110', dark: .62,
+    lamps: [[6, 5]], lampR: 130, amb: { rain: .03, shots: ['blocks', 'dollEye', 'giggle'] },
+    doors: [{ x: 6, y: 10, to: 'm21', tx: 11, ty: 1, dir: 'down' }],
+    objs: () => [
+      O('stage', 4, 1, { w: 5, act: actStage }),
+      O('blackboard', 10, 0, { w: 2, wall: true, act: async () => { if (!has('note', '2B')) await getNote('2B'); else await nar('칠판. 분필 가루가 아직 날리고 있다.'); } }),
+      O('blocks', 2, 6, { act: async () => nar('블록 탑. 맨 위에 작은 노란 블록 하나.') }),
+      O('dolls', 10, 6, { act: async () => nar('인형들. 전부 문 쪽을 보고 앉아 있다.') }),
+      O('kidtable', 5, 6, { w: 3, act: async () => nar('크레파스 상자. 노란색만 손톱만큼 닳아 있다.') })
+    ] },
+  m25: { name: '해바라기 병동 — 처치실', t: rows(9, 9, [[4, 8]]), floor: 'vinyl', face: '#323b39', top: '#0b1110', dark: .7,
+    lamps: [[4, 3]], lampR: 120, amb: { hum: .02, shots: ['tray', 'glove'] },
+    doors: [{ x: 4, y: 8, to: 'm21', tx: 18, ty: 1, dir: 'down' }],
+    objs: () => [
+      O('ttable', 3, 4, { w: 3, act: actTreatTable }),
+      O('tcab', 1, 1, { act: async () => nar('유리 진열장. 주사기들이 크기순으로 놓여 있다.') }),
+      O('tsink', 6, 1, { w: 2, act: async () => { SFX.drip(0); await nar('금속 세면대. 수도꼭지에서 물이 한 방울씩.'); } })
+    ] },
+  m26: { name: '해바라기 병동 — 옥상 정원', t: rows(15, 11, [[0, 5]]), floor: 'roof', face: '#0a1214', top: '#060a0b', dark: .66, rain: true,
+    lamps: [[2, 5], [12, 7]], lampR: 120, amb: { rain: .09, wind: .04, shots: ['train'] },
+    doors: [{ x: 0, y: 5, to: 'm21', tx: 26, ty: 3, dir: 'left' }],
+    objs: () => [
+      O('railing', 1, 0, { w: 13, wall: true, act: actRailing }),
+      O('flowerbed', 5, 6, { w: 4, h: 2, act: actFlowerbed }),
+      O('bench', 11, 8, { w: 2, act: async () => nar('젖은 벤치. 한 자리만, 누군가 오래 앉아 있던 것처럼 말라 있다.') }),
+      O('eunsol', 7, 1, { when: () => S.f.c2eunsol && !S.f.c2clear, act: async () => {} })
+    ] }
+});
+
 for (const id in MAPS) { const m = MAPS[id]; m.id = id; m.Wd = m.t[0].length; m.Ht = m.t.length; m.doors = m.doors || []; }
 let M = MAPS.hub;
 
@@ -433,6 +574,9 @@ function enterMap(id, x, y, dir) {
   G.spill = 0; G.lightsOut = false; G.copier = false; G.elevOpen = 0; G.backT = 0;
   G.typing = 0;
   setAmbient(M.amb);
+  G.blackout = 0;
+  if (id === 'm21') G.wolfEntry = [x, y];
+  if (S.f.c2wolfStarted && wolfOut()) { if (id === 'm21') { placeWolf(); if (!BGM.cur || BGM.cur.name !== 'chase') playBgm('chase'); } else if (BGM.cur && BGM.cur.name === 'chase') stopBgm(1.5); }
   const mn = $('mapname'); mn.textContent = M.name; mn.classList.add('on'); clearTimeout(enterMap.t); enterMap.t = setTimeout(() => mn.classList.remove('on'), 2600);
   save();
 }
@@ -466,6 +610,7 @@ async function onEnter(id) {
     await nar('소리가 멎었다. 다시 정적.');
     await hy('초대장, 메일, 슬라이드… 그 사람이 몇 시에 회사를 나섰어야 했는지 떠올려 보자.');
   }
+  await onEnter2(id);
   save();
 }
 
@@ -526,7 +671,7 @@ function paper(title, body, extraHtml = '') {
 function has(kind, id) { return kind === 'note' ? S.notes.includes(id) : S.inv.includes(id); }
 function addItem(id) { if (!S.inv.includes(id)) S.inv.push(id); SFX.pickup && A.on && SFX.pickup(); toast(`「${ITEMS[id][0]}」을(를) 얻었다`); }
 function removeItem(id) { S.inv = S.inv.filter(i => i !== id); }
-async function getNote(id) { S.notes.push(id); SFX.paper && A.on && SFX.paper(); toast(`쪽지 ${S.notes.length}/5`); await paper(NOTES[id][0], NOTES[id][1], id === 'E' ? '<span class="scratch">▇▇▇▇▇▇</span>  (긁혀서 지워져 있다)' : ''); }
+async function getNote(id) { S.notes.push(id); SFX.paper && A.on && SFX.paper(); const chOf = x => x.length > 1 ? x[0] : '1'; toast(`${chOf(id)}장 쪽지 ${S.notes.filter(x => chOf(x) === chOf(id)).length}/5`); await paper(NOTES[id][0], NOTES[id][1], id === 'E' ? '<span class="scratch">▇▇▇▇▇▇</span>  (긁혀서 지워져 있다)' : ''); }
 function addDiary(id, text, opt = {}) { if (S.diary.some(d => d.id === id)) return; S.diary.push({ id, text, can: !!opt.can, doubt: false, over: false }); toast('일기장에 새 기록'); $('btnDiary').classList.add('pulse'); }
 function sanity(d) { S.v.sanity = Math.max(0, Math.min(10, S.v.sanity + d)); }
 
@@ -603,7 +748,7 @@ function openMenu(tab = 'inv') {
     const render = () => {
       root.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.t === cur));
       if (cur === 'diary') $('btnDiary').classList.remove('pulse');
-      if (cur === 'inv') body.innerHTML = S.inv.length ? `<div class="list">${S.inv.map(i => `<div class="item"><b>${ITEMS[i][0]}</b><p>${esc(ITEMS[i][1])}</p></div>`).join('')}</div>` : '<p class="empty">가진 것이 없다.</p>';
+      if (cur === 'inv') { const pg = (S.pages || []).length && !S.f.c2clear ? `<div class="item"><b>그림책 페이지 ${S.pages.length} / 6</b><p>${S.pages.map(k => esc(PAGES[k][1])).join('\n')}</p></div>` : ''; body.innerHTML = S.inv.length || pg ? `<div class="list">${S.inv.map(i => `<div class="item"><b>${ITEMS[i][0]}</b><p>${esc(ITEMS[i][1])}</p></div>`).join('')}${pg}</div>` : '<p class="empty">가진 것이 없다.</p>'; }
       else if (cur === 'notes') body.innerHTML = S.notes.length ? `<div class="list">${S.notes.map(n => `<div class="item"><b>${NOTES[n][0]}</b><p>${esc(NOTES[n][1])}${n === 'E' ? '▇▇▇▇▇▇' : ''}</p></div>`).join('')}</div>` : '<p class="empty">아직 모은 쪽지가 없다.</p>';
       else {
         body.innerHTML = `<p class="hint">하연이 적은 기록. 직접 본 것과 다른 문장이 있다면 [의심]할 수 있다.</p><div class="list diary">${S.diary.map((d, i) => `<div class="e${d.can ? ' can' : ''}${d.doubt ? ' doubt' : ''}${d.over ? ' over' : ''}"><span class="tx">${esc(d.text)}</span>${d.can && !d.over ? `<button class="db${d.doubt ? ' on' : ''}" type="button" data-i="${i}">${d.doubt ? '의심함' : '의심'}</button>` : ''}</div>`).join('') || '<p class="empty">아직 아무것도 적지 않았다.</p>'}</div>`;
@@ -621,13 +766,17 @@ function openMenu(tab = 'inv') {
 async function actShelf(tx) {
   const L = {
     1: '검은 장우산. 꼬리표: 「분실 2009. 주인 미확인」',
-    2: '물에 젖어 부푼 그림책. 꼬리표: 「분실일 2016.11.04」\n…아직은 손댈 수 없을 것 같다. (2장 — 제작 중)',
     3: '녹슨 열쇠 꾸러미. 역무원 명찰 고리가 달려 있다.\n…아직은 손댈 수 없을 것 같다. (3장 — 제작 중)',
     4: '짝을 잃은 아이 운동화 한 짝.',
     8: '한쪽 눈이 없는 곰 인형.',
     9: '빈 도시락통. 뚜껑 안쪽에 이름 스티커가 반쯤 뜯겨 있다.',
     10: '천에 덮인 무언가. 꼬리표의 이름이 번져 읽을 수 없다.\n…왠지 들춰 보고 싶지 않다.'
   };
+  if (tx === 2) {
+    if (S.f.c2clear) { await nar('꼬리표만 남아 있다. 「반환 완료」'); return; }
+    if (!S.f.ended) { await nar('물에 젖어 부푼 그림책. 꼬리표: 「분실일 2016.11.04」\n…아직은 손댈 수 없을 것 같다.'); return; }
+    return startChapter2();
+  }
   if (tx === 11) { if (S.f.clear) { await nar('노란 단추 하나.'); await hy('…아까는 없었는데.'); } else await nar('먼지만 쌓여 있다.'); return; }
   await nar(L[tx]);
 }
@@ -649,7 +798,8 @@ async function actCounter(tx) {
 }
 async function actClerk() {
   if (!S.f.ch1) return say('시계부터 부탁드려요. 카운터 위에 있어요.', '보관소 직원');
-  if (S.f.ended) { await say('…다음 물건은, 조금 더 기다려 주세요.', '보관소 직원'); return; }
+  if (S.f.ended && !S.f.c2) { await say('다음은… 저 그림책이에요. 왼쪽 선반에요. 꽤 오래 젖어 있었거든요.', '보관소 직원'); return; }
+  if (S.f.c2ended) { await say('…다음 물건은, 조금 더 기다려 주세요.', '보관소 직원'); return; }
 }
 async function actSpeaker() {
   await nar('안내 방송 스피커. 지지직…');
@@ -882,12 +1032,317 @@ function endScreen() {
   const d = S.diary.find(e => e.id === 'd1_3');
   return openModal(`<div class="panel end" role="dialog" aria-label="1장 종료"><h3>1장 체험판 종료</h3><h2>깨진 손목시계 — 반환 완료</h2><p class="hint">강도윤은 이번엔 맨 앞자리에 앉겠다고 했다.</p>
     <div class="stat"><span>모은 쪽지</span><span>${S.notes.length} / 5</span><span>일기장 「창밖 승강장」 문장</span><span>${d && d.doubt ? '의심함' : '받아들임'}</span><span>직원에게 한 대답</span><span>${S.f.toldTruth ? '봤어요' : '아무것도'}</span><span>야근 이벤트</span><span>${S.v.overtime}회</span></div>
-    <p class="hint">이 선택들은 4장과 엔딩에서 다시 돌아옵니다. 2장 「젖은 그림책」은 제작 중입니다.</p>
-    <div class="btnrow"><button class="mbtn" type="button" data-stay>보관소 둘러보기</button><button class="mbtn primary" type="button" data-re data-focus>처음부터 다시</button></div></div>`, (root, done, m) => {
+    <p class="hint">이 선택들은 4장과 엔딩에서 다시 돌아옵니다. 보관소 왼쪽 선반의 「젖은 그림책」을 조사하면 2장이 시작됩니다.</p>
+    <div class="btnrow"><button class="mbtn primary" type="button" data-stay data-focus>보관소로 (2장으로)</button><button class="mbtn" type="button" data-re>처음부터 다시</button></div></div>`, (root, done, m) => {
     root.querySelector('[data-stay]').onclick = () => done();
     root.querySelector('[data-re]').onclick = () => { done(); setTimeout(newGame, 50); };
     m.onKey = e => { if (e.key === 'Escape') done(); };
   });
+}
+
+/* ---------- chapter 2 events ---------- */
+async function startChapter2() {
+  await nar('물에 젖어 부푼 그림책. 꼬리표: 「분실일 2016.11.04」');
+  await nar('표지 제목: 「비 오는 날의 늑대」. 페이지가 전부 들러붙어 있다.');
+  const c = await choose(['그림책을 집어 든다', '그만둔다']); if (c !== 0) return;
+  addItem('book'); S.f.c2 = true;
+  await say('그 책은… 꽤 오래 젖어 있었어요. 주인은 아직 비 오는 밤에 있어요.', '보관소 직원');
+  SFX.drip(-.3); await wait(450); SFX.drip(.3); await wait(450);
+  await nar('책장 사이에서 물이 떨어진다. 빗소리가 가까워진다.');
+  await fade(1, 1200); await wait(700);
+  await goto('m23', 5, 6, 'up', { noFade: true, quiet: true });
+}
+async function onEnter2(id) {
+  if (id === 'm23' && !S.f.c2e1) {
+    S.f.c2e1 = true;
+    await nar('빗소리. 형광등 대신 아이용 야간등이 은은하게 켜져 있다.');
+    await hy('…병원. 이번엔 병원이야.');
+    await nar('호출벨 패널에서 불 하나가 깜빡이고 있다.');
+    addDiary('d2_1', '병원에 왔다. 비가 오는 병동.');
+  }
+  if (id === 'm25' && !S.f.c2tIn) {
+    S.f.c2tIn = true; SFX.door(0); G.blackout = 99;
+    await nar('등 뒤에서 문이 닫혔다. 불이 나갔다.');
+    SFX.heartbeat(); await wait(1300); SFX.heartbeat(); await wait(1300); SFX.tray(.4); await wait(1200);
+    G.blackout = 0; G.flick = .8;
+    await hy('…괜찮아. 괜찮아. 주사 맞는 거 아니야.');
+  }
+  if (id === 'm21' && wolfOut() && !S.f.c2wolfStarted) {
+    S.f.c2wolfStarted = true; WOLF.hidden = true;
+    await nar('복도가 이상하게 조용하다.');
+    await nar('늑대 벽화가 있던 자리가… 비어 있다.');
+    SFX.wolfStep(-.8); await wait(700); SFX.splash(-.7); await wait(700); SFX.wolfStep(-.6); await wait(500);
+    await hy('…그림에서, 나왔어.');
+    WOLF.hidden = false; placeWolf(); playBgm('chase');
+    await sys('늑대를 피해 복도 끝(오른쪽) 옥상 문으로 가세요.\n물웅덩이를 밟으면 소리가 나서 늑대가 알아챕니다. 방 안은 안전합니다.');
+  }
+  if (id === 'm26' && wolfOut()) {
+    S.f.c2wolfDone = true; stopBgm(3); silence(1.5);
+    await nar('문 너머에서 철벅이던 발소리가 멈췄다.');
+    await nar('…무언가를 바닥에 내려놓는 소리. 그리고 정적.');
+    await hy('옥상… 비가 그쳐 가.');
+  }
+}
+async function actNurseDesk(tx) {
+  if (tx === 3) { await paper('면회 · 외출 기록부 — 2016.11.04 (금)', '3호 한은솔 (9세)\n외출 15:00 / 복귀 예정 19:00\n실제 복귀 19:40\n(보호자: 지하철 지연이라 함)\n\n비고: 귀원 후 계속 울음. 그림책 분실.'); return; }
+  if (tx === 6) { await nar('수화기가 내려져 있다. 귀를 대 보니… 빗소리.'); await nar('그리고 아주 멀리서, 열차 안내방송.'); return; }
+  await nar('차트가 쌓여 있다. 맨 위 차트의 이름만 물에 번져 있다.');
+}
+async function actBellPanel() {
+  if (S.f.c2bell) { await nar('호출벨 패널. 이제 어떤 불도 깜빡이지 않는다.'); return; }
+  if (!S.f.c2memo) { S.f.c2memo = true; await nar('간호사 호출벨 패널. 3호실 불만 계속 깜빡인다.'); await nar('패널 아래에 메모가 붙어 있다.'); await paper('패널 아래 메모', '밤에 무서우면 벨을 눌러.\n짧게, 길게, 짧게 — 그럼 언니가 올게.\n\n— 간호사 수진'); }
+  const r = await bellUI(); if (!r) return;
+  if (r.room === 3 && r.pat === 'sls') {
+    S.f.c2bell = true; SFX.callBell(0);
+    await nar('…복도 어딘가에서 슬리퍼 소리가 다가오다가, 멈췄다.');
+    SFX.unlock(); await nar('간호사실 서랍이 덜컥 열리는 소리가 났다.');
+  } else {
+    S.v.c2bellFail = (S.v.c2bellFail || 0) + 1;
+    for (let i = 0; i < 6; i++) setTimeout(() => SFX.callBell(rnd(-.9, .9)), i * 90);
+    if (S.v.c2bellFail <= 3) sanity(-1);
+    G.flick = .6; await nar('모든 병실의 호출벨이 한꺼번에 울린다.');
+    await nar('복도 끝 불빛 하나가 꺼졌다.');
+  }
+}
+async function actDrawer() {
+  if (!S.f.c2bell) { await nar('서랍장. 잠겨 있다.'); return; }
+  if (!S.f.c2tkey) { S.f.c2tkey = true; addItem('tkey'); await nar('열린 서랍 안에 작은 열쇠가 있다. 꼬리표: 「처치실」'); return; }
+  await nar('빈 서랍. 사탕 껍질 몇 개.');
+}
+async function actRabbit() {
+  if (hasPage('E')) { await nar('토끼 그림이 있던 자리. 네모난 자국만 남았다.'); return; }
+  S.v.c2rabbit = (S.v.c2rabbit || 0) + 1;
+  if (S.v.c2rabbit === 1) await nar('토끼 벽화. …아까보다 한 칸 옆에 있는 것 같다.');
+  else if (S.v.c2rabbit === 2) { SFX.creak(0); await nar('토끼가 또 움직였다. 이번엔 달리는 자세다.'); }
+  else { SFX.paper(); await nar('토끼 그림이 벽에서 떨어져 나왔다. 뒤에 종이가 붙어 있다.'); addPage('E'); await nar('그림책 페이지를 찾았다.'); }
+}
+async function actWolfMural() {
+  if (S.f.c2wolfDone) { await nar('늑대 그림이 돌아와 있다. 우산만 없다.'); return; }
+  if (S.f.c2wolfStarted) { await nar('늑대 그림이 있던 자리가 비어 있다. 젖은 발자국이 바닥으로 이어진다.'); return; }
+  await nar('우산을 든 늑대 벽화. 눈이 그려져 있지 않다.');
+}
+async function actTreatDoor() {
+  if (has('item', 'tkey')) { SFX.unlock(); removeItem('tkey'); S.f.c2tOpen = true; await nar('열쇠를 돌렸다. 처치실 문이 열렸다.'); save(); return; }
+  await nar('처치실. 잠겨 있다. 문 아래 틈으로 소독약 냄새가 새어 나온다.');
+  await hy('…은솔이가 제일 싫어했던 방이겠지.');
+}
+async function actEunsolBed() {
+  if (!S.f.c2cover) {
+    S.f.c2cover = true;
+    await nar('이불이 흠뻑 젖어 있다. 침대 머리맡 이름표: 「3호 한은솔」');
+    await nar('들고 온 그림책이 갑자기 무거워진다.\n펼치려 하자, 들러붙어 있던 페이지들이 뜯겨 나가 사방으로 흩어졌다.');
+    SFX.paper(); await wait(150); SFX.paper(); await wait(150); SFX.paper();
+    await hy('「비 오는 날의 늑대」… 속이 다 뜯겨 나갔어.');
+    await nar('뒤표지에 크레파스 낙서가 있다.');
+    await paper('뒤표지', '누나가 기다리라고 햇어\n\n(삐뚤빼뚤한 크레파스 글씨)');
+    await hy('……');
+    await hy("'ㅆ' 받침을 이렇게 틀리는 애를… 알아.");
+    addDiary('d2_2', '그림책 뒤의 낙서는 처음 보는 글씨였다.', { can: true });
+    await nar('하연은 일기장에 그렇게 적었다. 펜이 저절로 움직인 것처럼.');
+    await sys('흩어진 그림책 페이지 6장을 모으세요. 모은 수는 메뉴 → 소지품에서 볼 수 있습니다.');
+    return;
+  }
+  if (!hasPage('A')) { await nar('젖은 베개 밑에 종이가 깔려 있다.'); addPage('A'); await nar('그림책 페이지를 찾았다.'); return; }
+  await nar('젖은 이불. 아직 따뜻하다.');
+}
+async function actStage() {
+  if (hasPage('C')) { await nar('작은 인형극 무대. 막이 열려 있다. 늑대가 아이에게 우산을 씌워 주고 있다.'); return; }
+  if (!S.f.c2stageRead) {
+    S.f.c2stageRead = true;
+    await nar('작은 인형극 무대. 막 위에 은솔의 글씨가 붙어 있다.');
+    await paper('인형극 「기다리는 아이」', '왼쪽: 우산을 씌워 주는 친구\n가운데: 기다리는 아이\n오른쪽: 이름을 부르며 달려오는 사람\n\n(인형이 모자라서 토끼가 대신 함)');
+  }
+  const c = await choose(['인형을 세워 본다', '그만둔다'], '무대 아래에 인형 세 개가 쓰러져 있다. 아이 · 토끼 · 늑대.'); if (c !== 0) return;
+  const left = ['아이', '토끼', '늑대']; const placed = [];
+  for (const pos of ['왼쪽', '가운데', '오른쪽']) {
+    const i = await choose(left.slice(), `${pos} 자리에 세울 인형은?`);
+    placed.push(left.splice(i, 1)[0]); SFX.blocks(0);
+  }
+  if (placed.join() === '늑대,아이,토끼') {
+    S.f.c2stage = true; SFX.curtain();
+    await nar('스르륵. 막이 저절로 열린다.');
+    await nar('늑대 인형의 우산 안쪽에 접힌 종이가 끼워져 있다.');
+    addPage('C'); await nar('그림책 페이지를 찾았다.');
+  } else { SFX.blocks(0); await nar('인형들이 픽 쓰러졌다. 막은 열리지 않는다.'); }
+}
+async function actTreatTable(tx) {
+  if (tx === 5) { if (!has('note', '2D')) await getNote('2D'); else await nar('처치대 위, 작은 반창고 상자.'); return; }
+  if (tx === 3 && !hasPage('B')) {
+    await nar('처치대 아래에 테이프로 붙여 둔 종이가 있다.');
+    addPage('B'); S.f.c2p5 = true; S.f.c2wolf = true;
+    await nar('그림책 페이지를 찾았다. 우산을 든 늑대가 그려진 장이다.');
+    await nar('…그림 속 늑대의 눈 자리가, 비어 있다.');
+    SFX.sting();
+    return;
+  }
+  await nar('하얀 시트가 덮인 처치대. 아이 키에 맞춰 낮게 내려져 있다.');
+}
+async function actFlowerbed(tx) {
+  if (tx === 8) { if (!has('note', '2E')) { await nar('화단 팻말 뒤에 비닐에 싼 메모가 있다.'); await getNote('2E'); } else await nar('시든 해바라기. 고개가 전부 한쪽으로 꺾여 있다.'); return; }
+  if (tx === 5 && !hasPage('F')) { await nar('시든 해바라기 뿌리 사이에 종이가 묻혀 있다.'); addPage('F'); await nar('마지막 그림책 페이지를 찾았다.'); return; }
+  await nar('시든 해바라기. 고개가 전부 난간 너머, 승강장 쪽으로 꺾여 있다.');
+}
+async function actRailing() {
+  if (S.f.c2clear) { await nar('비가 그쳤다. 난간 아래로 녹하역 승강장이 내려다보인다.'); return; }
+  const n = (S.pages || []).length;
+  if (n < 6) { await nar('난간 너머로 녹하역 승강장이 내려다보인다.'); await hy(`그림책을 맞추려면… 페이지가 아직 모자라. (${n}/6)`); return; }
+  const c = await choose(['그림책 페이지를 맞춘다', '그만둔다'], '여기라면, 그림책을 다시 엮을 수 있을 것 같다.'); if (c !== 0) return;
+  const r = await pagesUI();
+  if (r === 'cancel') return;
+  if (r === 'trap') { SFX.howl(); sanity(-1); await nar('마지막 장의 문장이 저절로 바뀌었다. 「아이는 늑대를 따라갔어요.」'); await nar('…아래층 어딘가에서 늑대가 길게 울었다.'); await hy('이건 은솔이가 원한 결말이 아니야.'); return; }
+  if (r === 'wrong') { SFX.paper(); await nar('페이지가 다시 젖어 들러붙었다. 이야기가 이어지지 않는다.'); return; }
+  await climax2();
+}
+async function climax2() {
+  S.f.climax = true; playBgm('roof');
+  await nar('젖은 종이가 천천히 마른다. 그림책이 원래 모습으로 돌아왔다.');
+  await nar('비가 그쳐 간다.');
+  const eu = M.objects.find(o => o.kind === 'eunsol'); if (eu) { eu.x = P.x <= 7 ? P.x + 2 : P.x - 2; eu.y = 1; eu.alpha = 1; }
+  S.f.c2eunsol = true; SFX.slipper(0);
+  await nar('난간 앞에, 환자복 차림의 소녀가 서 있다.');
+  const T = t => say(t, '은솔');
+  await T('그 애… 누나 만났어?');
+  await hy('……');
+  await T('엄마가 손을 잡아끌어서, 이 책밖에 못 주고 왔어.\n계속 생각났어. 내가 옆에 있어 줬으면 달라졌을까.');
+  await T('그 애가 그랬어. 누나는 거짓말 안 한다고.\n금방 온다고 했으니까 금방 올 거라고.');
+  stopBgm(2); await wait(400); playBgm('wait');
+  await nar('하연이 그림책을 건넨다. 은솔이 마지막 장을 오래 들여다본다.');
+  removeItem('book');
+  await T('…결말, 고쳐 줬네. 누군가 이름을 불러 주는 걸로.');
+  const c = await choose(['하준이야.', '……모르겠어.'], '언니. 그 애 이름 알아?', '은솔');
+  if (c === 0) { S.f.c2name = true; await T('하준이. …예쁜 이름이다. 이번엔 꼭 불러 줘.'); }
+  else { sanity(-1); await T('그래…'); }
+  addDiary('d2_3', '그 아이를 혼자 두고 간 건 은솔의 엄마였다.', { can: true });
+  if (eu) for (let k = 0; k < 16; k++) { eu.alpha = Math.max(.001, 1 - (k + 1) / 16); await wait(60); }
+  if (eu) eu.alpha = 0;
+  await wait(500);
+  await nar('은솔이 사라졌다. 난간 아래, 승강장 쪽에서 무언가 노랗게 빛났다.');
+  await fade(1, 500); G.noFrame = true; G.child = 1; G.scene = sceneWindow; await fade(0, 600);
+  await wait(1600); G.child = 0; await wait(900);
+  await fade(1, 700); G.scene = null; G.noFrame = false;
+  S.f.c2clear = true; await wait(600); stopBgm(3);
+  S.f.climax = false;
+  await goto('hub', 2, 2, 'up', { noFade: true, skipEnter: true, quiet: true });
+  await say('그 책, 꽤 오래 젖어 있었어요.', '보관소 직원');
+  await say('…그 아이는 그날 비를 맞지 않았어요. 누군가 우산을 씌워 줬거든요.', '보관소 직원');
+  await hy('어떻게 알아요?');
+  await nar('직원은 대답하지 않는다. 직원의 소매 끝이 젖어 있다.');
+  addDiary('d2_4', '그날은 비가 왔다.', { can: true });
+  S.f.c2ended = true; save();
+  await wait(300);
+  await endScreen2();
+}
+function endScreen2() {
+  const dc = S.diary.filter(d => d.id.startsWith('d2_') && d.doubt).map(d => d.id);
+  const n2 = S.notes.filter(n => n[0] === '2').length;
+  return openModal(`<div class="panel end" role="dialog" aria-label="2장 종료"><h3>2장 체험판 종료</h3><h2>젖은 그림책 — 반환 완료</h2><p class="hint">은솔은 고쳐진 결말을 오래 들여다봤다.</p>
+    <div class="stat"><span>그림책 페이지</span><span>${(S.pages || []).length} / 6</span><span>2장 쪽지</span><span>${n2} / 5</span><span>늑대에게 잡힌 횟수</span><span>${S.v.c2caught || 0}회</span><span>은솔에게 이름을 말함</span><span>${S.f.c2name ? '하준이야' : '모르겠어'}</span><span>2장 일기 의심</span><span>${dc.length ? dc.length + '개' : '없음'}</span></div>
+    <p class="hint">일기장의 문장들은 4장 '기억의 재판'에서 다시 돌아옵니다. 3장 「녹슨 열쇠」는 제작 중입니다.</p>
+    <div class="btnrow"><button class="mbtn primary" type="button" data-stay data-focus>보관소 둘러보기</button><button class="mbtn" type="button" data-re>처음부터 다시</button></div></div>`, (root, done, m) => {
+    root.querySelector('[data-stay]').onclick = () => done();
+    root.querySelector('[data-re]').onclick = () => { done(); setTimeout(newGame, 50); };
+    m.onKey = e => { if (e.key === 'Escape') done(); };
+  });
+}
+function bellUI() {
+  return openModal(`<div class="panel" role="dialog" aria-label="호출벨"><h3>간호사 호출벨 패널</h3><p class="hint">병실을 고르고 짧게 · 길게 눌러 신호를 보낸다. 세 번 누르면 신호가 간다.</p><div class="rooms">${[1, 2, 3, 4, 5, 6].map(n => `<button class="kbtn${n === 3 ? ' blink' : ''}" type="button" data-r="${n}">${n}호</button>`).join('')}</div><p class="pat"></p><div class="btnrow center"><button class="mbtn" type="button" data-s>짧게</button><button class="mbtn" type="button" data-l>길게</button></div><div class="btnrow" style="margin-top:12px"><button class="mbtn" type="button" data-x>그만둔다</button></div></div>`, (root, done, m) => {
+    let room = 0, pat = ''; const pe = root.querySelector('.pat');
+    const draw = () => { root.querySelectorAll('[data-r]').forEach(b => b.classList.toggle('on', +b.dataset.r === room)); pe.textContent = room ? `${room}호 · ` + (pat ? pat.split('').map(c => c === 's' ? '짧게' : '길게').join(' → ') : '(아직 누르지 않음)') : '병실 버튼을 먼저 고르세요'; };
+    const press = c => { if (!room || pat.length >= 3) return; pat += c; c === 's' ? SFX.bellShort() : SFX.bellLong(); draw(); if (pat.length === 3) setTimeout(() => done({ room, pat }), 700); };
+    root.querySelectorAll('[data-r]').forEach(b => b.onclick = () => { room = +b.dataset.r; pat = ''; draw(); });
+    root.querySelector('[data-s]').onclick = () => press('s'); root.querySelector('[data-l]').onclick = () => press('l');
+    root.querySelector('[data-x]').onclick = () => done(null);
+    m.onKey = e => { if (e.key === 'Escape') done(null); };
+    draw();
+  });
+}
+function pagesUI() {
+  if (!S.pageOrder) S.pageOrder = ['C', 'E', 'A', 'B', 'F', 'D'];
+  return openModal(`<div class="panel" role="dialog" aria-label="그림책 엮기"><h3>「비 오는 날의 늑대」 — 페이지 엮기</h3><p class="hint">두 장을 차례로 누르면 자리가 바뀝니다. 은솔이 바랐던 '진짜 결말'로.</p><div class="slides pages"></div><div class="btnrow"><button class="mbtn" type="button" data-x>닫기</button><button class="mbtn primary" type="button" data-ok>이대로 엮는다</button></div></div>`, (root, done, m) => {
+    const box = root.querySelector('.slides'); let sel = -1; const o = S.pageOrder;
+    const draw = () => { box.innerHTML = ''; o.forEach((k, pos) => { const trap = k === 'F' && o[pos - 1] === 'B'; const b = document.createElement('button'); b.type = 'button'; b.className = 'slide' + (pos === sel ? ' sel' : ''); b.innerHTML = `<span class="n">${pos + 1}</span><span class="pic">(${PAGES[k][0]})</span><span class="d${trap ? ' trap' : ''}">${trap ? '아이는 늑대를 따라갔어요.' : PAGES[k][1]}</span>`; b.onclick = () => { if (sel < 0) sel = pos; else { [o[sel], o[pos]] = [o[pos], o[sel]]; sel = -1; SFX.paper(); } draw(); box.children[pos].focus({ preventScroll: true }); }; box.appendChild(b); }); };
+    draw();
+    root.querySelector('[data-x]').onclick = () => done('cancel');
+    root.querySelector('[data-ok]').onclick = () => { if (o.join('') === 'ABCDEF') done('ok'); else if (o.some((k, i) => k === 'F' && o[i - 1] === 'B')) done('trap'); else done('wrong'); };
+    m.onKey = e => { if (e.key === 'Escape') done('cancel'); };
+  });
+}
+
+/* ---------- wolf ---------- */
+const WOLF = { x: 25, y: 3, px: 800, py: 96, moving: false, t: 0, fx: 0, fy: 0, tx: 0, ty: 0, mode: 'wander', heard: null, lost: 0, stepT: 1, face: -1, hidden: false, target: null };
+const wolfActive = () => S && M.id === 'm21' && S.f.c2wolfStarted && wolfOut() && !WOLF.hidden;
+function placeWolf() { const far = P.x < 14 ? 25 : 2; Object.assign(WOLF, { x: far, y: 3, px: far * TS, py: 3 * TS, moving: false, mode: 'wander', heard: null, lost: 0, stepT: 1.4, target: null, face: far > P.x ? -1 : 1 }); }
+function wolfBlocked(x, y) { if (x <= 0 || y <= 0 || x >= M.Wd - 1 || y >= M.Ht - 1) return true; return blocked(x, y); }
+function bfsStep(sx, sy, tx, ty) {
+  if (sx === tx && sy === ty) return null;
+  const key = (x, y) => y * 100 + x; const prev = new Map([[key(sx, sy), null]]); const q = [[sx, sy]];
+  while (q.length) {
+    const [x, y] = q.shift(); if (x === tx && y === ty) break;
+    for (const [dx, dy] of Object.values(DIRV)) { const nx = x + dx, ny = y + dy, k = key(nx, ny); if (prev.has(k)) continue; if (wolfBlocked(nx, ny) && !(nx === tx && ny === ty)) continue; prev.set(k, [x, y]); q.push([nx, ny]); }
+  }
+  let cur = [tx, ty]; if (!prev.has(key(tx, ty))) return null;
+  while (true) { const p = prev.get(key(cur[0], cur[1])); if (!p) return null; if (p[0] === sx && p[1] === sy) return cur; cur = p; }
+}
+function updateWolf(dt) {
+  if (!wolfActive()) return;
+  if (WOLF.moving) {
+    WOLF.t += dt / (WOLF.mode === 'chase' ? .27 : .5); const k = Math.min(1, WOLF.t);
+    WOLF.px = (WOLF.fx + (WOLF.tx - WOLF.fx) * k) * TS; WOLF.py = (WOLF.fy + (WOLF.ty - WOLF.fy) * k) * TS;
+    if (WOLF.t >= 1) { WOLF.x = WOLF.tx; WOLF.y = WOLF.ty; WOLF.moving = false; SFX.wolfStep(Math.max(-1, Math.min(1, (WOLF.x - P.x) / 8))); if (M.puddles.some(([a, b]) => a === WOLF.x && b === WOLF.y)) SFX.splash(Math.max(-1, Math.min(1, (WOLF.x - P.x) / 8))); }
+  }
+  if (G.busy || D.open || MOD || G.scene) return;
+  if (Math.hypot(WOLF.px - P.px, WOLF.py - P.py) < 24) { caught2(); return; }
+  const md = Math.abs(WOLF.x - P.x) + Math.abs(WOLF.y - P.y);
+  if (md <= 5) { WOLF.mode = 'chase'; WOLF.target = [P.x, P.y]; WOLF.lost = 0; }
+  else if (WOLF.heard && G.time - WOLF.heard.t < 6) { WOLF.mode = 'chase'; WOLF.target = [WOLF.heard.x, WOLF.heard.y]; }
+  else if (WOLF.mode === 'chase') { WOLF.lost += dt; WOLF.target = [P.x, P.y]; if (WOLF.lost > 2) WOLF.mode = 'wander'; }
+  if (BGM.cur && BGM.cur.name === 'chase' && BGM.cur.boost) BGM.cur.boost(WOLF.mode === 'chase' ? 1 : .45);
+  if (WOLF.moving) return;
+  WOLF.stepT -= dt; if (WOLF.stepT > 0) return;
+  let nxt = null;
+  if (WOLF.mode === 'chase') {
+    const tg = WOLF.target || [P.x, P.y];
+    if (tg[0] === WOLF.x && tg[1] === WOLF.y) { WOLF.heard = null; WOLF.mode = 'wander'; WOLF.stepT = .8; return; }
+    nxt = bfsStep(WOLF.x, WOLF.y, tg[0], tg[1]); WOLF.stepT = 0;
+  } else {
+    const opts = Object.values(DIRV).map(([dx, dy]) => [WOLF.x + dx, WOLF.y + dy]).filter(([x, y]) => !wolfBlocked(x, y));
+    nxt = opts[Math.floor(Math.random() * opts.length)]; WOLF.stepT = rnd(.3, 1.1);
+  }
+  if (nxt) { WOLF.moving = true; WOLF.t = 0; WOLF.fx = WOLF.x; WOLF.fy = WOLF.y; WOLF.tx = nxt[0]; WOLF.ty = nxt[1]; if (nxt[0] !== WOLF.x) WOLF.face = nxt[0] < WOLF.x ? -1 : 1; }
+}
+function caught2() {
+  run(async () => {
+    SFX.thud(); SFX.paper(); S.v.c2caught = (S.v.c2caught || 0) + 1; sanity(-1);
+    await fade(1, 350);
+    const [bx, by] = G.wolfEntry || [6, 5];
+    P.x = bx; P.y = by; P.px = bx * TS; P.py = by * TS; P.moving = false; G.held = [];
+    placeWolf();
+    await fade(0, 500);
+    await nar('…페이지가 넘어가듯, 정신이 들었다.');
+  });
+}
+function onStepTile() {
+  if (M.puddles && M.puddles.some(([x, y]) => x === P.x && y === P.y)) { SFX.splash(0); if (wolfActive()) WOLF.heard = { x: P.x, y: P.y, t: G.time }; }
+}
+function drawWolf(sx, sy) {
+  const f = WOLF.face;
+  g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(sx + 16, sy + 29, 15, 4, 0, 0, 7); g.fill();
+  const shape = (c, e) => {
+    g.fillStyle = c;
+    g.fillRect(sx + 7 - e, sy - 46 - e, 18 + e * 2, 74 + e);
+    g.fillRect(sx + 3 - e, sy - 42 - e, 26 + e * 2, 14 + e * 2);
+    g.beginPath(); g.ellipse(sx + 16 + f * 2, sy - 55, 9 + e, 11 + e, 0, 0, 7); g.fill();
+    g.beginPath(); g.moveTo(sx + 9 - e, sy - 60); g.lineTo(sx + 11, sy - 76 - e); g.lineTo(sx + 15 + e, sy - 62); g.fill();
+    g.beginPath(); g.moveTo(sx + 17 - e, sy - 62); g.lineTo(sx + 21, sy - 76 - e); g.lineTo(sx + 23 + e, sy - 60); g.fill();
+    g.fillRect(sx + 16 + f * 8 - 4 - e, sy - 54 - e, 8 + e * 2, 6 + e * 2);
+    const ax = f > 0 ? sx + 28 : sx;
+    g.fillRect(ax - e, sy - 40 - e, 4 + e * 2, 46 + e);
+  };
+  shape('rgba(120,150,145,.16)', 1); shape('rgba(2,3,3,.97)', 0);
+  const ux = f > 0 ? sx + 30 : sx + 2;
+  g.fillStyle = '#050707'; g.beginPath(); g.arc(ux, sy - 46, 19, Math.PI, 0); g.fill();
+  g.fillStyle = 'rgba(120,150,145,.18)'; g.fillRect(ux - 19, sy - 47, 38, 1);
+  g.fillStyle = 'rgba(160,190,185,.4)'; for (let i = 0; i < 4; i++) g.fillRect(sx + 6 + ((i * 7) % 20), sy - 20 + ((G.time * 70 + i * 17) % 44), 1, 3);
 }
 
 /* ================= MOVEMENT ================= */
@@ -908,7 +1363,7 @@ function updatePlayer(dt) {
     const k = Math.min(1, P.t);
     P.px = (P.fx + (P.tx - P.fx) * k) * TS; P.py = (P.fy + (P.ty - P.fy) * k) * TS;
     if (P.t >= 1) {
-      P.x = P.tx; P.y = P.ty; P.moving = false;
+      P.x = P.tx; P.y = P.ty; P.moving = false; onStepTile();
       const cb = P.onDone; P.onDone = null;
       if (cb) cb(true);
       else {
@@ -950,6 +1405,8 @@ function floorTile(x, y, sx, sy) {
     case 'tile': g.fillStyle = (x + y) % 2 ? '#202a28' : '#1a2321'; g.fillRect(sx, sy, TS, TS); g.fillStyle = '#121a18'; g.fillRect(sx, sy, TS, 1); g.fillRect(sx, sy, 1, TS); break;
     case 'tile2': g.fillStyle = '#1d2524'; g.fillRect(sx, sy, TS, TS); g.fillStyle = '#151c1b'; g.fillRect(sx, sy + 15, TS, 1); g.fillRect(sx + 15, sy, 1, TS); g.fillStyle = 'rgba(255,255,255,.02)'; g.fillRect(sx + 2, sy + 2, 12, 12); break;
     case 'wood': g.fillStyle = '#231f1b'; g.fillRect(sx, sy, TS, TS); g.fillStyle = '#1a1714'; for (let i = 0; i < 4; i++) g.fillRect(sx, sy + i * 8 + 7, TS, 1); g.fillRect(sx + ((x * 13 + y * 7) % 4) * 8, sy, 1, TS); break;
+    case 'vinyl': g.fillStyle = (x + y) % 2 ? '#222b29' : '#1f2826'; g.fillRect(sx, sy, TS, TS); g.fillStyle = '#171e1d'; g.fillRect(sx, sy, TS, 1); g.fillRect(sx, sy, 1, TS); if (r < .15) { g.fillStyle = 'rgba(255,255,255,.025)'; g.fillRect(sx + 4, sy + 4, 14, 3); } break;
+    case 'roof': g.fillStyle = '#181d1c'; g.fillRect(sx, sy, TS, TS); g.fillStyle = '#131817'; g.fillRect(sx, sy, TS, 1); g.fillRect(sx, sy, 1, TS); if (r < .25) { g.fillStyle = 'rgba(140,170,165,.06)'; g.beginPath(); g.ellipse(sx + 16, sy + 16, 6 + r * 30, 3 + r * 10, 0, 0, 7); g.fill(); } break;
     default: g.fillStyle = '#1b201f'; g.fillRect(sx, sy, TS, TS); if (r < .1) { g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(sx + 16, sy + 16, 6 + r * 60, 4 + r * 30, 0, 0, 7); g.fill(); } g.fillStyle = '#161b1a'; g.fillRect(sx, sy, TS, 1); g.fillRect(sx, sy, 1, TS);
   }
 }
@@ -1069,7 +1526,7 @@ function drawObj(o, sx, sy) {
       o.items.forEach((it, i) => {
         const ix = sx + i * TS; const tag = () => { g.fillStyle = '#b9b1a1'; g.fillRect(ix + 22, sy + 8, 6, 4); };
         if (it === 'umbrella') { g.fillStyle = '#121414'; g.fillRect(ix + 8, sy - 8, 4, 26); }
-        if (it === 'book') { g.fillStyle = '#4a5a62'; g.fillRect(ix + 8, sy - 4, 14, 8); g.fillStyle = '#39474f'; g.fillRect(ix + 8, sy + 2, 14, 2); }
+        if (it === 'book' && !S.f.c2) { g.fillStyle = '#4a5a62'; g.fillRect(ix + 8, sy - 4, 14, 8); g.fillStyle = '#39474f'; g.fillRect(ix + 8, sy + 2, 14, 2); }
         if (it === 'key') { g.fillStyle = '#5b4a3b'; g.beginPath(); g.arc(ix + 14, sy - 1, 4, 0, 7); g.fill(); g.fillRect(ix + 14, sy - 2, 9, 2); }
         if (it === 'shoe') { g.fillStyle = '#6a6e70'; g.fillRect(ix + 8, sy + 9, 13, 7); }
         if (it === 'bear') { g.fillStyle = '#4a3f36'; g.beginPath(); g.arc(ix + 15, sy - 2, 6, 0, 7); g.fill(); g.fillRect(ix + 10, sy + 2, 10, 4); }
@@ -1085,6 +1542,46 @@ function drawObj(o, sx, sy) {
     case 'doyun': drawPerson(sx, sy, { coat: '#22272a', pants: '#151718', face: '#050505', alpha: o.alpha }); break;
     case 'speaker': g.fillStyle = '#1b1f1e'; g.fillRect(sx + 8, sy + 6, 16, 12); g.fillStyle = '#3e4644'; for (let i = 0; i < 3; i++) g.fillRect(sx + 10, sy + 8 + i * 3, 12, 1); break;
     case 'crate': g.fillStyle = '#2c2621'; g.fillRect(sx + 3, sy + 6, 26, 22); g.fillStyle = '#211c18'; g.fillRect(sx + 3, sy + 14, 26, 2); g.fillStyle = '#b9b1a1'; g.fillRect(sx + 6, sy + 9, 5, 3); g.fillRect(sx + 14, sy + 18, 5, 3); break;
+    case 'ndesk': g.fillStyle = '#323b39'; g.fillRect(sx, sy + 2, w, 26); g.fillStyle = '#3d4745'; g.fillRect(sx, sy + 2, w, 4); g.fillStyle = '#b4b0a4'; g.fillRect(sx + TS + 6, sy + 9, 18, 13); g.fillStyle = '#7d847f'; g.fillRect(sx + 8, sy + 10, 14, 10); g.fillRect(sx + 2 * TS + 8, sy + 11, 12, 9); g.fillStyle = '#121615'; g.fillRect(sx + 4 * TS + 8, sy + 10, 14, 8); g.fillRect(sx + 4 * TS + 20, sy + 6, 4, 6); break;
+    case 'bellpanel': { g.fillStyle = '#1e2624'; g.fillRect(sx + 3, sy + 5, 26, 22); for (let i = 0; i < 6; i++) { const on = i === 2 && !S.f.c2bell && Math.floor(G.time * 2.5) % 2; g.fillStyle = on ? '#c0605a' : '#3b4442'; g.fillRect(sx + 6 + (i % 3) * 8, sy + 9 + Math.floor(i / 3) * 9, 5, 5); } break; }
+    case 'drawer': g.fillStyle = '#3a4442'; g.fillRect(sx + 3, sy - 4, 26, 32); g.fillStyle = '#2a3230'; for (let i = 0; i < 3; i++) g.fillRect(sx + 5, sy + i * 10, 22, 1); g.fillStyle = '#8c928e'; for (let i = 0; i < 3; i++) g.fillRect(sx + 14, sy + 4 + i * 10, 4, 2); if (S.f.c2bell) { g.fillStyle = '#0d1110'; g.fillRect(sx + 5, sy + 12, 22, 6); } break;
+    case 'medcart': g.fillStyle = '#4a5250'; g.fillRect(sx + 4, sy + 8, 24, 18); g.fillStyle = '#2b3130'; g.fillRect(sx + 4, sy + 16, 24, 2); g.fillStyle = '#a3aaa6'; for (let i = 0; i < 4; i++) g.fillRect(sx + 7 + i * 5, sy + 3, 3, 6); g.fillStyle = '#111'; g.fillRect(sx + 6, sy + 26, 3, 3); g.fillRect(sx + 23, sy + 26, 3, 3); break;
+    case 'mural': {
+      g.fillStyle = 'rgba(200,205,190,.07)'; g.fillRect(sx + 2, sy + 4, w - 4, 26);
+      if (o.art === 'sun') { for (let i = 0; i < 3; i++) { const cx = sx + 16 + i * 32, cy = sy + 14; g.fillStyle = '#5e5a3e'; for (let p = 0; p < 8; p++) { const a = p / 8 * 6.28; g.beginPath(); g.arc(cx + Math.cos(a) * 6, cy + Math.sin(a) * 6, 3, 0, 7); g.fill(); } g.fillStyle = '#2e2a20'; g.beginPath(); g.arc(cx, cy, 4, 0, 7); g.fill(); g.fillStyle = '#34402f'; g.fillRect(cx - 1, cy + 6, 2, 12); g.fillStyle = 'rgba(94,90,62,.5)'; g.fillRect(cx + 3, cy + 6, 2, 8 + i * 3); } }
+      if (o.art === 'rabbit' && !hasPage('E')) { const off = (S.v.c2rabbit || 0) * 14; const rx = sx + 18 + off, ry = sy + 18; g.fillStyle = '#b9b9ae'; g.beginPath(); g.ellipse(rx, ry, 8, 6, 0, 0, 7); g.fill(); g.beginPath(); g.arc(rx + 7, ry - 4, 4, 0, 7); g.fill(); g.fillRect(rx + 5, ry - 15, 2, 9); g.fillRect(rx + 8, ry - 14, 2, 8); }
+      if (o.art === 'rabbit' && hasPage('E')) { g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeRect(sx + 40, sy + 8, 26, 18); }
+      if (o.art === 'wolf') { if (!S.f.c2wolfStarted || S.f.c2wolfDone) { const wx = sx + 48, wy = sy + 6; g.fillStyle = '#141918'; g.fillRect(wx - 6, wy + 6, 12, 20); g.beginPath(); g.ellipse(wx, wy + 4, 6, 6, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(wx - 5, wy + 1); g.lineTo(wx - 3, wy - 6); g.lineTo(wx - 1, wy); g.fill(); g.beginPath(); g.moveTo(wx + 1, wy); g.lineTo(wx + 3, wy - 6); g.lineTo(wx + 5, wy + 1); g.fill(); if (!S.f.c2wolfDone) { g.fillStyle = '#0c0f0f'; g.beginPath(); g.arc(wx + 14, wy + 6, 11, Math.PI, 0); g.fill(); g.fillRect(wx + 13, wy + 6, 2, 16); } } else { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(sx + 40, sy + 6, 20, 24); g.fillStyle = 'rgba(10,18,18,.6)'; for (let i = 0; i < 3; i++) g.fillRect(sx + 44 + i * 5, sy + 28, 3, 4); } }
+      break;
+    }
+    case 'sidedoor': g.fillStyle = '#2b2622'; g.fillRect(sx + 4, sy, 24, TS); g.fillStyle = '#6f736d'; g.fillRect(sx + 6, sy + 14, 20, 3); break;
+    case 'wheelchair': g.strokeStyle = '#59615e'; g.lineWidth = 2; g.beginPath(); g.arc(sx + 10, sy + 22, 7, 0, 7); g.stroke(); g.beginPath(); g.arc(sx + 24, sy + 24, 4, 0, 7); g.stroke(); g.lineWidth = 1; g.fillStyle = '#2b3331'; g.fillRect(sx + 8, sy + 8, 16, 10); g.fillRect(sx + 6, sy + 2, 4, 14); break;
+    case 'ivpole': g.fillStyle = '#7b8480'; g.fillRect(sx + 15, sy - 18, 2, 44); g.fillRect(sx + 9, sy + 26, 14, 2); g.fillRect(sx + 9, sy - 18, 14, 2); g.fillStyle = 'rgba(170,190,185,.5)'; g.fillRect(sx + 18, sy - 14, 8, 12); if (!hasPage('D')) { g.fillStyle = '#d0cabb'; g.fillRect(sx + 20, sy - 10, 4, 5); } break;
+    case 'umbrella': g.fillStyle = '#070909'; g.beginPath(); g.moveTo(sx + 4, sy + 20); g.lineTo(sx + 28, sy + 14); g.lineTo(sx + 28, sy + 20); g.closePath(); g.fill(); g.fillRect(sx + 2, sy + 19, 4, 3); break;
+    case 'bed': {
+      const hh = o.h * TS; g.fillStyle = '#3c4543'; g.fillRect(sx + 2, sy - 2, 28, hh + 2); g.fillStyle = o.wet ? '#5e6865' : '#8e9692'; g.fillRect(sx + 4, sy + 4, 24, hh - 8);
+      g.fillStyle = o.wet ? '#78827e' : '#aab2ae'; g.fillRect(sx + 6, sy + 6, 20, 8);
+      if (o.wet) { g.fillStyle = 'rgba(10,20,22,.45)'; g.beginPath(); g.ellipse(sx + 16, sy + 34, 11, 16, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(160,190,185,.45)'; g.fillRect(sx + 12, sy + hh - 2 + ((G.time * 30) % 6), 1, 2); if (!S.f.c2cover) { g.fillStyle = '#4a5a62'; g.fillRect(sx + 9, sy + 18, 13, 9); } }
+      break;
+    }
+    case 'humid': g.fillStyle = '#c1c6c1'; g.fillRect(sx + 10, sy + 10, 12, 16); g.fillStyle = 'rgba(210,220,215,.15)'; for (let i = 0; i < 3; i++) { g.beginPath(); g.arc(sx + 16 + Math.sin(G.time + i) * 3, sy + 4 - ((G.time * 8 + i * 6) % 16), 4, 0, 7); g.fill(); } break;
+    case 'stage': g.fillStyle = '#2b2420'; g.fillRect(sx, sy - 8, w, 36); g.fillStyle = S.f.c2stage ? '#1a1311' : '#4a3536'; if (S.f.c2stage) { g.fillRect(sx + 4, sy - 4, 20, 28); g.fillRect(sx + w - 24, sy - 4, 20, 28); g.fillStyle = '#0d0b0a'; g.fillRect(sx + 24, sy - 4, w - 48, 28); g.fillStyle = '#121415'; g.fillRect(sx + 40, sy + 8, 8, 14); g.fillStyle = '#7a7d80'; g.fillRect(sx + 76, sy + 10, 7, 12); g.fillStyle = '#b9b9ae'; g.fillRect(sx + 110, sy + 12, 7, 10); } else { g.fillRect(sx + 4, sy - 4, w - 8, 28); g.fillStyle = '#3c2b2c'; for (let i = 0; i < 9; i++) g.fillRect(sx + 10 + i * 16, sy - 4, 2, 28); } break;
+    case 'blackboard': g.fillStyle = '#4a3f33'; g.fillRect(sx + 2, sy + 3, w - 4, 26); g.fillStyle = '#1d2a26'; g.fillRect(sx + 4, sy + 5, w - 8, 22); g.fillStyle = 'rgba(220,225,215,.5)'; g.fillRect(sx + 8, sy + 10, 30, 1); g.fillRect(sx + 8, sy + 15, 40, 1); g.fillRect(sx + 8, sy + 20, 22, 1); break;
+    case 'blocks': { const cols = ['#4f5a63', '#5a4d4d', '#4d5a4e', '#55524a']; for (let i = 0; i < 4; i++) { g.fillStyle = cols[i]; g.fillRect(sx + 9 + (i % 2) * 2, sy + 22 - i * 6, 12, 6); } g.fillStyle = '#d9b43c'; g.fillRect(sx + 13, sy - 2, 6, 5); break; }
+    case 'dolls': for (let i = 0; i < 3; i++) { g.fillStyle = ['#7a6d68', '#5f6670', '#6d6a5c'][i]; g.fillRect(sx + 4 + i * 9, sy + 16, 7, 9); g.beginPath(); g.arc(sx + 7.5 + i * 9, sy + 13, 4, 0, 7); g.fill(); } break;
+    case 'kidtable': g.fillStyle = '#3d3630'; g.fillRect(sx + 2, sy + 8, w - 4, 16); g.fillStyle = '#c9c3b6'; g.fillRect(sx + 12, sy + 11, 14, 9); g.fillStyle = '#d9b43c'; g.fillRect(sx + 40, sy + 13, 6, 2); g.fillStyle = '#6a6f78'; g.fillRect(sx + 50, sy + 15, 6, 2); break;
+    case 'ttable': g.fillStyle = '#4d5653'; g.fillRect(sx + 2, sy + 4, w - 4, 22); g.fillStyle = '#b8bdb8'; g.fillRect(sx + 6, sy + 6, w - 12, 16); g.fillStyle = '#80867f'; g.fillRect(sx + 2 * TS + 4, sy + 9, 10, 7); break;
+    case 'tcab': g.fillStyle = '#3d4644'; g.fillRect(sx + 3, sy - 8, 26, 36); g.fillStyle = 'rgba(150,175,170,.25)'; g.fillRect(sx + 6, sy - 5, 20, 26); g.fillStyle = '#c6ccc8'; for (let i = 0; i < 4; i++) g.fillRect(sx + 9 + i * 4, sy + 2 - i, 2, 8 + i); break;
+    case 'tsink': g.fillStyle = '#6c7572'; g.fillRect(sx + 2, sy + 4, w - 4, 22); g.fillStyle = '#1b2120'; g.fillRect(sx + 8, sy + 9, w - 16, 12); g.fillStyle = '#9aa29e'; g.fillRect(sx + w / 2 - 2, sy, 4, 8); break;
+    case 'railing': {
+      g.fillStyle = '#070d0f'; g.fillRect(sx, sy, w, TS);
+      for (let i = 0; i < 14; i++) { const lxp = sx + 8 + i * 30 + (i % 3) * 5, lyp = sy + 8 + (i % 4) * 3; g.fillStyle = i % 5 === 0 ? 'rgba(200,190,160,.4)' : 'rgba(150,175,170,.25)'; g.fillRect(lxp, lyp, 2, 2); }
+      g.fillStyle = 'rgba(190,200,195,.35)'; g.fillRect(sx, sy + 26, w, 1);
+      g.fillStyle = '#4a5250'; g.fillRect(sx, sy + 12, w, 2); g.fillRect(sx, sy + 26, w, 3); for (let i = 0; i <= o.w * 2; i++) g.fillRect(sx + i * 16, sy + 12, 2, 17);
+      break;
+    }
+    case 'flowerbed': { g.fillStyle = '#2a2622'; g.fillRect(sx, sy, w, o.h * TS); g.fillStyle = '#1a1512'; g.fillRect(sx + 3, sy + 3, w - 6, o.h * TS - 6); for (let i = 0; i < 6; i++) { const fx = sx + 12 + i * 20, fy = sy + 10 + (i % 2) * 14; g.fillStyle = '#3a3a2a'; g.fillRect(fx, fy, 2, 22); g.fillStyle = '#4a4430'; g.beginPath(); g.arc(fx + 4, fy + 2, 5, 0, 7); g.fill(); } if (!hasPage('F')) { g.fillStyle = '#c9c3b5'; g.fillRect(sx + 14, sy + 40, 7, 5); } break; }
+    case 'eunsol': drawPerson(sx, sy, { coat: '#9aa29f', pants: '#8a928f', face: '#060606', alpha: o.alpha }); break;
     case 'shutter': g.fillStyle = '#353a38'; g.fillRect(sx, sy, TS, TS); g.fillStyle = '#262a29'; for (let i = 0; i < 8; i++) g.fillRect(sx, sy + i * 4, TS, 1); break;
   }
 }
@@ -1102,22 +1599,27 @@ function render() {
     else { floorTile(x, y, sx, sy); if (x === 0 || y === 0 || x === M.Wd - 1 || y === M.Ht - 1) { g.fillStyle = '#050707'; g.fillRect(sx + 2, sy + 2, TS - 4, TS - 4); g.fillStyle = 'rgba(160,190,180,.12)'; g.fillRect(sx + 12, sy + 14, 8, 2); } }
   }
   if (M.id === 'm14' && G.spill) { G.spill = Math.min(1, G.spill + 1 / 240); g.fillStyle = 'rgba(4,3,2,.85)'; g.beginPath(); g.ellipse(2 * TS + 16 - cam.x, 2 * TS + 10 - cam.y, 10 + 40 * G.spill, 6 + 22 * G.spill, 0, 0, 7); g.fill(); }
+  if (M.puddles) for (const [x, y] of M.puddles) { const px = x * TS + 16 - cam.x, py = y * TS + 18 - cam.y; g.fillStyle = 'rgba(6,12,12,.75)'; g.beginPath(); g.ellipse(px, py, 13, 7, 0, 0, 7); g.fill(); const r = ((G.time * .8 + x * .37) % 1); g.strokeStyle = `rgba(150,180,175,${.25 * (1 - r)})`; g.beginPath(); g.ellipse(px, py, 3 + r * 10, 1.5 + r * 5, 0, 0, 7); g.stroke(); g.fillStyle = 'rgba(160,190,185,.35)'; g.fillRect(px, py - 40 + ((G.time * 90 + x * 13) % 38), 1, 3); }
   const list = [];
   for (const o of M.objects) { if (!active(o)) continue; if (o.wall) drawObj(o, o.x * TS - cam.x, o.y * TS - cam.y); else list.push([o.y + o.h, 0, o]); }
   list.push([P.py / TS + 1, 1, null]);
+  if (wolfActive()) list.push([WOLF.py / TS + 1, .5, 'wolf']);
   list.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  for (const [, , o] of list) { if (o) drawObj(o, o.x * TS - cam.x, o.y * TS - cam.y); else drawGirl(Math.round(P.px - cam.x), Math.round(P.py - cam.y), P.dir, P.moving ? P.phase : 0); }
-  drawLight(); drawNoise();
+  for (const [, , o] of list) { if (o === 'wolf') drawWolf(Math.round(WOLF.px - cam.x), Math.round(WOLF.py - cam.y)); else if (o) drawObj(o, o.x * TS - cam.x, o.y * TS - cam.y); else drawGirl(Math.round(P.px - cam.x), Math.round(P.py - cam.y), P.dir, P.moving ? P.phase : 0); }
+  drawLight();
+  if (M.rain) { g.fillStyle = S.f.c2clear ? 'rgba(170,200,195,.07)' : 'rgba(170,200,195,.16)'; const n = S.f.c2eunsol ? 25 : 70; for (let i = 0; i < n; i++) { const xx = (i * 67 + G.time * 140) % W, yy = (i * 131 + G.time * 520) % H; g.fillRect(xx, yy, 1, 9); } }
+  drawNoise();
 }
 function drawLight() {
   let dark = M.dark;
   if (G.lightsOut || (M.id === 'm12' && (S.f.overtime || S.f.climax))) dark = .9;
   if (G.flick > 0) dark = Math.min(.95, dark + (Math.floor(G.time * 14) % 2 ? .35 : 0));
+  if (G.blackout > 0) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); return; }
   lx.globalCompositeOperation = 'source-over'; lx.clearRect(0, 0, W, H);
   lx.fillStyle = `rgba(2,5,5,${dark})`; lx.fillRect(0, 0, W, H);
   lx.globalCompositeOperation = 'destination-out';
   const glow = (x, y, r, a) => { const gr = lx.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); lx.fillStyle = gr; lx.fillRect(x - r, y - r, r * 2, r * 2); };
-  if (!G.lightsOut) for (const l of M.lampState) { if (!l.on) continue; if (Math.random() < .004) l.f = .25; else l.f += (1 - l.f) * .2; glow(l.x * TS + 16 - cam.x, l.y * TS + 16 - cam.y, 150, .85 * l.f); }
+  if (!G.lightsOut) for (const l of M.lampState) { if (!l.on) continue; if (Math.random() < .004) l.f = .25; else l.f += (1 - l.f) * .2; glow(l.x * TS + 16 - cam.x, l.y * TS + 16 - cam.y, M.lampR || 150, .85 * l.f); }
   glow(P.px + 16 - cam.x, P.py + 12 - cam.y, 90, .65);
   if (M.id === 'm12' && (S.f.overtime || S.f.pcOpen)) for (const o of M.objects) if (o.kind === 'desk' && (S.f.overtime || o.doyun)) glow(o.x * TS + 32 - cam.x, o.y * TS + 4 - cam.y, 34, .7);
   if (M.id === 'm11' && G.elevOpen) glow(7 * TS + 16 - cam.x, 1 * TS - cam.y, 110, .9);
@@ -1151,7 +1653,7 @@ function sceneWindow() {
   }
   g.fillStyle = 'rgba(12,28,26,.35)'; g.fillRect(0, 0, W, H);
   g.fillStyle = 'rgba(160,190,185,.10)'; for (let i = 0; i < 40; i++) { const xx = (i * 53 + G.time * 60 * (1 + i % 3)) % W; const yy = (i * 97 + G.time * 120) % H; g.fillRect(xx, yy, 1, 10); }
-  g.fillStyle = '#0c1211'; g.fillRect(0, 0, W, 16); g.fillRect(0, H - 16, W, 16); g.fillRect(0, 0, 16, H); g.fillRect(W - 16, 0, 16, H); g.fillRect(W / 2 - 4, 0, 8, H);
+  if (!G.noFrame) { g.fillStyle = '#0c1211'; g.fillRect(0, 0, W, 16); g.fillRect(0, H - 16, W, 16); g.fillRect(0, 0, 16, H); g.fillRect(W - 16, 0, 16, H); g.fillRect(W / 2 - 4, 0, 8, H); }
   if (G.child === 3) { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); }
   g.drawImage(vig, 0, 0);
 }
@@ -1185,7 +1687,8 @@ function frame(t) {
   const dt = Math.min(.05, (t - last) / 1000); last = t; G.time += dt;
   if (D.open && D.typing) { D.shown += dt * 38; const n = Math.floor(D.shown); dTx.textContent = D.full.slice(0, n); if (n >= D.full.length) { D.typing = false; dTx.textContent = D.full; dMore.hidden = !!D.choices; } }
   if (G.flick > 0) G.flick -= dt;
-  if (S && G.mode === 'play') { updatePlayer(dt); updateCoworkers(dt); }
+  if (G.blackout > 0) G.blackout -= dt;
+  if (S && G.mode === 'play') { updatePlayer(dt); updateCoworkers(dt); updateWolf(dt); }
   if (A.on) ambientTick(dt);
   render();
   requestAnimationFrame(frame);
@@ -1263,8 +1766,23 @@ async function continueGame() {
 }
 $('btnNew').addEventListener('click', () => { audioInit(); newGame(); });
 $('btnCont').addEventListener('click', () => { audioInit(); continueGame(); });
+async function startFromCh2() {
+  clearSave(); S = newState(); G.mode = 'play'; G.scene = null; G.child = 0; G.held = []; G.elevFloor = null; $('title').hidden = true; $('hud').hidden = false;
+  Object.assign(S.f, { ch1: true, e101: true, clear: true, ended: true, solved: true });
+  const dd = (id, text, can) => ({ id, text, can: !!can, doubt: false, over: false });
+  S.diary = [dd('d0', '막차에서 잠들었다 깨어났다. 녹하역. …10년 만이다.'), dd('d1_1', '오늘 처음 와보는 곳이다. 회사 같은 곳.'), dd('d1_2', '학예회는 금요일 6시. 아빠가 오지 않은 아이.'), dd('d1_3', '창밖 승강장에 아무도 없었다. 피곤해서 잘못 본 것 같다.', true), dd('d1_4', '그 사람은 시계를 받고 웃었다. 나는 아무것도 두고 오지 않았다.')];
+  fader.style.transition = 'none'; fader.style.opacity = 1;
+  enterMap('hub', 2, 2, 'up'); stopBgm(.5);
+  await run(async () => {
+    await fade(0, 900);
+    await nar('녹하역 유실물 보관소. 손목시계가 있던 자리에는 「반환 완료」 꼬리표만 남았다.');
+    await nar('왼쪽 선반 위, 젖은 그림책에서 물이 떨어지고 있다.');
+    await sys('2장부터 시작합니다. 이동: 방향키 / WASD · 조사: Z / Space · 메뉴: X / Esc · 일기장: Q');
+  });
+}
+$('btnCh2').addEventListener('click', () => { audioInit(); startFromCh2(); });
 if (loadSave()) $('btnCont').disabled = false;
 requestAnimationFrame(frame);
-window.__LF = { get S() { return S; }, P, G, D, MAPS, get M() { return M; }, goto, run, advance, pick, confirmPress, get MOD() { return MOD; } };
+window.__LF = { get S() { return S; }, P, G, D, MAPS, WOLF, get M() { return M; }, goto, run, advance, pick, confirmPress, get MOD() { return MOD; } };
 })();
 </script>
