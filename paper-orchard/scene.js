@@ -39,6 +39,25 @@ import { createAudio } from './audio.js';
 
 const { shade, mix, rgba } = P2;
 const D = P2.draw2;
+// smooth cut shapes: a closed curve through its points ([x, y, 1] is a sharp corner), legs with a joint and a paw, tufts
+const curve = (g, pts) => {
+  const n = pts.length, at = (i) => pts[(i + n) % n]; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < n; i++) {
+    const a = at(i - 1), p = at(i), q = at(i + 1), b = at(i + 2);
+    g.bezierCurveTo(p[2] ? p[0] : p[0] + (q[0] - a[0]) / 6, p[2] ? p[1] : p[1] + (q[1] - a[1]) / 6, q[2] ? q[0] : q[0] - (b[0] - p[0]) / 6, q[2] ? q[1] : q[1] - (b[1] - p[1]) / 6, q[0], q[1]);
+  }
+  g.closePath(); g.fill();
+};
+const legAt = (g, x, h, w, pts) => curve(g, pts.map(([a, b, c]) => [x + a * w, b * h, c]));
+const hindLeg = (g, x, h, w = 1) => legAt(g, x, h, w, [[-0.34, 1], [0.36, 1.02], [0.32, 0.7], [0.1, 0.46], [0.0, 0.3], [0.06, 0.13], [0.26, 0.09], [0.28, 0, 1], [-0.16, 0, 1], [-0.2, 0.3], [-0.16, 0.46], [-0.36, 0.72]]);
+const foreLeg = (g, x, h, w = 1) => legAt(g, x, h, w, [[-0.22, 1], [0.24, 1], [0.16, 0.5], [0.11, 0.15], [0.28, 0.09], [0.3, 0, 1], [-0.1, 0, 1], [-0.12, 0.5]]);
+const toes = (g, x, w = 1) => { for (const k of [0.04, 0.15]) D.rect(g, x + k * w, 0, 0.025, 0.09, 0.01); };   // the clefts of a paw
+const furMarks = (g, pts, L = 0.2, a = 3.6, wf = 0.16) => { for (const [x, y, da = 0] of pts) P2.fillLeaf(g, x, y, L, a + da, wf); };
+const beastEye = (g, ink, x, y, r, iris = null) => {
+  if (iris) { g.fillStyle = ink(iris, 'print'); D.ell(g, x, y, r * 1.35, r * 1.2); }
+  g.fillStyle = ink('#1c120a', 'print'); D.ell(g, x + (iris ? r * 0.2 : 0), y, r * (iris ? 0.72 : 1), r * (iris ? 0.9 : 1.08));
+  g.fillStyle = ink('#fff8e6', 'print'); D.ell(g, x + r * 0.32, y + r * 0.4, r * 0.32, r * 0.32);
+};
 
 // ---- 1. palette: this world's only -----------------------------------------------------------------------------------
 const C = {
@@ -643,44 +662,48 @@ const SHROOMS = [['#c0392b', '#f6efe0'], ['#b8864a', '#efe0bc'], ['#8e5a8e', '#f
 // ---- the farm's folk: a farmer, rabbits, hens, eggs, a carrot ---------------------------------------------------------
 // the carrot farmer: a round fellow in blue dungarees, a straw hat, a carrot in hand, facing right
 const farmerPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#3a2a1a'); D.ell(g, -0.3, 0.12, 0.28, 0.12); D.ell(g, 0.34, 0.12, 0.28, 0.12);
-  g.fillStyle = ink('#3e5f8a'); D.rect(g, -0.5, 0.14, 0.42, 1.1, 0.1); D.rect(g, 0.08, 0.14, 0.42, 1.1, 0.1);
-  g.fillStyle = ink('#c85a3a'); D.ell(g, 0.0, 1.75, 0.78, 0.72);
-  g.fillStyle = ink('#3e5f8a'); D.poly(g, [[-0.62, 1.0], [0.62, 1.0], [0.5, 2.05], [-0.5, 2.05]]);
-  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.1, 2.68, 0.36, 0.36);
-  g.fillStyle = ink('#8a5a3a'); D.ell(g, -0.08, 2.5, 0.22, 0.14);
-  g.fillStyle = ink('#e0b65c'); D.ell(g, 0.06, 2.98, 0.92, 0.14); D.poly(g, [[-0.36, 3.0], [0.46, 3.0], [0.34, 3.4], [-0.26, 3.4]]);
-  g.fillStyle = ink('#c85a3a'); D.poly(g, [[0.5, 1.9], [0.72, 1.98], [0.95, 1.3], [0.72, 1.24]]);
-  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.88, 1.2, 0.13, 0.12);
-  g.fillStyle = ink('#e3762a'); D.poly(g, [[0.82, 1.3], [0.98, 1.3], [1.22, 0.62], [1.16, 0.58]]);
-  g.fillStyle = ink('#6a9a3e'); D.poly(g, [[0.84, 1.3], [0.7, 1.62], [0.9, 1.4], [0.94, 1.7], [1.0, 1.36]]);
-  g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, -0.34, 1.82, 0.06, 0.06); D.ell(g, 0.34, 1.82, 0.06, 0.06);
-  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.3, 2.72, 0.04, 0.045); D.rect(g, 0.18, 2.52, 0.22, 0.04, 0.02);
-  g.fillStyle = ink('#d98a78', 'print'); D.ell(g, 0.36, 2.6, 0.08, 0.06);
-  g.fillStyle = ink('#bf5236', 'print'); D.rect(g, -0.42, 2.96, 0.9, 0.06, 0.02);
+  g.fillStyle = ink('#3a2a1a'); for (const x of [-0.3, 0.34]) curve(g, [[x - 0.2, 0, 1], [x - 0.2, 0.2], [x + 0.06, 0.24], [x + 0.26, 0.12], [x + 0.28, 0, 1]]);
+  g.fillStyle = ink('#3e5f8a'); for (const x of [-0.29, 0.3]) curve(g, [[x - 0.24, 0.16, 1], [x + 0.2, 0.16, 1], [x + 0.23, 0.7], [x + 0.24, 1.3], [x - 0.26, 1.3], [x - 0.25, 0.7]]);
+  g.fillStyle = ink('#c85a3a'); curve(g, [[-0.6, 1.2], [-0.76, 1.72], [-0.6, 2.2], [-0.2, 2.44], [0.32, 2.42], [0.62, 2.14], [0.7, 1.7], [0.58, 1.2]]);
+  g.fillStyle = ink('#3e5f8a'); curve(g, [[-0.6, 1.0, 1], [0.62, 1.0, 1], [0.6, 1.5], [0.46, 1.98, 1], [-0.42, 1.98, 1], [-0.56, 1.5]]); D.poly(g, [[-0.42, 1.9], [-0.28, 1.9], [-0.2, 2.42], [-0.32, 2.4]]); D.poly(g, [[0.3, 1.9], [0.44, 1.9], [0.38, 2.4], [0.26, 2.42]]);
+  g.fillStyle = ink('#e9c39b'); D.rect(g, -0.06, 2.3, 0.28, 0.24, 0.06); curve(g, [[-0.24, 2.7], [-0.16, 2.98], [0.4, 2.98], [0.44, 2.76], [0.56, 2.66], [0.46, 2.58], [0.36, 2.38], [0.08, 2.32], [-0.16, 2.44]]); D.ell(g, -0.14, 2.68, 0.09, 0.11);
+  g.fillStyle = ink('#8a5a3a'); curve(g, [[-0.3, 2.94], [-0.12, 2.94], [-0.18, 2.78], [-0.26, 2.7], [-0.32, 2.78]]); curve(g, [[0.16, 2.54, 1], [0.32, 2.62], [0.5, 2.58], [0.56, 2.46, 1], [0.38, 2.5], [0.26, 2.46]]);
+  g.fillStyle = ink('#e0b65c'); curve(g, [[-0.86, 2.94, 1], [-0.4, 3.08], [0.5, 3.08], [1.0, 2.96, 1], [0.5, 2.86], [-0.4, 2.86]]); curve(g, [[-0.36, 3.0, 1], [-0.3, 3.34], [-0.1, 3.44], [0.06, 3.36], [0.24, 3.44], [0.42, 3.32], [0.46, 3.0, 1]]);
+  g.fillStyle = ink('#c85a3a'); P2.fillLimb(g, 0.52, 2.06, 0.9, 1.8, 0.86, 1.34, 0.32, 0.22);
+  g.fillStyle = ink('#e3762a'); curve(g, [[0.8, 1.22], [1.0, 1.24], [1.14, 0.9], [1.24, 0.54, 1], [0.94, 0.86]]);
+  g.fillStyle = ink('#6a9a3e'); for (const [a, L] of [[2.05, 0.42], [1.65, 0.46], [1.25, 0.36]]) P2.fillLeaf(g, 0.9, 1.28, L, a, 0.26);
+  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.89, 1.26, 0.14, 0.12);
+  g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, -0.33, 1.9, 0.055, 0.055); D.ell(g, 0.36, 1.9, 0.055, 0.055);
+  g.fillStyle = ink('#34527a', 'print'); D.rect(g, -0.24, 1.42, 0.54, 0.36, 0.05); g.fillStyle = ink('#e0c89a', 'print'); D.rect(g, -0.2, 1.72, 0.46, 0.025, 0.01);
+  beastEye(g, ink, 0.3, 2.76, 0.042); g.fillStyle = ink('#6e4630', 'print'); P2.fillLimb(g, 0.2, 2.85, 0.3, 2.9, 0.4, 2.85, 0.03, 0.02);
+  g.fillStyle = ink('#d98a78', 'print'); D.ell(g, 0.2, 2.64, 0.08, 0.055);
+  g.fillStyle = ink('#bf5236', 'print'); D.poly(g, [[-0.35, 3.04], [0.46, 3.04], [0.45, 3.13], [-0.34, 3.13]]);
 }, { w: 2.8, h: 3.6, name: 'farmer' });
 // a brown hare-ish rabbit sitting up, facing right: long ears, a cotton tail
 const rabbitPiece = (fur = '#a07a56', dark = '#6e4e34') => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink(dark); D.ell(g, -0.3, 0.16, 0.42, 0.16); D.ell(g, 0.32, 0.1, 0.2, 0.1);
-  g.fillStyle = ink(fur); D.ell(g, -0.12, 0.55, 0.62, 0.5);
-  g.fillStyle = ink('#f3ece0'); D.ell(g, -0.74, 0.62, 0.17, 0.17);
-  g.fillStyle = ink(fur); D.ell(g, 0.42, 0.98, 0.32, 0.28);
-  g.fillStyle = ink(fur); D.poly(g, [[0.22, 1.12], [0.1, 1.95], [0.24, 2.0], [0.4, 1.2]]); D.poly(g, [[0.4, 1.16], [0.48, 1.98], [0.62, 1.96], [0.56, 1.14]]);
-  g.fillStyle = ink('#e8b4a8', 'print'); D.poly(g, [[0.25, 1.2], [0.17, 1.84], [0.24, 1.86], [0.34, 1.22]]); D.poly(g, [[0.45, 1.2], [0.51, 1.84], [0.57, 1.82], [0.52, 1.2]]);
-  g.fillStyle = ink('#f3ece0'); D.ell(g, 0.12, 0.42, 0.26, 0.3);
-  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.5, 1.04, 0.05, 0.055); D.ell(g, 0.73, 0.94, 0.04, 0.03);
-  g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, 0.51, 1.06, 0.016, 0.016);
+  g.fillStyle = ink('#f3ece0'); D.ell(g, -0.72, 0.5, 0.18, 0.17);
+  g.fillStyle = ink(dark); curve(g, [[0.36, 1.2], [0.42, 1.68], [0.56, 1.96], [0.66, 1.64], [0.6, 1.18]]); curve(g, [[0.2, 0.5], [0.44, 0.5], [0.46, 0.14], [0.6, 0.08], [0.58, 0, 1], [0.24, 0, 1]]);
+  g.fillStyle = ink(fur); curve(g, [[-0.7, 0.4], [-0.56, 0.84], [-0.14, 1.06], [0.24, 1.08], [0.44, 0.86], [0.36, 0.42], [0.1, 0.16], [-0.44, 0.1]]);
+  g.fillStyle = ink('#f3ece0'); curve(g, [[0.2, 0.86], [0.46, 0.78], [0.44, 0.44], [0.24, 0.22], [0.08, 0.42], [0.1, 0.68]]);
+  g.fillStyle = ink(shade(fur, -0.06)); curve(g, [[-0.62, 0.3], [-0.46, 0.66], [-0.1, 0.62], [0.06, 0.28], [0.24, 0.12], [0.22, 0, 1], [-0.44, 0, 1]]);
+  g.fillStyle = ink(fur); curve(g, [[0.22, 0.66], [0.4, 0.66], [0.38, 0.2], [0.5, 0.1], [0.48, 0.02, 1], [0.2, 0.02, 1], [0.22, 0.3]]);
+  g.fillStyle = ink(fur); curve(g, [[0.1, 1.0], [0.18, 1.24], [0.44, 1.32], [0.68, 1.18], [0.78, 0.98], [0.64, 0.8], [0.36, 0.74], [0.16, 0.82]]);
+  g.fillStyle = ink(fur); curve(g, [[0.16, 1.16], [0.0, 1.62], [0.06, 2.02], [0.28, 1.78], [0.38, 1.24]]);
+  g.fillStyle = ink('#e8b4a8', 'print'); curve(g, [[0.2, 1.28], [0.08, 1.62], [0.1, 1.88], [0.22, 1.7], [0.29, 1.3]]);
+  g.fillStyle = ink('#f3ece0', 'print'); D.ell(g, 0.64, 0.92, 0.12, 0.09); beastEye(g, ink, 0.5, 1.08, 0.055);
+  g.fillStyle = ink('#c2706a', 'print'); D.ell(g, 0.76, 1.0, 0.035, 0.028); g.fillStyle = ink(dark, 'print'); furMarks(g, [[-0.36, 0.86], [-0.1, 0.92], [-0.42, 0.42], [-0.2, 0.44]], 0.14);
 }, { w: 1.8, h: 2.2, name: 'rabbit' });
 // a hen facing right: a plump white body, a red comb and wattle, a fan of tail feathers, yellow legs
 const henPiece = (body = '#f4efe4', wing = '#ddd2bd') => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#d9a032'); D.rect(g, -0.14, 0, 0.07, 0.45, 0.02); D.rect(g, 0.14, 0, 0.07, 0.45, 0.02); D.rect(g, -0.22, 0, 0.22, 0.05, 0.02); D.rect(g, 0.06, 0, 0.22, 0.05, 0.02);
-  g.fillStyle = ink(shade(body, -0.06)); D.poly(g, [[-0.5, 0.75], [-0.95, 1.35], [-0.7, 1.4], [-0.4, 1.05]]);
-  g.fillStyle = ink(body); D.ell(g, -0.05, 0.78, 0.6, 0.42); D.ell(g, 0.42, 1.12, 0.24, 0.3);
-  g.fillStyle = ink(wing); D.ell(g, -0.14, 0.82, 0.36, 0.22);
-  g.fillStyle = ink('#c8362a'); D.ell(g, 0.36, 1.44, 0.07, 0.08); D.ell(g, 0.47, 1.45, 0.07, 0.08); D.ell(g, 0.56, 1.39, 0.06, 0.07); D.ell(g, 0.6, 0.98, 0.06, 0.08);
-  g.fillStyle = ink('#e3a32e'); D.poly(g, [[0.6, 1.14], [0.8, 1.08], [0.6, 1.02]]);
-  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.48, 1.18, 0.04, 0.04);
-  g.fillStyle = ink(shade(wing, -0.18), 'print'); for (let i = 0; i < 3; i++) D.rect(g, -0.34 + i * 0.14, 0.72, 0.03, 0.18, 0.01);
+  g.fillStyle = ink('#d9a032'); for (const x of [-0.2, 0.2]) { D.rect(g, x, 0, 0.09, 0.45, 0.03); D.poly(g, [[x - 0.05, 0], [x + 0.21, 0], [x + 0.09, 0.09], [x, 0.09]]); }
+  g.fillStyle = ink('#c8362a'); D.ell(g, 0.36, 1.42, 0.08, 0.09); D.ell(g, 0.48, 1.46, 0.08, 0.1); D.ell(g, 0.59, 1.39, 0.07, 0.08);
+  g.fillStyle = ink(shade(wing, -0.1)); for (const [a, L] of [[2.75, 0.62], [2.45, 0.7], [2.15, 0.62]]) P2.fillLeaf(g, -0.46, 0.92, L, a, 0.26);
+  g.fillStyle = ink(body); curve(g, [[-0.72, 1.06], [-0.4, 1.02], [0.0, 0.98], [0.24, 1.16], [0.32, 1.4], [0.54, 1.42], [0.68, 1.2], [0.62, 0.92], [0.5, 0.6], [0.16, 0.38], [-0.24, 0.38], [-0.58, 0.62]]);
+  g.fillStyle = ink(wing); curve(g, [[0.2, 0.86], [-0.1, 0.96], [-0.44, 0.86], [-0.66, 0.68, 1], [-0.4, 0.62], [-0.3, 0.52, 1], [0.0, 0.54], [0.2, 0.66]]);
+  g.fillStyle = ink('#c8362a'); D.ell(g, 0.62, 0.98, 0.07, 0.1);
+  g.fillStyle = ink('#e3a32e'); curve(g, [[0.6, 1.24], [0.74, 1.2], [0.88, 1.1, 1], [0.72, 1.08], [0.6, 1.08]]);
+  beastEye(g, ink, 0.52, 1.24, 0.045); g.fillStyle = ink('#e8a8a0', 'print'); D.ell(g, 0.5, 1.12, 0.06, 0.035);
+  g.fillStyle = ink(shade(wing, -0.18), 'print'); furMarks(g, [[0.04, 0.82], [-0.16, 0.86], [-0.06, 0.68], [-0.28, 0.72]], 0.17); g.fillStyle = ink(shade(body, -0.12), 'print'); furMarks(g, [[0.34, 0.86], [0.46, 0.76], [0.36, 0.62]], 0.12, 4.4);
 }, { w: 2.0, h: 1.7, name: 'hen' });
 const eggPiece = () => P2.drawnPiece((g, ink) => { g.fillStyle = ink('#f6ead2'); D.ell(g, 0, 0.3, 0.22, 0.3); g.fillStyle = ink('#fffaf0', 'print'); D.ell(g, -0.07, 0.4, 0.05, 0.08); g.fillStyle = ink('#d9c29a', 'print'); D.ell(g, 0.06, 0.18, 0.03, 0.03); }, { w: 0.6, h: 0.7, name: 'egg' });
 // a carrot still in the ground: feathery tops and an orange shoulder; and the pulled carrot that flies to her bag
@@ -788,32 +811,38 @@ Object.assign(K, {
 });
 // the cave bat: a soot-violet bat facing right, wings spread, round ears, yellow eyes
 const batPiece = () => P2.drawnPiece((g, ink) => {
-  const wing = (s) => [[0, 0.95], [s * 0.5, 1.35], [s * 1.0, 1.55], [s * 1.5, 1.45], [s * 1.38, 1.05], [s * 1.12, 1.18], [s * 0.95, 0.82], [s * 0.7, 0.98], [s * 0.5, 0.7]];
-  g.fillStyle = ink('#6a5670'); D.poly(g, wing(-1)); D.poly(g, wing(1));
-  g.fillStyle = ink('#4a3a4e'); D.ell(g, 0, 0.88, 0.42, 0.4); D.ell(g, 0.42, 1.08, 0.3, 0.27);
-  D.poly(g, [[0.24, 1.25], [0.28, 1.6], [0.44, 1.3]]); D.poly(g, [[0.46, 1.3], [0.62, 1.6], [0.64, 1.24]]);
-  g.fillStyle = ink('#3a2c3e', 'print'); for (const s of [-1, 1]) for (const k of [0.55, 0.95, 1.3]) D.poly(g, [[s * 0.2, 1.0], [s * k, 1.45 - k * 0.15], [s * (k + 0.04), 1.43 - k * 0.15], [s * 0.22, 0.96]]);
-  g.fillStyle = ink('#e9c34a', 'print'); D.ell(g, 0.55, 1.12, 0.06, 0.06);
-  g.fillStyle = ink('#f3e7cb', 'print'); D.poly(g, [[0.6, 0.9], [0.66, 0.9], [0.63, 0.8]]);
-  g.fillStyle = ink('#4a3a4e'); D.rect(g, -0.12, 0.38, 0.06, 0.2, 0.02); D.rect(g, 0.06, 0.38, 0.06, 0.2, 0.02);
-}, { w: 3.2, h: 1.7, name: 'bat' });
+  const wing = (s) => [[0, 0.72], [s * 0.1, 1.1], [s * 0.42, 1.34], [s * 0.78, 1.6, 1], [s * 1.2, 1.5], [s * 1.54, 1.08, 1], [s * 1.28, 1.08], [s * 1.12, 0.78, 1], [s * 0.88, 0.92], [s * 0.68, 0.62, 1], [s * 0.42, 0.78]];
+  g.fillStyle = ink('#6a5670'); curve(g, wing(-1)); curve(g, wing(1));
+  g.fillStyle = ink('#3a2c3e', 'print'); for (const s of [-1, 1]) for (const [x, y] of [[1.5, 1.1], [1.12, 0.8], [0.68, 0.66]]) P2.fillLimb(g, s * 0.78, 1.55, s * (0.78 + x) / 2, (1.62 + y) / 2, s * x, y, 0.045, 0.02);
+  g.fillStyle = ink('#3e2f42'); D.rect(g, -0.14, 0.26, 0.07, 0.24, 0.03); D.rect(g, 0.08, 0.26, 0.07, 0.24, 0.03);
+  g.fillStyle = ink('#4a3a4e'); curve(g, [[-0.36, 0.84], [-0.2, 1.14], [0.2, 1.14], [0.36, 0.84], [0.22, 0.48], [0, 0.38], [-0.22, 0.48]]);
+  g.fillStyle = ink('#4a3a4e'); curve(g, [[-0.26, 1.2], [-0.34, 1.48], [-0.28, 1.68, 1], [-0.1, 1.5], [-0.02, 1.34]]); curve(g, [[0.38, 1.2], [0.46, 1.48], [0.4, 1.68, 1], [0.22, 1.5], [0.14, 1.34]]);
+  g.fillStyle = ink('#57455c'); curve(g, [[-0.32, 1.14], [-0.2, 1.38], [0.06, 1.44], [0.32, 1.38], [0.44, 1.14], [0.3, 0.92], [0.06, 0.86], [-0.18, 0.92]]);
+  g.fillStyle = ink('#b88a9a', 'print'); D.ell(g, -0.24, 1.48, 0.04, 0.1, 0.3); D.ell(g, 0.36, 1.48, 0.04, 0.1, -0.3); D.ell(g, 0.08, 1.1, 0.07, 0.045);
+  g.fillStyle = ink('#8a7690', 'print'); D.ell(g, 0, 0.68, 0.18, 0.2);
+  g.fillStyle = ink('#e9c34a', 'print'); D.ell(g, -0.1, 1.2, 0.085, 0.09); D.ell(g, 0.24, 1.2, 0.085, 0.09);
+  g.fillStyle = ink('#1a1008', 'print'); D.ell(g, -0.08, 1.2, 0.04, 0.055); D.ell(g, 0.26, 1.2, 0.04, 0.055); D.rect(g, -0.04, 0.98, 0.24, 0.03, 0.015);
+  g.fillStyle = ink('#fff8e6', 'print'); D.poly(g, [[-0.02, 0.99], [0.05, 0.99], [0.015, 0.89]]); D.poly(g, [[0.11, 0.99], [0.18, 0.99], [0.145, 0.89]]);
+}, { w: 3.2, h: 1.75, name: 'bat' });
 // the valley's ranger: a tall woman in a green cloak and a felt hat with a red feather, a horn on her hip, facing right
 const rangerPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#3a2a1a'); D.ell(g, -0.28, 0.12, 0.26, 0.12); D.ell(g, 0.3, 0.12, 0.26, 0.12);
-  g.fillStyle = ink('#5a4a32'); D.rect(g, -0.42, 0.14, 0.32, 1.1, 0.08); D.rect(g, 0.08, 0.14, 0.32, 1.1, 0.08);
-  g.fillStyle = ink('#3f5a3c'); D.poly(g, [[-0.9, 0.5], [-0.5, 2.6], [0.1, 2.7], [-0.1, 0.4]]);
-  g.fillStyle = ink('#b88a5a'); D.poly(g, [[-0.5, 1.1], [0.55, 1.1], [0.45, 2.5], [-0.42, 2.5]]);
-  g.fillStyle = ink('#6b4329'); D.rect(g, -0.5, 1.35, 1.05, 0.16, 0.04);
-  g.fillStyle = ink('#f3e7cb'); D.poly(g, [[0.3, 1.0], [0.62, 0.86], [0.78, 1.2], [0.5, 1.28]]);
-  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.1, 2.85, 0.3, 0.32);
-  g.fillStyle = ink('#a8542f'); D.ell(g, -0.16, 2.78, 0.2, 0.3); D.poly(g, [[-0.3, 2.6], [-0.1, 2.6], [-0.3, 1.9], [-0.42, 1.95]]);
-  g.fillStyle = ink('#4f6e4a'); D.ell(g, 0.06, 3.08, 0.8, 0.12); D.poly(g, [[-0.34, 3.08], [0.42, 3.08], [0.3, 3.5], [-0.22, 3.5]]);
-  g.fillStyle = ink('#c8432f'); D.poly(g, [[-0.2, 3.3], [-0.68, 3.82], [-0.56, 3.86], [-0.1, 3.42]]);
-  g.fillStyle = ink('#3f5a3c'); D.poly(g, [[0.35, 2.4], [0.58, 2.46], [0.82, 1.7], [0.6, 1.62]]);
-  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.74, 1.62, 0.11, 0.1);
-  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.28, 2.9, 0.04, 0.045);
-  g.fillStyle = ink('#d98a78', 'print'); D.ell(g, 0.24, 2.74, 0.06, 0.05);
-}, { w: 2.0, h: 3.9, name: 'ranger' });
+  g.fillStyle = ink('#3a2a1a'); for (const x of [-0.28, 0.28]) curve(g, [[x - 0.17, 0, 1], [x - 0.17, 0.62], [x + 0.17, 0.62], [x + 0.14, 0.24], [x + 0.28, 0.1], [x + 0.28, 0, 1]]);
+  g.fillStyle = ink('#5a4a32'); for (const x of [-0.27, 0.27]) curve(g, [[x - 0.15, 0.56, 1], [x + 0.15, 0.56, 1], [x + 0.19, 1.24], [x - 0.19, 1.24]]);
+  g.fillStyle = ink('#3f5a3c'); curve(g, [[-0.34, 2.56], [-0.66, 1.8], [-0.92, 0.6, 1], [-0.68, 0.5], [-0.5, 0.42, 1], [-0.3, 0.5], [-0.12, 0.42, 1], [0.04, 1.6], [0.2, 2.6]]);
+  g.fillStyle = ink('#b88a5a'); curve(g, [[-0.5, 1.02, 1], [0.0, 0.96], [0.56, 1.02, 1], [0.44, 1.5], [0.5, 2.1], [0.4, 2.48], [0, 2.58], [-0.38, 2.46], [-0.46, 2.0], [-0.4, 1.5]]);
+  g.fillStyle = ink('#6b4329'); curve(g, [[-0.44, 1.36], [0.02, 1.32], [0.49, 1.36], [0.47, 1.52], [0.02, 1.48], [-0.42, 1.52]]);
+  g.fillStyle = ink('#e9c39b'); D.rect(g, -0.04, 2.44, 0.24, 0.2, 0.05); curve(g, [[-0.2, 2.86], [-0.12, 3.1], [0.34, 3.1], [0.37, 2.92], [0.47, 2.84], [0.38, 2.76], [0.3, 2.6], [0.08, 2.54], [-0.12, 2.64]]);
+  g.fillStyle = ink('#a8542f'); curve(g, [[-0.34, 3.08], [0.08, 3.1], [0.02, 2.9], [-0.06, 2.72], [-0.12, 2.5], [-0.3, 2.56], [-0.38, 2.8]]); curve(g, [[-0.34, 2.64], [-0.12, 2.6], [-0.1, 2.36], [-0.16, 2.1], [-0.3, 1.8, 1], [-0.36, 2.1], [-0.38, 2.4]]);
+  g.fillStyle = ink('#4f6e4a'); curve(g, [[-0.78, 3.12, 1], [-0.3, 3.2], [0.4, 3.2], [0.94, 3.02, 1], [0.4, 3.0], [-0.3, 2.98]]); curve(g, [[-0.36, 3.1, 1], [-0.3, 3.4], [-0.1, 3.54], [0.16, 3.46], [0.4, 3.3], [0.44, 3.1, 1]]);
+  g.fillStyle = ink('#c8432f'); curve(g, [[-0.16, 3.26], [-0.4, 3.44], [-0.62, 3.84, 1], [-0.3, 3.66], [-0.06, 3.38]]);
+  g.fillStyle = ink('#3f5a3c'); P2.fillLimb(g, 0.36, 2.3, 0.76, 2.0, 0.72, 1.6, 0.3, 0.2);
+  g.fillStyle = ink('#f3e7cb'); D.poly(g, [[0.5, 1.2], [0.86, 1.08], [1.0, 1.44], [0.64, 1.56]]);
+  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.72, 1.48, 0.12, 0.11);
+  beastEye(g, ink, 0.24, 2.92, 0.04); g.fillStyle = ink('#7a3a20', 'print'); P2.fillLimb(g, 0.16, 3.0, 0.24, 3.04, 0.33, 3.0, 0.025, 0.02); P2.fillLimb(g, 0.2, 2.68, 0.27, 2.65, 0.34, 2.7, 0.022, 0.02);
+  g.fillStyle = ink('#d98a78', 'print'); D.ell(g, 0.15, 2.78, 0.06, 0.045);
+  g.fillStyle = ink('#e8c860', 'print'); D.rect(g, -0.02, 1.35, 0.13, 0.13, 0.03); g.fillStyle = ink('#2f4a30', 'print'); D.poly(g, [[-0.35, 3.13], [0.43, 3.13], [0.42, 3.2], [-0.34, 3.2]]);
+  g.fillStyle = ink('#8a6240', 'print'); P2.fillLimb(g, -0.3, 2.4, 0.1, 2.0, 0.42, 1.56, 0.07, 0.07); g.fillStyle = ink('#b05a40', 'print'); P2.fillLimb(g, 0.62, 1.26, 0.74, 1.3, 0.84, 1.2, 0.025, 0.025);
+}, { w: 2.1, h: 3.9, name: 'ranger' });
 // ---- the giant: a papertoy of six cards on joints (legs, body, arms, head) so he can stomp, throw, sit and nod.
 // Drawn facing the page; his right foot carries the thorn that started it all.
 const giantHead = (mood) => P2.drawnPiece((g, ink) => {
@@ -886,8 +915,6 @@ const giantSleep = () => P2.drawnPiece((g, ink) => {
 // the ice spirit, its frost shards and icicles; the lantern on her belt. A lit part (P.glow) shines in its own colour.
 const MC = { rock: '#544c5e', rockLight: '#6b6377', rockDark: '#3a3342', crystal: '#b9a6d6', crystalB: '#8fd0e0', timber: '#7a5634', timberDark: '#56391f' };
 const glowy = ([pts, paint], fn) => [pts, (P) => { paint(P); P.glow((g) => fn(g)); }];
-// a limb: a tapered strip from (x0, y0) to (x1, y1), w wide at its root
-const limb = (g, x0, y0, x1, y1, w) => { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1, nx = -dy / L * w / 2, ny = dx / L * w / 2; D.poly(g, [[x0 + nx, y0 + ny], [x1 + nx * 0.6, y1 + ny * 0.6], [x1 - nx * 0.6, y1 - ny * 0.6], [x0 - nx, y0 - ny]]); };
 const shardPoly = (x, h, w, lean) => [[x - w / 2, 0], [x + w / 2, 0], [x + w / 2 + lean * 0.6, h * 0.8], [x + lean, h], [x - w / 2 + lean * 0.6, h * 0.8]];
 Object.assign(K, {
   // a rock ledge facing the page: the maze's walls that run across it (low, so she stays in view behind them)
@@ -978,16 +1005,17 @@ Object.assign(K, {
 // twice the size and carries violet crystals on its back
 const SPIDER_COAT = { body: '#6d6775', dark: '#3f3a48', light: '#8a8494', eye: '#e0442a', name: 'spider' };
 const spiderPiece = (k = SPIDER_COAT) => P2.drawnPiece((g, ink) => {
-  const hips = [[-0.1, 0.78], [0.12, 0.8], [0.3, 0.8], [0.48, 0.78]], knees = [[-1.35, 1.38], [-0.62, 1.52], [0.95, 1.5], [1.55, 1.3]], feet = [[-1.72, 0], [-0.95, 0], [1.05, 0], [1.72, 0]];
-  g.fillStyle = ink(k.dark); for (let i = 0; i < 4; i++) { const [hx, hy] = hips[i], [kx, ky] = knees[i], [fx] = feet[i]; limb(g, hx, hy, kx * 0.85, ky * 0.92, 0.16); limb(g, kx * 0.85, ky * 0.92, fx * 0.88 + 0.05, 0, 0.12); }
-  g.fillStyle = ink(k.body); D.ell(g, -0.55, 0.98, 0.78, 0.62);
-  g.fillStyle = ink(k.light); D.ell(g, -0.72, 1.22, 0.45, 0.26);
+  g.fillStyle = ink(shade(k.dark, -0.12)); for (const [hx, cx, fx] of [[0.2, -1.1, -1.5], [0.3, -0.3, -0.72], [0.5, 1.05, 0.98], [0.6, 1.5, 1.44]]) P2.fillLimb(g, hx, 0.8, cx, 2.2, fx, 0, 0.17, 0.07);
+  g.fillStyle = ink(k.body); curve(g, [[-1.4, 0.9], [-1.24, 1.42], [-0.7, 1.68], [-0.14, 1.48], [0.1, 1.0], [-0.16, 0.56], [-0.7, 0.36], [-1.22, 0.5]]);
+  g.fillStyle = ink(k.light); curve(g, [[-1.18, 1.36], [-0.7, 1.62], [-0.24, 1.42], [-0.6, 1.36], [-0.96, 1.2]]);
+  g.fillStyle = ink(k.dark, 'print'); for (const [x, y, r] of [[-0.98, 1.02, 0.13], [-0.62, 1.1, 0.16], [-0.26, 1.04, 0.12], [-0.76, 0.7, 0.1], [-0.42, 0.7, 0.09]]) D.poly(g, [[x - r, y], [x, y + r * 1.1], [x + r, y], [x, y - r * 1.1]]);
   if (k.crystals) { g.fillStyle = ink(k.crystals); for (const [x, h, w, lean] of [[-1.0, 0.62, 0.22, -0.2], [-0.62, 0.86, 0.26, 0.0], [-0.24, 0.6, 0.22, 0.22]]) D.poly(g, shardPoly(x, h, w, lean).map(([px, py]) => [px, py + 1.42 - Math.abs(x + 0.6) * 0.3])); }
-  g.fillStyle = ink(k.body); D.ell(g, 0.5, 0.86, 0.5, 0.4);
-  g.fillStyle = ink(shade(k.dark, 0.1)); for (let i = 0; i < 4; i++) { const [hx, hy] = hips[i], [kx, ky] = knees[i], [fx] = feet[i]; limb(g, hx + 0.12, hy - 0.06, kx, ky, 0.14); limb(g, kx, ky, fx, 0, 0.1); }
-  g.fillStyle = ink(k.dark); D.poly(g, [[0.82, 0.62], [0.96, 0.6], [0.9, 0.36]]); D.poly(g, [[0.66, 0.6], [0.8, 0.58], [0.72, 0.38]]);
-  g.fillStyle = ink(k.eye, 'print'); for (const [x, y, rr] of [[0.82, 1.0, 0.07], [0.68, 1.06, 0.06], [0.9, 0.9, 0.05], [0.74, 0.94, 0.045]]) D.ell(g, x, y, rr, rr);
-  g.fillStyle = ink('#2a2430', 'print'); for (let i = 0; i < 4; i++) D.ell(g, -0.95 + i * 0.28, 0.9 + (i % 2) * 0.12, 0.07, 0.05);
+  g.fillStyle = ink(shade(k.body, 0.06)); curve(g, [[0.02, 0.86], [0.18, 1.18], [0.54, 1.28], [0.92, 1.1], [1.02, 0.8], [0.8, 0.54], [0.4, 0.48], [0.1, 0.6]]);
+  g.fillStyle = ink(k.dark); for (const [hx, cx, fx] of [[0.26, -1.35, -1.78], [0.4, -0.5, -0.3], [0.56, 1.3, 1.2], [0.68, 1.85, 1.76]]) P2.fillLimb(g, hx, 0.7, cx, 2.35, fx, 0, 0.18, 0.07);
+  g.fillStyle = ink(k.light); curve(g, [[0.8, 0.66], [0.98, 0.62], [0.98, 0.44], [0.86, 0.28, 1], [0.8, 0.46]]); curve(g, [[0.6, 0.6], [0.78, 0.58], [0.76, 0.42], [0.64, 0.26, 1], [0.58, 0.44]]);
+  g.fillStyle = ink('#1c1620', 'print'); D.ell(g, 0.78, 0.96, 0.22, 0.15);
+  g.fillStyle = ink(k.eye, 'print'); for (const [x, y, rr] of [[0.86, 0.98, 0.075], [0.69, 1.0, 0.065], [0.94, 0.88, 0.04], [0.76, 0.86, 0.04]]) D.ell(g, x, y, rr, rr);
+  g.fillStyle = ink('#ffe6d0', 'print'); D.ell(g, 0.88, 1.0, 0.022, 0.022); D.ell(g, 0.71, 1.02, 0.02, 0.02);
 }, { w: 3.7, h: k.crystals ? 2.6 : 2.0, name: k.name });
 // the marsh witch facing right: a stooped crone in a green shawl and a crooked hat, a gnarled stick, a bottle at her belt
 const witchPiece = () => P2.drawnPiece((g, ink) => {
@@ -1135,28 +1163,30 @@ const eagleBodyPiece = () => P2.drawnPiece((g, ink) => {
 }, { w: 1.7, h: 3.3, name: 'eagleBody' });
 // one wing, the shoulder at its right end (mirrored for the other): coverts, then long flight feathers, fingered tips
 const eagleWingPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#3e2818'); D.poly(g, [[2.2, 1.7], [0.6, 2.06], [-1.0, 2.1], [-1.8, 1.96], [-2.36, 1.9], [-2.0, 1.66], [-2.44, 1.56], [-2.04, 1.38], [-2.4, 1.2], [-1.96, 1.1], [-2.2, 0.86], [-1.7, 0.86],
-    [-1.4, 0.54], [-1.0, 0.7], [-0.7, 0.4], [-0.4, 0.66], [-0.06, 0.34], [0.2, 0.62], [0.56, 0.36], [0.82, 0.68], [1.2, 0.5], [1.5, 0.86], [2.2, 1.0]]);
-  g.fillStyle = ink('#6a4628'); D.poly(g, [[2.2, 1.7], [0.6, 2.04], [-0.9, 2.04], [-1.0, 1.6], [0.0, 1.3], [1.2, 1.2], [2.2, 1.1]]);
-  g.fillStyle = ink('#a87a3a', 'print'); D.poly(g, [[2.1, 1.66], [0.6, 1.98], [-0.6, 1.98], [0.4, 1.8], [1.6, 1.56]]);
-  g.fillStyle = ink('#2a1a10', 'print'); for (let i = 0; i < 8; i++) { const x = -1.8 + i * 0.44; D.rect(g, x, 0.7 + Math.abs(i - 3.5) * 0.02, 0.04, 0.5, 0.02); }
-  g.fillStyle = ink('#4e3220', 'print'); for (let i = 0; i < 6; i++) D.ell(g, -0.6 + i * 0.5, 1.5, 0.2, 0.08);
+  g.fillStyle = ink('#3e2818'); for (const [x, y, a, L] of [[-1.3, 1.78, 2.98, 1.12], [-1.3, 1.68, 3.16, 1.16], [-1.24, 1.56, 3.36, 1.16], [-1.1, 1.46, 3.58, 1.1], [-0.9, 1.4, 3.82, 1.1], [-0.6, 1.36, 4.06, 1.08], [-0.24, 1.34, 4.26, 1.06], [0.16, 1.32, 4.4, 1.0], [0.56, 1.32, 4.5, 0.96], [0.96, 1.32, 4.58, 0.88], [1.36, 1.34, 4.64, 0.8], [1.76, 1.36, 4.68, 0.7]]) P2.fillLeaf(g, x, y, L, a, 0.32);
+  curve(g, [[2.2, 1.72, 1], [1.4, 1.9], [0.4, 2.08], [-0.8, 2.1], [-1.6, 1.94], [-1.5, 1.6], [-0.8, 1.2], [0.4, 1.0], [1.4, 1.0], [2.2, 1.04, 1]]);
+  g.fillStyle = ink('#6a4628'); curve(g, [[2.2, 1.72, 1], [1.4, 1.9], [0.4, 2.06], [-0.8, 2.07], [-1.46, 1.92], [-1.0, 1.62], [0.2, 1.36], [1.4, 1.28], [2.2, 1.24, 1]]);
+  g.fillStyle = ink('#a87a3a', 'print'); curve(g, [[2.1, 1.7], [1.4, 1.84], [0.4, 2.0], [-0.8, 2.0], [0.3, 1.84], [1.4, 1.68]]);
+  g.fillStyle = ink('#24160c', 'print'); for (const [x, y, a] of [[-1.5, 1.78, 2.98], [-1.5, 1.6, 3.2], [-1.4, 1.42, 3.4], [-1.24, 1.24, 3.62], [-0.98, 1.1, 3.86], [-0.68, 0.98, 4.08], [-0.34, 0.92, 4.26], [0.08, 0.9, 4.4], [0.5, 0.9, 4.5], [0.92, 0.92, 4.58], [1.34, 0.94, 4.64], [1.72, 0.96, 4.68]]) P2.fillLimb(g, x, y, x + Math.cos(a) * 0.3, y + Math.sin(a) * 0.3, x + Math.cos(a) * 0.55, y + Math.sin(a) * 0.55, 0.03, 0.015);
+  g.fillStyle = ink('#4e3220', 'print'); for (const [x, y, a] of [[-0.8, 1.76, 3.6], [-0.4, 1.68, 3.8], [0, 1.62, 4.0], [0.4, 1.58, 4.2], [0.8, 1.54, 4.3], [1.2, 1.52, 4.4], [1.6, 1.5, 4.5]]) P2.fillLeaf(g, x, y, 0.34, a, 0.4);
 }, { w: 5.0, h: 2.3, name: 'eagleWing' });
 // the eagle standing, facing right: yellow legs and talons, an upright brown body under folded wings, a golden head
 // with a hooked beak and a hard bright eye
 const eaglePerchPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#e8b83a'); D.rect(g, -0.32, 0.1, 0.16, 0.9, 0.05); D.rect(g, 0.16, 0.1, 0.16, 0.9, 0.05);
-  for (const x of [-0.24, 0.24]) D.poly(g, [[x - 0.36, 0], [x + 0.42, 0], [x + 0.3, 0.16], [x - 0.3, 0.16]]);
-  g.fillStyle = ink('#4a3020'); D.poly(g, [[-0.6, 1.4], [-1.36, 0.36], [-0.9, 0.3], [-0.36, 1.0]]);
-  g.fillStyle = ink('#5a3a22'); D.ell(g, 0.04, 1.86, 0.8, 1.06);
-  g.fillStyle = ink('#3e2818'); D.poly(g, [[-0.66, 2.5], [0.4, 2.36], [0.3, 1.4], [-0.5, 0.7], [-1.1, 0.8], [-0.86, 1.6]]);
-  g.fillStyle = ink('#c79a4e'); D.ell(g, 0.36, 3.12, 0.56, 0.5); D.poly(g, [[-0.2, 2.9], [0.4, 2.6], [0.66, 2.9], [0.2, 3.3]]);
-  g.fillStyle = ink('#e8b83a'); D.poly(g, [[0.8, 3.24], [1.34, 3.1], [1.36, 2.84], [1.2, 2.94], [0.82, 2.96]]);
-  g.fillStyle = ink('#2a1a10', 'print'); D.poly(g, [[1.22, 2.98], [1.36, 2.84], [1.34, 3.04]]);
-  g.fillStyle = ink('#f0a020', 'print'); D.ell(g, 0.62, 3.2, 0.1, 0.09); g.fillStyle = ink('#1a0e06', 'print'); D.ell(g, 0.64, 3.2, 0.05, 0.06); D.poly(g, [[0.38, 3.36], [0.82, 3.34], [0.78, 3.4]]);
-  g.fillStyle = ink('#a87a3a', 'print'); D.ell(g, 0.1, 3.3, 0.34, 0.18);
-  g.fillStyle = ink('#2a1a10', 'print'); for (let i = 0; i < 4; i++) D.rect(g, -0.7 + i * 0.22, 1.0 + i * 0.3, 0.5, 0.04, 0.02);
-  g.fillStyle = ink('#efe4c6', 'print'); D.poly(g, [[-1.28, 0.4], [-0.96, 0.36], [-1.0, 0.5], [-1.2, 0.5]]);
+  g.fillStyle = ink('#e8b83a'); for (const x of [-0.28, 0.3]) { D.rect(g, x - 0.09, 0.08, 0.18, 0.7, 0.05); curve(g, [[x - 0.16, 0, 1], [x - 0.12, 0.16], [x + 0.08, 0.18], [x + 0.24, 0.12], [x + 0.29, 0, 1], [x + 0.17, 0.05], [x + 0.06, 0, 1], [x - 0.06, 0.05]]); }
+  g.fillStyle = ink('#3e2818'); curve(g, [[-0.5, 1.3], [-1.0, 0.8], [-1.38, 0.26, 1], [-1.0, 0.3], [-0.72, 0.3, 1], [-0.3, 0.9]]);
+  g.fillStyle = ink('#4e3220'); curve(g, [[-0.56, 1.1], [-0.02, 1.1], [-0.08, 0.7], [-0.2, 0.4, 1], [-0.42, 0.66]]); curve(g, [[0.02, 1.1], [0.62, 1.1], [0.46, 0.66], [0.3, 0.4, 1], [0.12, 0.7]]);
+  g.fillStyle = ink('#5a3a22'); curve(g, [[-0.62, 1.7], [-0.42, 2.5], [0.1, 2.96], [0.62, 2.7], [0.86, 2.0], [0.72, 1.2], [0.2, 0.84], [-0.36, 1.0]]);
+  g.fillStyle = ink('#3e2818'); curve(g, [[-0.5, 2.5], [-0.02, 2.56], [0.3, 2.1], [0.1, 1.5], [-0.3, 1.06], [-0.7, 0.7], [-1.14, 0.62, 1], [-1.0, 1.2], [-0.82, 1.9]]);
+  g.fillStyle = ink('#6a4628'); curve(g, [[-0.44, 2.44], [-0.02, 2.5], [0.24, 2.12], [-0.06, 1.86], [-0.5, 1.8], [-0.7, 2.0]]);
+  g.fillStyle = ink('#c79a4e'); curve(g, [[-0.3, 2.62, 1], [-0.16, 3.2], [0.2, 3.58], [0.66, 3.54], [0.9, 3.2], [0.84, 2.86], [0.66, 2.62, 1], [0.44, 2.7], [0.24, 2.44, 1], [0.02, 2.62]]);
+  g.fillStyle = ink('#e8b83a'); curve(g, [[0.8, 3.3], [1.14, 3.3], [1.38, 3.06], [1.34, 2.78, 1], [1.14, 2.94], [0.8, 2.96]]);
+  g.fillStyle = ink('#2a1a10', 'print'); curve(g, [[1.24, 3.14], [1.37, 3.04], [1.34, 2.8, 1], [1.24, 2.96]]); P2.fillLimb(g, 0.76, 3.04, 0.96, 3.0, 1.14, 3.04, 0.03, 0.02); D.poly(g, [[0.44, 3.42], [0.86, 3.32], [0.84, 3.38], [0.46, 3.5]]);
+  beastEye(g, ink, 0.64, 3.24, 0.085, '#f0a020');
+  g.fillStyle = ink('#a87a3a', 'print'); furMarks(g, [[0.16, 3.3], [0.02, 3.06], [0.28, 3.02], [0.16, 2.84], [0.44, 2.88]], 0.24, 4.3);
+  g.fillStyle = ink('#24160c', 'print'); for (const [x, y] of [[0.02, 1.76], [-0.16, 1.5], [-0.36, 1.26], [-0.3, 1.68], [-0.52, 1.42], [-0.7, 1.1]]) P2.fillLimb(g, x, y, x - 0.2, y - 0.14, x - 0.36, y - 0.4, 0.04, 0.02);
+  g.fillStyle = ink('#3e2818', 'print'); furMarks(g, [[0.5, 2.3], [0.62, 2.0], [0.44, 1.9], [0.6, 1.6], [0.42, 1.5], [0.36, 1.2]], 0.18, 4.6, 0.24);
+  g.fillStyle = ink('#efe4c6', 'print'); curve(g, [[-1.3, 0.38], [-1.08, 0.48], [-0.8, 0.42], [-0.74, 0.32], [-1.0, 0.33], [-1.34, 0.3]]);
 }, { w: 2.9, h: 3.7, name: 'eaglePerch' });
 Object.assign(K, {
   // a hollow stump the chief hides in: wide, mossy, a black hole at the top
@@ -1221,17 +1251,16 @@ Object.assign(K, {
 // great snowy owl on her dead pine. The crane facing right: long grey legs, a white body with a black bustle of
 // tail plumes, a long black neck, a white head with a red crown and a long pale beak
 const cranePiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#6e7076'); D.rect(g, -0.26, 0, 0.09, 1.7, 0.03); D.rect(g, 0.12, 0, 0.09, 1.7, 0.03);
-  D.poly(g, [[-0.5, 0], [-0.1, 0], [-0.18, 0.08], [-0.42, 0.08]]); D.poly(g, [[-0.04, 0], [0.42, 0], [0.34, 0.08], [0.02, 0.08]]);
-  g.fillStyle = ink('#222428'); D.poly(g, [[-0.5, 2.3], [-1.34, 1.82], [-1.42, 1.5], [-1.1, 1.56], [-1.3, 1.3], [-0.9, 1.44], [-0.6, 1.7]]);
-  g.fillStyle = ink('#f7f7f3'); D.ell(g, -0.06, 2.22, 0.78, 0.56);
-  g.fillStyle = ink('#222428'); D.poly(g, [[0.42, 2.32], [0.66, 2.5], [0.66, 3.62], [0.46, 3.66], [0.36, 2.6]]);
-  g.fillStyle = ink('#f7f7f3'); D.ell(g, 0.6, 3.78, 0.24, 0.22);
-  g.fillStyle = ink('#cfc7a8'); D.poly(g, [[0.76, 3.84], [1.34, 3.7], [0.78, 3.66]]);
-  g.fillStyle = ink('#d23a2e', 'print'); D.ell(g, 0.54, 3.94, 0.12, 0.07);
-  g.fillStyle = ink('#222428', 'print'); D.ell(g, 0.68, 3.8, 0.04, 0.045); D.poly(g, [[0.4, 3.62], [0.5, 3.86], [0.36, 3.86]]);
-  g.fillStyle = ink('#d8d8d2', 'print'); for (let i = 0; i < 4; i++) D.ell(g, -0.5 + i * 0.26, 2.12 - (i % 2) * 0.1, 0.2, 0.07);
-  g.fillStyle = ink('#3a3c42', 'print'); for (let i = 0; i < 4; i++) D.rect(g, -1.26 + i * 0.16, 1.5 + i * 0.07, 0.05, 0.3, 0.02);
+  g.fillStyle = ink('#6e7076'); for (const [x, k] of [[-0.3, -0.05], [0.18, 0.04]]) { P2.fillLimb(g, x, 1.9, x, 1.4, x + k, 0.95, 0.14, 0.09); P2.fillLimb(g, x + k, 0.95, x + k, 0.5, x, 0.04, 0.1, 0.07); D.ell(g, x + k, 0.95, 0.07, 0.08); D.poly(g, [[x - 0.09, 0], [x + 0.2, 0], [x + 0.04, 0.12], [x - 0.05, 0.12]]); }
+  g.fillStyle = ink('#f7f7f3'); curve(g, [[-0.94, 2.02], [-0.6, 2.5], [-0.04, 2.76], [0.5, 2.7], [0.74, 2.36], [0.56, 1.94], [0.1, 1.68], [-0.5, 1.7]]);
+  g.fillStyle = ink('#222428'); for (const [a, L] of [[3.42, 0.86], [3.72, 0.92], [4.02, 0.8], [4.3, 0.6]]) P2.fillLeaf(g, -0.56, 2.24, L, a, 0.24);
+  g.fillStyle = ink('#e9e9e3'); curve(g, [[0.4, 2.44], [0, 2.56], [-0.5, 2.36], [-0.84, 1.98, 1], [-0.4, 1.94], [0.1, 1.96]]);
+  g.fillStyle = ink('#222428'); P2.fillLimb(g, 0.42, 2.44, 0.92, 2.86, 0.52, 3.66, 0.36, 0.2, 24);
+  g.fillStyle = ink('#f7f7f3'); curve(g, [[0.36, 3.7], [0.46, 3.96], [0.7, 4.0], [0.86, 3.82], [0.78, 3.62], [0.56, 3.54]]);
+  g.fillStyle = ink('#cfc7a8'); curve(g, [[0.8, 3.88], [1.1, 3.8], [1.4, 3.68, 1], [1.08, 3.68], [0.8, 3.7]]);
+  g.fillStyle = ink('#d23a2e', 'print'); curve(g, [[0.46, 3.92], [0.6, 4.0], [0.76, 3.95], [0.7, 3.88], [0.54, 3.86]]);
+  g.fillStyle = ink('#222428', 'print'); D.ell(g, 0.7, 3.8, 0.045, 0.05); g.fillStyle = ink('#ffffff', 'print'); D.ell(g, 0.715, 3.82, 0.015, 0.015);
+  g.fillStyle = ink('#c9c9c2', 'print'); furMarks(g, [[0.16, 2.36], [-0.12, 2.36], [-0.38, 2.24], [0.04, 2.16], [-0.24, 2.12]], 0.3, 3.7, 0.12);
 }, { w: 2.9, h: 4.1, name: 'crane' });
 // a chick: a round puff of tawny down, a paler breast, a little dark beak, two thin legs
 const chickPiece = () => P2.drawnPiece((g, ink) => {
@@ -1246,19 +1275,20 @@ const chickPiece = () => P2.drawnPiece((g, ink) => {
 // the snowy owl on a branch, facing right: a great round white body flecked with dark bars, a round head with two
 // short tufts, huge yellow eyes, a little black hooked beak, feathered feet with dark talons
 const owlPerchPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#f5f3ec'); D.ell(g, 0, 1.6, 1.1, 1.36);
-  g.fillStyle = ink('#e4e2da'); D.poly(g, [[-0.9, 2.2], [-1.3, 0.6], [-0.9, 0.2], [-0.3, 0.9]]);
-  g.fillStyle = ink('#f7f6f0'); D.ell(g, 0.18, 3.18, 0.86, 0.74);
-  D.poly(g, [[-0.5, 3.6], [-0.66, 4.08], [-0.24, 3.78]]); D.poly(g, [[0.78, 3.62], [0.96, 4.1], [0.54, 3.82]]);
-  g.fillStyle = ink('#3a3a40'); for (const x of [-0.36, 0.0, 0.36]) D.poly(g, [[x - 0.1, 0.18], [x + 0.14, 0.18], [x + 0.18, 0], [x + 0.08, 0.08], [x - 0.02, 0]]);
-  g.fillStyle = ink('#ece9df'); D.ell(g, 0, 0.3, 0.6, 0.22);
-  g.fillStyle = ink('#f2c23a', 'print'); D.ell(g, -0.12, 3.24, 0.22, 0.22); D.ell(g, 0.5, 3.24, 0.22, 0.22);
-  g.fillStyle = ink('#14100c', 'print'); D.ell(g, -0.08, 3.24, 0.11, 0.12); D.ell(g, 0.54, 3.24, 0.11, 0.12);
-  g.fillStyle = ink('#ffffff', 'print'); D.ell(g, -0.04, 3.3, 0.04, 0.04); D.ell(g, 0.58, 3.3, 0.04, 0.04);
-  g.fillStyle = ink('#2a2622'); D.poly(g, [[0.12, 3.1], [0.32, 3.1], [0.22, 2.84]]);
-  g.fillStyle = ink('#c8c6be', 'print'); D.ell(g, 0.2, 3.36, 0.62, 0.1);
-  g.fillStyle = ink('#4a4640', 'print'); for (let i = 0; i < 18; i++) { const x = -0.8 + (i % 6) * 0.3 + ((i / 6) | 0) * 0.08, y = 0.8 + ((i / 6) | 0) * 0.5; D.poly(g, [[x, y], [x + 0.16, y + 0.03], [x + 0.08, y + 0.08]]); }
-  for (const [x, y] of [[-0.9, 1.4], [-1.0, 1.0], [-0.8, 1.8], [-1.1, 0.7]]) D.rect(g, x, y, 0.22, 0.04, 0.02);
+  g.fillStyle = ink('#d8d5ca'); curve(g, [[-0.6, 1.0], [-1.0, 0.5], [-1.1, 0.1, 1], [-0.7, 0.16], [-0.36, 0.2, 1], [-0.1, 0.8]]);
+  g.fillStyle = ink('#f5f3ec'); curve(g, [[-0.86, 2.4], [-1.06, 1.6], [-0.86, 0.7], [-0.3, 0.26], [0.4, 0.26], [0.92, 0.7], [1.12, 1.6], [0.94, 2.5], [0.3, 2.9], [-0.4, 2.8]]);
+  g.fillStyle = ink('#e4e2da'); curve(g, [[-0.6, 2.44], [-0.98, 2.1], [-1.2, 1.4], [-1.22, 0.7], [-1.02, 0.22, 1], [-0.66, 0.6], [-0.36, 1.1], [-0.26, 1.7], [-0.34, 2.24]]);
+  g.fillStyle = ink('#f7f6f0'); curve(g, [[-0.62, 3.7], [-0.7, 4.12, 1], [-0.26, 3.86], [0.2, 3.92], [0.64, 3.86], [1.02, 4.12, 1], [0.98, 3.7], [1.08, 3.2], [0.86, 2.68], [0.2, 2.44], [-0.46, 2.66], [-0.7, 3.2]]);
+  g.fillStyle = ink('#ece9df'); for (const x of [-0.24, 0.42]) curve(g, [[x - 0.24, 0.5], [x + 0.24, 0.5], [x + 0.28, 0.2], [x, 0.12], [x - 0.28, 0.2]]);
+  g.fillStyle = ink('#3a3a40'); for (const x of [-0.24, 0.42]) for (const k of [-0.18, 0, 0.18]) curve(g, [[x + k - 0.07, 0.2], [x + k + 0.07, 0.2], [x + k + 0.06, 0.06], [x + k + 0.02, 0, 1], [x + k - 0.05, 0.07]]);
+  g.fillStyle = ink('#e6e2d4', 'print'); D.ell(g, -0.16, 3.18, 0.4, 0.44, 0.2); D.ell(g, 0.56, 3.18, 0.4, 0.44, -0.2);
+  g.fillStyle = ink('#f2c23a', 'print'); D.ell(g, -0.12, 3.22, 0.22, 0.22); D.ell(g, 0.52, 3.22, 0.22, 0.22);
+  g.fillStyle = ink('#14100c', 'print'); D.ell(g, -0.08, 3.22, 0.12, 0.13); D.ell(g, 0.55, 3.22, 0.12, 0.13);
+  g.fillStyle = ink('#ffffff', 'print'); D.ell(g, -0.04, 3.28, 0.04, 0.04); D.ell(g, 0.59, 3.28, 0.04, 0.04);
+  g.fillStyle = ink('#2a2622'); curve(g, [[0.1, 3.08], [0.2, 3.16], [0.3, 3.08], [0.26, 2.92], [0.2, 2.8, 1], [0.14, 2.92]]);
+  g.fillStyle = ink('#a8a59a', 'print'); curve(g, [[-0.5, 3.52], [-0.1, 3.5], [0.18, 3.34, 1], [-0.12, 3.42], [-0.46, 3.42]]); curve(g, [[0.9, 3.52], [0.5, 3.5], [0.22, 3.34, 1], [0.52, 3.42], [0.86, 3.42]]);
+  g.fillStyle = ink('#4a4640', 'print'); for (const [x, y] of [[0.0, 2.2], [0.34, 2.24], [0.68, 2.2], [-0.12, 1.84], [0.2, 1.86], [0.54, 1.86], [0.86, 1.8], [-0.1, 1.46], [0.24, 1.48], [0.58, 1.46], [0.88, 1.4], [0.0, 1.08], [0.34, 1.08], [0.68, 1.06], [0.16, 0.72], [0.5, 0.72]]) P2.fillLimb(g, x - 0.08, y + 0.03, x, y - 0.04, x + 0.08, y + 0.03, 0.035, 0.03);
+  for (const [x, y] of [[-0.62, 2.0], [-0.84, 1.66], [-0.52, 1.6], [-0.96, 1.24], [-0.66, 1.2], [-1.04, 0.84], [-0.76, 0.8]]) D.ell(g, x, y, 0.1, 0.025, -0.2);
 }, { w: 2.7, h: 4.3, name: 'owlPerch' });
 // the owl in flight, seen from the front: a round white body, a round face with its yellow eyes, the tail spread
 const owlBodyPiece = () => P2.drawnPiece((g, ink) => {
@@ -1274,11 +1304,11 @@ const owlBodyPiece = () => P2.drawnPiece((g, ink) => {
 }, { w: 1.9, h: 3.6, name: 'owlBody' });
 // one broad rounded wing, the shoulder at its right end, white with dark bars and fingered tips
 const owlWingPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#eceae2'); D.poly(g, [[2.0, 1.8], [0.6, 2.2], [-1.0, 2.2], [-1.9, 2.0], [-2.3, 1.74], [-2.0, 1.56], [-2.36, 1.36], [-1.96, 1.2], [-2.24, 1.0], [-1.82, 0.9], [-1.96, 0.66], [-1.5, 0.66],
-    [-1.2, 0.42], [-0.86, 0.6], [-0.5, 0.34], [-0.2, 0.58], [0.14, 0.32], [0.44, 0.6], [0.8, 0.4], [1.1, 0.7], [1.5, 0.6], [2.0, 1.0]]);
-  g.fillStyle = ink('#f8f7f2'); D.poly(g, [[2.0, 1.8], [0.6, 2.16], [-0.9, 2.14], [-1.0, 1.66], [0.0, 1.4], [1.2, 1.3], [2.0, 1.16]]);
-  g.fillStyle = ink('#4a4640', 'print'); for (let r = 0; r < 3; r++) for (let i = 0; i < 7; i++) { const x = -1.8 + i * 0.5 + r * 0.16, y = 0.86 + r * 0.32; D.rect(g, x, y, 0.26, 0.05, 0.02); }
-  g.fillStyle = ink('#3a3630', 'print'); for (const [x, y] of [[-2.2, 1.72], [-2.24, 1.34], [-2.1, 0.98], [-1.84, 0.7]]) D.rect(g, x, y, 0.26, 0.06, 0.02);
+  g.fillStyle = ink('#e6e3d9'); for (const [x, y, a, L] of [[-1.2, 1.84, 2.98, 1.1], [-1.2, 1.72, 3.18, 1.12], [-1.14, 1.58, 3.4, 1.12], [-1.0, 1.48, 3.62, 1.08], [-0.78, 1.42, 3.88, 1.08], [-0.46, 1.38, 4.12, 1.06], [-0.1, 1.34, 4.3, 1.02], [0.3, 1.32, 4.42, 0.98], [0.7, 1.32, 4.52, 0.92], [1.1, 1.32, 4.6, 0.84], [1.5, 1.34, 4.66, 0.74]]) P2.fillLeaf(g, x, y, L, a, 0.36);
+  curve(g, [[2.0, 1.8, 1], [1.3, 2.0], [0.3, 2.18], [-0.8, 2.18], [-1.5, 2.0], [-1.4, 1.6], [-0.7, 1.24], [0.4, 1.04], [1.3, 1.02], [2.0, 1.04, 1]]);
+  g.fillStyle = ink('#f8f7f2'); curve(g, [[2.0, 1.8, 1], [1.3, 2.0], [0.3, 2.15], [-0.8, 2.15], [-1.36, 1.98], [-0.9, 1.66], [0.2, 1.4], [1.3, 1.32], [2.0, 1.28, 1]]);
+  g.fillStyle = ink('#4a4640', 'print'); for (const [x, y, a] of [[-1.2, 1.84, 2.98], [-1.2, 1.72, 3.18], [-1.14, 1.58, 3.4], [-1.0, 1.48, 3.62], [-0.78, 1.42, 3.88], [-0.46, 1.38, 4.12], [-0.1, 1.34, 4.3], [0.3, 1.32, 4.42], [0.7, 1.32, 4.52], [1.1, 1.32, 4.6]]) for (const k of [0.62, 0.86]) D.ell(g, x + Math.cos(a) * k, y + Math.sin(a) * k, 0.028, 0.1, a);
+  for (const [x, y] of [[-0.7, 1.86], [-0.2, 1.8], [0.3, 1.74], [0.8, 1.68], [1.3, 1.62], [-0.3, 1.58], [0.2, 1.52], [0.7, 1.48], [1.2, 1.44]]) D.ell(g, x, y, 0.09, 0.022, -0.15);
 }, { w: 4.7, h: 2.4, name: 'owlWing' });
 Object.assign(K, {
   // the owl's tree: a dead pine, bare and silver, snow on its broken limbs, a dark hollow, a broad limb at the top
@@ -1317,67 +1347,73 @@ Object.assign(K, {
 });
 // a crane in flight, side on, facing right: the long neck and beak forward, legs trailing, both wings raised
 const craneFlyPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#6e7076'); D.poly(g, [[-0.6, 0.9], [-2.0, 0.66], [-2.0, 0.58], [-0.6, 0.8]]);
-  g.fillStyle = ink('#222428'); D.poly(g, [[-0.3, 1.0], [-1.0, 2.6], [-0.6, 2.7], [0.3, 1.2]]); D.poly(g, [[-0.7, 0.9], [-1.2, 0.7], [-1.24, 0.98]]);
-  g.fillStyle = ink('#f7f7f3'); D.poly(g, [[-0.2, 1.0], [0.2, 3.0], [0.7, 3.1], [0.5, 1.1]]); D.ell(g, 0, 0.98, 0.8, 0.26);
-  g.fillStyle = ink('#222428'); D.poly(g, [[0.6, 1.02], [1.5, 1.2], [1.5, 1.08], [0.6, 0.9]]);
-  g.fillStyle = ink('#f7f7f3'); D.ell(g, 1.62, 1.16, 0.16, 0.12);
-  g.fillStyle = ink('#cfc7a8'); D.poly(g, [[1.74, 1.18], [2.3, 1.12], [1.74, 1.08]]);
-  g.fillStyle = ink('#d23a2e', 'print'); D.ell(g, 1.58, 1.26, 0.08, 0.04);
-  g.fillStyle = ink('#222428', 'print'); D.ell(g, 1.7, 1.18, 0.03, 0.03); D.poly(g, [[0.4, 2.8], [0.7, 3.1], [0.5, 2.7]]);
-}, { w: 4.6, h: 3.3, name: 'craneFly' });
+  g.fillStyle = ink('#6e7076'); P2.fillLimb(g, -0.6, 0.92, -1.4, 0.82, -2.16, 0.7, 0.13, 0.07);
+  g.fillStyle = ink('#c9cbd0'); curve(g, [[-0.3, 1.0], [-0.7, 1.7], [-1.1, 2.5, 1], [-0.76, 2.52], [-0.56, 2.66, 1], [-0.28, 2.4], [0.02, 2.2, 1], [0.24, 1.6], [0.3, 1.1]]);
+  g.fillStyle = ink('#222428'); for (const [a, L] of [[2.86, 0.62], [3.1, 0.7], [3.36, 0.6]]) P2.fillLeaf(g, -0.62, 0.98, L, a, 0.26);
+  g.fillStyle = ink('#222428'); P2.fillLimb(g, 0.56, 1.02, 1.1, 1.0, 1.56, 1.24, 0.24, 0.13, 20);
+  g.fillStyle = ink('#f7f7f3'); curve(g, [[-0.86, 0.96], [-0.4, 1.2], [0.2, 1.26], [0.7, 1.12], [0.76, 0.98], [0.4, 0.78], [-0.2, 0.72], [-0.66, 0.84]]);
+  curve(g, [[-0.3, 1.04], [-0.2, 1.8], [0.06, 2.6], [0.36, 3.16, 1], [0.6, 2.9], [0.86, 2.76, 1], [0.86, 2.44], [0.98, 2.2, 1], [0.8, 1.9], [0.8, 1.6, 1], [0.56, 1.06]]);
+  curve(g, [[1.46, 1.2], [1.56, 1.36], [1.74, 1.36], [1.84, 1.24], [1.74, 1.12], [1.56, 1.1]]);
+  g.fillStyle = ink('#cfc7a8'); curve(g, [[1.8, 1.3], [2.08, 1.24], [2.36, 1.18, 1], [2.06, 1.16], [1.8, 1.17]]);
+  g.fillStyle = ink('#d23a2e', 'print'); curve(g, [[1.54, 1.31], [1.64, 1.38], [1.76, 1.34], [1.7, 1.29]]); g.fillStyle = ink('#222428', 'print'); D.ell(g, 1.74, 1.25, 0.032, 0.034);
+  curve(g, [[0.2, 2.86], [0.36, 3.12, 1], [0.58, 2.88], [0.82, 2.74, 1], [0.82, 2.46], [0.94, 2.2, 1], [0.78, 2.0], [0.66, 2.3], [0.5, 2.58]]);
+  g.fillStyle = ink('#c9c9c2', 'print'); for (const [x, y] of [[0.0, 1.5], [0.24, 1.5], [0.46, 1.44], [0.12, 1.9], [0.36, 1.86], [0.58, 1.8], [0.24, 2.26], [0.46, 2.2]]) P2.fillLeaf(g, x, y, 0.32, 1.3, 0.14);
+}, { w: 4.8, h: 3.3, name: 'craneFly' });
 // ---- the marsh's firefly tale: the old toad on the deep pool's bank, the frogs of his choir, the great catfish under
 // the pool. The toad facing right: a squat warty olive body, a pale throat, gold eyes with a bar of a pupil on two
 // bumps, a lily-leaf cap, little round spectacles, a reed cane
 const toadPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#8a6a3a'); D.rect(g, 1.02, 0, 0.07, 1.5, 0.03); D.ell(g, 1.05, 1.5, 0.08, 0.06);
-  g.fillStyle = ink('#66603a'); D.ell(g, -0.6, 0.42, 0.5, 0.4); D.poly(g, [[-1.04, 0], [-0.24, 0], [-0.34, 0.12], [-0.94, 0.14]]);
-  g.fillStyle = ink('#857c44'); D.ell(g, 0, 0.78, 0.95, 0.72);
-  g.fillStyle = ink('#e3d6a0'); D.ell(g, 0.44, 0.58, 0.42, 0.4);
-  g.fillStyle = ink('#66603a'); D.poly(g, [[0.46, 0.52], [0.7, 0], [1.0, 0], [0.94, 0.1], [0.66, 0.52]]); D.ell(g, 0.98, 0.9, 0.12, 0.1); D.poly(g, [[0.6, 0.62], [0.96, 0.84], [0.96, 0.96], [0.56, 0.74]]);
-  g.fillStyle = ink('#857c44'); D.ell(g, 0.5, 1.42, 0.3, 0.26); D.ell(g, -0.08, 1.46, 0.28, 0.24);
-  g.fillStyle = ink('#5f9a4a'); D.poly(g, [[-0.5, 1.66], [-0.2, 1.9], [0.3, 1.94], [0.62, 1.74], [0.3, 1.62], [0.12, 1.74], [0.0, 1.6]]);
-  g.fillStyle = ink('#3f7a34', 'print'); D.rect(g, -0.36, 1.74, 0.8, 0.03, 0.01);
-  g.fillStyle = ink('#e0b23a', 'print'); D.ell(g, 0.56, 1.44, 0.15, 0.14); D.ell(g, -0.04, 1.48, 0.13, 0.12);
-  g.fillStyle = ink('#1a140a', 'print'); D.rect(g, 0.48, 1.42, 0.17, 0.05, 0.02); D.rect(g, -0.1, 1.46, 0.14, 0.045, 0.02);
-  g.fillStyle = ink('#c9c2a8', 'print'); D.rect(g, 0.38, 1.29, 0.36, 0.025, 0.01); D.rect(g, 0.38, 1.58, 0.36, 0.025, 0.01); D.rect(g, 0.38, 1.29, 0.025, 0.31, 0.01); D.rect(g, 0.72, 1.29, 0.025, 0.31, 0.01);
-  g.fillStyle = ink('#3a3418', 'print'); D.poly(g, [[0.1, 1.06], [0.96, 1.12], [0.96, 1.08], [0.12, 1.02]]);
-  g.fillStyle = ink('#5a5428', 'print'); for (const [x, y] of [[-0.6, 0.9], [-0.3, 1.2], [-0.7, 0.6], [-0.2, 0.7], [0.1, 1.3], [-0.45, 1.36], [-0.9, 0.36], [-0.5, 0.3]]) D.ell(g, x, y, 0.07, 0.055);
+  g.fillStyle = ink('#8a6a3a'); D.rect(g, 1.02, 0, 0.08, 1.5, 0.03); D.ell(g, 1.05, 1.5, 0.1, 0.08);
+  g.fillStyle = ink('#857c44'); curve(g, [[-0.98, 0.66], [-0.78, 1.2], [-0.3, 1.56], [0.3, 1.58], [0.8, 1.36], [0.98, 1.0], [0.92, 0.5], [0.6, 0.12], [-0.2, 0.06], [-0.8, 0.2]]);
+  g.fillStyle = ink('#e3d6a0'); curve(g, [[0.14, 0.98], [0.62, 1.04], [0.95, 0.98], [0.9, 0.5], [0.58, 0.14], [0.2, 0.2], [0.04, 0.56]]);
+  g.fillStyle = ink('#6f6739'); curve(g, [[-0.98, 0.36], [-0.8, 0.8], [-0.36, 0.78], [-0.16, 0.42], [0.1, 0.14], [0.22, 0.1], [0.24, 0, 1], [-0.86, 0, 1]]);
+  g.fillStyle = ink('#6f6739'); curve(g, [[0.36, 0.66], [0.58, 0.68], [0.66, 0.36], [0.72, 0.12], [0.94, 0.08], [0.92, 0, 1], [0.46, 0, 1], [0.42, 0.34]]); P2.fillLimb(g, 0.62, 0.74, 0.86, 0.66, 1.04, 0.92, 0.18, 0.15); for (const y of [0.86, 0.94, 1.02]) D.ell(g, 1.08, y, 0.08, 0.04);
+  g.fillStyle = ink('#857c44'); D.ell(g, 0.54, 1.52, 0.3, 0.27); D.ell(g, -0.06, 1.55, 0.28, 0.25);
+  g.fillStyle = ink('#5f9a4a'); curve(g, [[-0.62, 1.7, 1], [-0.3, 1.92], [0.2, 2.02], [0.74, 1.84, 1], [0.46, 1.74], [0.16, 1.8], [-0.2, 1.7]]);
+  g.fillStyle = ink('#3f7a34', 'print'); P2.fillLimb(g, -0.5, 1.74, 0.1, 1.94, 0.64, 1.84, 0.03, 0.02);
+  g.fillStyle = ink('#e0b23a', 'print'); D.ell(g, 0.58, 1.5, 0.17, 0.16); D.ell(g, -0.03, 1.53, 0.15, 0.14);
+  g.fillStyle = ink('#1a140a', 'print'); D.ell(g, 0.6, 1.5, 0.11, 0.035); D.ell(g, -0.01, 1.53, 0.1, 0.032);
+  g.fillStyle = ink('#c9a43c', 'print'); D.poly(g, band(0.58, 1.5, 0.2, 0.235, 0, Math.PI * 1.02, 16)); D.poly(g, band(0.58, 1.5, 0.2, 0.235, Math.PI, Math.PI * 2.02, 16)); P2.fillLimb(g, 0.78, 1.44, 0.98, 1.3, 0.92, 1.02, 0.018, 0.014);
+  g.fillStyle = ink('#3a3418', 'print'); P2.fillLimb(g, 0.02, 1.14, 0.5, 1.0, 0.98, 1.16, 0.05, 0.035); D.ell(g, 0.84, 1.28, 0.03, 0.02);
+  g.fillStyle = ink('#5a5428', 'print'); for (const [x, y, r] of [[-0.62, 1.0, 0.09], [-0.36, 1.3, 0.08], [-0.3, 0.98, 0.06], [-0.1, 1.24, 0.06], [-0.56, 0.56, 0.08], [-0.3, 0.46, 0.06], [-0.8, 0.8, 0.05]]) D.ell(g, x, y, r, r * 0.8);
 }, { w: 2.4, h: 2.1, name: 'toad' });
 // a frog of the choir sitting on a lily pad, facing right, its throat puffed for a note
 const frogPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#4f8a3a'); D.ell(g, 0, 0.1, 0.62, 0.14);
-  g.fillStyle = ink('#3e7a2e', 'print'); D.poly(g, [[0, 0.1], [0.62, 0.14], [0.6, 0.06]]);
-  g.fillStyle = ink('#6aa848'); D.ell(g, -0.16, 0.36, 0.3, 0.22); D.ell(g, 0.06, 0.48, 0.34, 0.3);
-  g.fillStyle = ink('#f0e6b0'); D.ell(g, 0.3, 0.4, 0.16, 0.14);
-  g.fillStyle = ink('#6aa848'); D.ell(g, 0.22, 0.76, 0.12, 0.11); D.ell(g, -0.02, 0.78, 0.11, 0.1);
-  g.fillStyle = ink('#1a2a10', 'print'); D.ell(g, 0.25, 0.77, 0.05, 0.05); D.ell(g, 0.0, 0.79, 0.045, 0.045);
-  g.fillStyle = ink('#2f5a22', 'print'); D.rect(g, 0.12, 0.6, 0.26, 0.025, 0.01); for (const [x, y] of [[-0.26, 0.4], [-0.1, 0.56], [-0.3, 0.26]]) D.ell(g, x, y, 0.04, 0.035);
+  g.fillStyle = ink('#4f8a3a'); D.ell(g, 0, 0.13, 0.64, 0.12);
+  g.fillStyle = ink('#3e7a2e', 'print'); D.poly(g, [[-0.05, 0.13], [0.64, 0.17], [0.62, 0.08]]);
+  g.fillStyle = ink('#6aa848'); curve(g, [[-0.42, 0.26], [-0.34, 0.5], [-0.08, 0.76], [0.22, 0.8], [0.42, 0.64], [0.4, 0.4], [0.26, 0.2], [-0.2, 0.14]]);
+  g.fillStyle = ink('#6aa848'); D.ell(g, 0.24, 0.79, 0.12, 0.11); D.ell(g, 0.0, 0.81, 0.11, 0.1);
+  g.fillStyle = ink('#f0e6b0'); curve(g, [[0.1, 0.52], [0.4, 0.56], [0.48, 0.4], [0.36, 0.24], [0.14, 0.26]]);
+  g.fillStyle = ink('#5a9640'); curve(g, [[-0.46, 0.2], [-0.36, 0.42], [-0.12, 0.38], [0.02, 0.2], [0.14, 0.13], [0.12, 0.08, 1], [-0.42, 0.08, 1]]); curve(g, [[0.12, 0.36], [0.24, 0.36], [0.26, 0.18], [0.38, 0.12], [0.36, 0.07, 1], [0.14, 0.07, 1]]);
+  g.fillStyle = ink('#f2d25a', 'print'); D.ell(g, 0.26, 0.8, 0.07, 0.07); D.ell(g, 0.01, 0.82, 0.062, 0.062);
+  g.fillStyle = ink('#1a2a10', 'print'); D.ell(g, 0.27, 0.8, 0.045, 0.035); D.ell(g, 0.02, 0.82, 0.04, 0.03); P2.fillLimb(g, 0.06, 0.62, 0.24, 0.55, 0.42, 0.62, 0.025, 0.02);
+  g.fillStyle = ink('#2f5a22', 'print'); for (const [x, y] of [[-0.24, 0.5], [-0.08, 0.62], [-0.12, 0.46]]) D.ell(g, x, y, 0.045, 0.035);
 }, { w: 1.4, h: 1.0, name: 'frog' });
 // the great catfish surfacing, side on and facing right: a broad flat head, a wide grin, long whiskers, small eyes, a
 // dark olive back, a pale belly, a long tail with a fringed fin
 const catfishPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#3a4436'); D.poly(g, [[-2.9, 0.4], [-3.3, 1.5], [-2.9, 1.2], [-2.5, 1.7], [-2.4, 0.9]]);
-  g.fillStyle = ink('#4e5a44'); D.poly(g, [[-2.5, 0.5], [-1.2, 0.2], [0.6, 0.05], [1.9, 0.2], [2.5, 0.6], [2.6, 1.1], [2.2, 1.6], [1.2, 1.85], [-0.4, 1.7], [-1.8, 1.3], [-2.6, 1.0]]);
-  g.fillStyle = ink('#3a4436'); D.poly(g, [[-1.4, 1.4], [-0.9, 2.1], [-0.2, 2.2], [0.3, 1.8]]);
-  g.fillStyle = ink('#d8cfa6'); D.poly(g, [[-2.2, 0.55], [-0.8, 0.3], [0.8, 0.18], [1.9, 0.32], [2.4, 0.62], [1.9, 0.7], [0.6, 0.6], [-1.0, 0.7]]);
-  g.fillStyle = ink('#2e3428'); D.poly(g, [[2.45, 0.7], [2.62, 0.95], [1.7, 0.92], [1.6, 0.8]]);
-  g.fillStyle = ink('#2e3428'); D.poly(g, [[2.2, 0.98], [2.9, 0.4], [3.2, 0.1], [3.24, 0.2], [2.96, 0.5], [2.3, 1.06]]); D.poly(g, [[2.3, 1.08], [3.1, 1.1], [3.5, 0.9], [3.52, 1.0], [3.1, 1.2], [2.3, 1.16]]);
-  D.poly(g, [[1.9, 0.86], [2.2, 0.2], [2.3, -0.0], [2.36, 0.06], [2.26, 0.3], [1.98, 0.9]]);
-  g.fillStyle = ink('#f2e6a8', 'print'); D.ell(g, 1.9, 1.34, 0.13, 0.12);
-  g.fillStyle = ink('#14100c', 'print'); D.ell(g, 1.92, 1.34, 0.07, 0.08);
-  g.fillStyle = ink('#3a4436', 'print'); for (let i = 0; i < 9; i++) D.ell(g, -1.8 + i * 0.42, 1.2 + Math.sin(i * 1.7) * 0.18, 0.1, 0.07);
-  g.fillStyle = ink('#6a7660', 'print'); for (let i = 0; i < 7; i++) D.rect(g, -1.4 + i * 0.45, 0.86, 0.02, 0.36, 0.01);
+  g.fillStyle = ink('#3a4436'); curve(g, [[-2.2, 0.72], [-2.7, 1.0], [-3.3, 1.7, 1], [-3.06, 0.96], [-3.36, 0.24, 1], [-2.7, 0.44]]);
+  g.fillStyle = ink('#3a4436'); curve(g, [[-1.0, 1.4], [-0.72, 1.98], [-0.36, 2.24, 1], [0.0, 2.1], [0.5, 1.7]]); curve(g, [[-1.2, 0.4], [-1.0, 0.06], [-0.4, 0.02, 1], [-0.3, 0.3]]);
+  g.fillStyle = ink('#4e5a44'); curve(g, [[-2.6, 0.72], [-1.8, 1.14], [-0.6, 1.6], [0.8, 1.86], [1.9, 1.74], [2.5, 1.3], [2.62, 0.84], [2.3, 0.4], [1.5, 0.12], [0.3, 0.08], [-1.1, 0.3], [-2.1, 0.5]]);
+  g.fillStyle = ink('#d8cfa6'); curve(g, [[-2.0, 0.58], [-0.6, 0.62], [0.9, 0.6], [2.0, 0.72], [2.56, 0.74], [2.3, 0.4], [1.5, 0.13], [0.3, 0.09], [-1.1, 0.31]]);
+  g.fillStyle = ink('#3a4436'); curve(g, [[1.0, 0.72], [0.8, 0.36], [0.3, 0.16, 1], [0.36, 0.5], [0.66, 0.8]]);
+  g.fillStyle = ink('#2e3428', 'print'); P2.fillLimb(g, 1.62, 0.92, 2.1, 0.7, 2.58, 0.92, 0.07, 0.05);
+  g.fillStyle = ink('#2e3428'); P2.fillLimb(g, 2.36, 1.02, 3.0, 1.36, 3.36, 0.86, 0.11, 0.05); P2.fillLimb(g, 2.24, 0.94, 2.9, 0.8, 3.0, 0.2, 0.11, 0.05); P2.fillLimb(g, 1.94, 0.6, 2.1, 0.24, 2.44, 0.1, 0.09, 0.045);
+  g.fillStyle = ink('#f2e6a8', 'print'); D.ell(g, 1.96, 1.36, 0.15, 0.14); g.fillStyle = ink('#14100c', 'print'); D.ell(g, 1.98, 1.36, 0.08, 0.1); P2.fillLimb(g, 1.72, 1.52, 1.98, 1.62, 2.2, 1.46, 0.05, 0.03); D.ell(g, 2.42, 1.2, 0.03, 0.025);
+  g.fillStyle = ink('#ffffff', 'print'); D.ell(g, 2.01, 1.4, 0.03, 0.03);
+  g.fillStyle = ink('#3a4436', 'print'); for (const [x, y, r] of [[-1.6, 0.92, 0.1], [-1.1, 1.14, 0.12], [-0.6, 1.06, 0.1], [-0.2, 1.36, 0.14], [0.3, 1.14, 0.11], [0.7, 1.5, 0.13], [1.2, 1.24, 0.11], [1.3, 1.6, 0.08], [-0.7, 1.42, 0.07]]) D.ell(g, x, y, r * 1.3, r * 0.8, 0.3);
+  g.fillStyle = ink('#6a7660', 'print'); P2.fillLimb(g, 1.36, 1.3, 1.16, 0.96, 1.34, 0.66, 0.04, 0.03);
 }, { w: 6.9, h: 2.3, name: 'catfish' });
 // the catfish dazed, floating belly up: the pale belly on top, a little dark back below, whiskers drooping, X eyes
 const catfishDazedPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#3a4436'); D.poly(g, [[-2.9, 0.9], [-3.3, -0.2], [-2.9, 0.1], [-2.5, -0.3], [-2.4, 0.5]]);
-  g.fillStyle = ink('#4e5a44'); D.poly(g, [[-2.5, 0.8], [-1.2, 1.1], [0.6, 1.25], [1.9, 1.1], [2.5, 0.7], [2.6, 0.3], [2.2, 0.0], [1.2, -0.1], [-0.4, 0.0], [-1.8, 0.3], [-2.6, 0.5]]);
-  g.fillStyle = ink('#d8cfa6'); D.poly(g, [[-2.2, 0.8], [-0.8, 1.05], [0.8, 1.16], [1.9, 1.02], [2.4, 0.72], [1.9, 0.64], [0.6, 0.72], [-1.0, 0.62]]);
-  g.fillStyle = ink('#c4b98e', 'print'); for (let i = 0; i < 4; i++) D.rect(g, -1.4 + i * 0.9, 0.86, 0.5, 0.025, 0.01);
-  g.fillStyle = ink('#2e3428'); D.poly(g, [[2.4, 0.6], [3.0, 0.2], [3.1, -0.3], [3.16, -0.26], [3.08, 0.26], [2.44, 0.7]]); D.poly(g, [[2.2, 0.66], [2.5, 0.1], [2.4, -0.3], [2.48, -0.3], [2.6, 0.12], [2.3, 0.72]]);
-  g.fillStyle = ink('#c24a3a'); D.ell(g, 2.56, 0.62, 0.12, 0.08);
-  g.fillStyle = ink('#14100c', 'print'); D.poly(g, [[1.76, 0.24], [2.06, 0.5], [2.02, 0.54], [1.72, 0.28]]); D.poly(g, [[1.76, 0.5], [2.06, 0.24], [2.1, 0.28], [1.8, 0.54]]);
+  g.fillStyle = ink('#3a4436'); curve(g, [[-2.2, 0.62], [-2.7, 0.8], [-3.3, 1.3, 1], [-3.06, 0.72], [-3.34, 0.1, 1], [-2.7, 0.36]]);
+  g.fillStyle = ink('#4e5a44'); curve(g, [[-2.6, 0.58], [-1.8, 0.86], [-0.6, 1.16], [0.8, 1.32], [1.9, 1.2], [2.5, 0.86], [2.6, 0.5], [2.2, 0.16], [1.2, 0.05], [-0.4, 0.08], [-1.8, 0.32]]);
+  g.fillStyle = ink('#d8cfa6'); curve(g, [[-2.0, 0.7], [-0.6, 1.14], [0.8, 1.3], [1.9, 1.18], [2.42, 0.86], [1.8, 0.68], [0.6, 0.66], [-0.9, 0.56]]);
+  g.fillStyle = ink('#3a4436'); curve(g, [[0.7, 0.98], [0.86, 1.3], [1.2, 1.62, 1], [1.28, 1.26], [1.1, 0.96]]);
+  g.fillStyle = ink('#c4b98e', 'print'); for (let i = 0; i < 4; i++) P2.fillLimb(g, -1.3 + i * 0.6, 0.72, -1.2 + i * 0.6, 0.9, -1.02 + i * 0.6, 0.98, 0.03, 0.02);
+  g.fillStyle = ink('#2e3428'); P2.fillLimb(g, 2.4, 0.66, 3.0, 0.7, 3.2, 0.06, 0.11, 0.05); P2.fillLimb(g, 2.24, 0.5, 2.6, 0.36, 2.66, 0.05, 0.1, 0.05);
+  g.fillStyle = ink('#c24a3a'); curve(g, [[2.36, 0.72], [2.66, 0.74], [2.78, 0.56], [2.6, 0.46], [2.36, 0.56]]);
+  g.fillStyle = ink('#14100c', 'print'); D.poly(g, [[1.72, 0.26], [2.04, 0.54], [1.99, 0.59], [1.67, 0.31]]); D.poly(g, [[1.67, 0.54], [1.99, 0.26], [2.04, 0.31], [1.72, 0.59]]);
 }, { w: 6.9, h: 1.7, name: 'catfishDazed' });
 Object.assign(K, {
   // a stone lantern on the pool's bank: a square foot, a post, the fire box with its window, a wide roof and a knob
@@ -1406,24 +1442,22 @@ const band = (cx, cy, r0, r1, a0, a1, n = 14, sy = 1) => { const o = [], i = [];
 // the old goat facing right on four thin legs: a shaggy cream coat with a fringe under the belly, a long white beard,
 // heavy horns curling back over his neck, a red collar with a brass bell
 const goatPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#cfc6b0'); for (const x of [-0.78, -0.52]) D.rect(g, x, 0, 0.15, 0.86, 0.04);
-  g.fillStyle = ink('#e2dac6'); for (const x of [0.42, 0.66]) D.rect(g, x, 0, 0.15, 0.86, 0.04);
-  g.fillStyle = ink('#4a3a2a'); for (const x of [-0.78, -0.52, 0.42, 0.66]) D.rect(g, x - 0.01, 0, 0.17, 0.1, 0.03);
-  g.fillStyle = ink('#ece6d4'); D.ell(g, -0.98, 1.36, 0.14, 0.2, 0.5);
-  g.fillStyle = ink('#ece6d4'); D.ell(g, -0.05, 1.12, 1.0, 0.46);
-  g.fillStyle = ink('#e2dac6'); D.poly(g, [[-0.9, 0.98], [-0.7, 0.62], [-0.5, 0.86], [-0.3, 0.58], [-0.1, 0.84], [0.12, 0.56], [0.34, 0.82], [0.56, 0.6], [0.76, 0.9], [0.6, 1.1], [-0.8, 1.1]]);
-  g.fillStyle = ink('#ece6d4'); D.poly(g, [[0.5, 1.0], [0.86, 1.0], [1.12, 1.62], [0.78, 1.82], [0.52, 1.42]]);
-  g.fillStyle = ink('#f2ecdc'); D.ell(g, 1.02, 1.78, 0.3, 0.21, -0.2); D.poly(g, [[1.12, 1.86], [1.5, 1.66], [1.5, 1.54], [1.16, 1.6]]);
-  g.fillStyle = ink('#f8f4ea'); D.poly(g, [[1.02, 1.62], [1.36, 1.56], [1.3, 1.2], [1.2, 0.96], [1.12, 1.12], [1.02, 0.92], [0.98, 1.3]]);
-  g.fillStyle = ink('#d8cfb8'); D.ell(g, 0.76, 1.84, 0.17, 0.07, 0.5);
-  g.fillStyle = ink('#8a7656'); D.poly(g, band(0.66, 1.92, 0.2, 0.36, -0.3, Math.PI * 1.25, 14));
-  g.fillStyle = ink('#8a7656'); D.poly(g, [[0.82, 1.84], [1.08, 1.96], [0.92, 2.08], [0.74, 2.0]]);
-  g.fillStyle = ink('#6a5a40', 'print'); for (let k = 0; k < 6; k++) { const a = -0.2 + k * 0.62, x = 0.66 + Math.cos(a) * 0.28, y = 1.92 + Math.sin(a) * 0.28; D.ell(g, x, y, 0.08, 0.02, a); }
-  g.fillStyle = ink('#b8433a', 'print'); D.poly(g, [[0.6, 1.3], [0.84, 1.18], [0.9, 1.28], [0.66, 1.4]]);
-  g.fillStyle = ink('#d8a83a'); D.ell(g, 0.8, 1.12, 0.1, 0.11); g.fillStyle = ink('#7a5a1a', 'print'); D.ell(g, 0.8, 1.06, 0.035, 0.03);
-  g.fillStyle = ink('#2a2018', 'print'); D.ell(g, 1.08, 1.82, 0.05, 0.035); D.ell(g, 1.47, 1.62, 0.03, 0.025);
-  g.fillStyle = ink('#ffffff', 'print'); D.poly(g, [[0.96, 1.88], [1.18, 1.9], [1.16, 1.94], [0.98, 1.95]]);
-  g.fillStyle = ink('#c8bea4', 'print'); for (const [x, y] of [[-0.6, 1.2], [-0.3, 1.36], [0.0, 1.1], [0.3, 1.3], [-0.4, 0.98], [0.2, 0.96], [-0.75, 1.0]]) D.rect(g, x, y, 0.2, 0.025, 0.01);
+  g.fillStyle = ink('#bdb39a'); hindLeg(g, -0.42, 0.95, 0.62); foreLeg(g, 0.42, 0.95, 0.62);
+  g.fillStyle = ink('#ece6d4'); curve(g, [[-0.86, 1.32], [-1.1, 1.62], [-1.24, 1.56, 1], [-1.14, 1.32], [-0.94, 1.12]]);
+  g.fillStyle = ink('#ddd4be'); curve(g, [[-0.98, 1.0], [-0.84, 0.62, 1], [-0.62, 0.8], [-0.5, 0.52, 1], [-0.26, 0.76], [-0.1, 0.5, 1], [0.12, 0.76], [0.3, 0.52, 1], [0.5, 0.8], [0.74, 0.62, 1], [0.9, 1.0], [0.4, 1.2], [-0.6, 1.2]]);
+  g.fillStyle = ink('#ece6d4'); curve(g, [[-1.0, 1.1], [-0.88, 1.44], [-0.4, 1.56], [0.2, 1.52], [0.56, 1.66], [0.82, 1.92], [1.14, 1.8], [1.1, 1.4], [0.94, 1.02], [0.5, 0.82], [-0.5, 0.8], [-0.88, 0.86]]);
+  g.fillStyle = ink('#e2dac6'); hindLeg(g, -0.7, 1.06, 0.72); foreLeg(g, 0.66, 1.0, 0.68);
+  g.fillStyle = ink('#4a3a2a'); for (const [x, w] of [[-0.7, 0.72], [0.66, 0.68]]) D.poly(g, [[x - 0.13 * w, 0], [x + 0.3 * w, 0], [x + 0.26 * w, 0.1], [x - 0.12 * w, 0.12]]);
+  g.fillStyle = ink('#f8f4ea'); curve(g, [[0.98, 1.6], [1.38, 1.56], [1.34, 1.24], [1.24, 0.9, 1], [1.14, 1.1], [1.02, 0.94, 1], [0.98, 1.26]]);
+  g.fillStyle = ink('#f2ecdc'); curve(g, [[0.7, 1.78], [0.84, 2.02], [1.1, 2.0], [1.34, 1.82], [1.58, 1.66], [1.56, 1.5], [1.3, 1.46], [1.0, 1.52], [0.8, 1.6]]);
+  g.fillStyle = ink('#8a7656'); D.poly(g, band(0.62, 1.96, 0.24, 0.42, -0.25, Math.PI * 1.22, 22));
+  g.fillStyle = ink('#d8cfb8'); curve(g, [[0.92, 1.92], [0.74, 1.92], [0.54, 1.76, 1], [0.76, 1.72], [0.92, 1.78]]);
+  g.fillStyle = ink('#6a5a40', 'print'); for (let k = 0; k < 7; k++) { const a = -0.05 + k * 0.56; D.ell(g, 0.62 + Math.cos(a) * 0.33, 1.96 + Math.sin(a) * 0.33, 0.085, 0.018, a); }
+  g.fillStyle = ink('#b8433a'); curve(g, [[0.64, 1.5], [0.86, 1.34], [1.06, 1.3], [1.08, 1.42], [0.9, 1.46], [0.7, 1.62]]);
+  g.fillStyle = ink('#d8a83a'); D.ell(g, 0.92, 1.22, 0.11, 0.12); g.fillStyle = ink('#7a5a1a', 'print'); D.ell(g, 0.92, 1.15, 0.035, 0.03);
+  beastEye(g, ink, 1.14, 1.82, 0.05); g.fillStyle = ink('#2a2018', 'print'); D.ell(g, 1.54, 1.62, 0.04, 0.03); P2.fillLimb(g, 1.34, 1.54, 1.44, 1.5, 1.52, 1.54, 0.02, 0.02);
+  g.fillStyle = ink('#ffffff', 'print'); P2.fillLimb(g, 1.02, 1.9, 1.14, 1.97, 1.26, 1.9, 0.05, 0.03);
+  g.fillStyle = ink('#c8bea4', 'print'); furMarks(g, [[-0.5, 1.36], [-0.2, 1.4], [0.1, 1.38], [0.4, 1.4], [-0.4, 1.12], [-0.05, 1.14], [0.3, 1.14], [-0.2, 0.92], [0.15, 0.92]], 0.2, 4.1);
 }, { w: 3.3, h: 2.6, name: 'goat' });
 // a singing stone: a tall standing stone, a little crooked, its face carved with a ring and a groove (they glow when it
 // sings), moss at its foot. The carving's shape is the glow's shape too.
@@ -1437,44 +1471,46 @@ const ringStonePiece = () => glowy(P2.drawnPiece((g, ink) => {
 }, { w: 1.5, h: 2.8, name: 'ringStone' }), ringCarve);
 // the rock pangolin, side on, facing right: a long bronze back of overlapping scales, a tapering scaly tail, a small
 // pink face with a long snout, a cross brow, short legs with big digging claws
-const pangoScales = (g, ink, cx, cy, rx, ry, rows) => {
-  for (let r = 0; r < rows; r++) { const k = 1 - r / rows, n = 5 + Math.round(k * 4);
-    for (let i = 0; i < n; i++) { const a = Math.PI * (0.12 + 0.76 * (i + 0.5 * (r % 2)) / n), x = cx - Math.cos(a) * rx * k, y = cy + Math.sin(a) * ry * k;
-      g.fillStyle = ink(r % 2 ? '#7a5a3a' : '#9a7448', 'print'); D.poly(g, [[x - 0.2, y + 0.04], [x + 0.2, y + 0.04], [x + 0.14, y - 0.12], [x, y - 0.2], [x - 0.14, y - 0.12]]); } } };
+const pangoScales = (g, ink, xs, top, bot, rows, back = Math.PI * 1.12) => {   // overlapping scales between two edges, tail first, so each row laps the one behind it
+  const lerp = (ys, x) => { for (let i = 1; i < xs.length; i++) if (x <= xs[i]) { const k = (x - xs[i - 1]) / (xs[i] - xs[i - 1]); return ys[i - 1] + (ys[i] - ys[i - 1]) * k; } return ys[ys.length - 1]; };
+  const n = Math.round((xs[xs.length - 1] - xs[0]) / 0.2);
+  for (let i = 0; i <= n; i++) { const x = xs[0] + (xs[xs.length - 1] - xs[0]) * i / n, t = lerp(top, x), b = lerp(bot, x), th = t - b, L = Math.max(0.16, Math.min(0.42, th * 0.42)), m = Math.max(1, Math.min(rows, Math.round(th / 0.24)));
+    for (let r = 0; r < m; r++) { const y = b + th * ((r + 0.5 + (i % 2) * 0.35) / (m + 0.3)); if (y > t - 0.05) continue;
+      g.fillStyle = ink('#54391f', 'print'); P2.fillLeaf(g, x + L * 0.5, y, L * 1.12, back, 0.5); g.fillStyle = ink((i + r) % 3 ? '#a37c4e' : '#8c683f', 'print'); P2.fillLeaf(g, x + L * 0.5, y + 0.012, L * 0.92, back, 0.42); } } };
 const pangolinPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#6a4c30'); D.poly(g, [[-1.0, 0.5], [-1.7, 0.42], [-2.3, 0.22], [-2.55, 0.1], [-2.4, 0.3], [-1.9, 0.68], [-1.1, 0.96]]);
-  g.fillStyle = ink('#c89a84'); D.rect(g, -0.9, 0, 0.32, 0.6, 0.08); D.rect(g, 0.62, 0, 0.32, 0.6, 0.08);
-  g.fillStyle = ink('#3a2a1a'); for (const x of [-0.9, 0.62]) D.poly(g, [[x + 0.3, 0.12], [x + 0.56, 0.02], [x + 0.56, 0.08], [x + 0.34, 0.2]]);
-  g.fillStyle = ink('#8a6440'); D.ell(g, -0.1, 0.92, 1.25, 0.8);
-  g.fillStyle = ink('#d8b09a'); D.poly(g, [[0.8, 0.5], [1.2, 0.56], [1.66, 0.62], [1.98, 0.66], [1.98, 0.74], [1.6, 0.94], [1.2, 1.12], [0.9, 1.1]]);
-  g.fillStyle = ink('#3a2a1a', 'print'); D.ell(g, 1.98, 0.7, 0.05, 0.05);
-  g.fillStyle = ink('#14100c', 'print'); D.ell(g, 1.26, 0.9, 0.07, 0.07);
-  g.fillStyle = ink('#3a2a1a', 'print'); D.poly(g, [[1.1, 1.04], [1.42, 0.98], [1.42, 1.03], [1.12, 1.1]]);
-  pangoScales(g, ink, -0.1, 0.92, 1.12, 0.7, 4);
-  g.fillStyle = ink('#7a5a3a', 'print'); for (let i = 0; i < 5; i++) D.poly(g, [[-1.15 - i * 0.28, 0.66 - i * 0.08], [-0.95 - i * 0.28, 0.72 - i * 0.08], [-1.02 - i * 0.28, 0.5 - i * 0.07]]);
+  g.fillStyle = ink('#a87c68'); hindLeg(g, -0.42, 0.55, 0.85); foreLeg(g, 0.44, 0.55, 0.85);
+  g.fillStyle = ink('#7a5836'); curve(g, [[1.02, 0.9], [0.72, 1.42], [0.1, 1.76], [-0.7, 1.68], [-1.3, 1.24], [-1.8, 0.7], [-2.36, 0.16, 1], [-1.8, 0.1], [-1.2, 0.3], [-0.8, 0.4], [0.2, 0.36], [0.86, 0.5]]);
+  pangoScales(g, ink, [-2.1, -1.8, -1.3, -0.7, 0.1, 0.72, 0.92], [0.42, 0.7, 1.22, 1.66, 1.74, 1.4, 1.1], [0.14, 0.12, 0.3, 0.42, 0.4, 0.5, 0.6], 5);
+  g.fillStyle = ink('#c89a84'); hindLeg(g, -0.72, 0.62, 1.0); foreLeg(g, 0.76, 0.62, 1.0);
+  g.fillStyle = ink('#d8b09a'); curve(g, [[0.8, 0.7], [0.86, 1.08], [1.16, 1.2], [1.5, 0.98], [1.82, 0.74], [2.1, 0.66], [2.1, 0.54], [1.7, 0.48], [1.2, 0.46]]);
+  g.fillStyle = ink('#7a5836'); curve(g, [[0.78, 1.02], [0.98, 1.3], [1.3, 1.2], [1.52, 1.0], [1.2, 1.04], [0.96, 0.96]]);
+  g.fillStyle = ink('#c89a84'); D.ell(g, 0.98, 0.92, 0.09, 0.12, 0.3);
+  beastEye(g, ink, 1.34, 0.88, 0.06); g.fillStyle = ink('#3a2a1a', 'print'); D.ell(g, 2.09, 0.62, 0.05, 0.05); P2.fillLimb(g, 1.5, 0.62, 1.7, 0.56, 1.92, 0.6, 0.02, 0.02); D.poly(g, [[1.18, 1.02], [1.46, 0.98], [1.46, 1.02], [1.2, 1.08]]);
+  g.fillStyle = ink('#3a2a1a', 'print'); for (const x of [-0.72, 0.76]) for (const k of [0.06, 0.15, 0.24]) D.poly(g, [[x + k, 0.09], [x + k + 0.05, 0.09], [x + k + 0.07, 0]]);
 }, { w: 4.8, h: 1.9, name: 'pangolin' });
 // curled up in a ball: rings of scales round a hidden face, the tail wrapped over the front; spun when it rolls
 const pangolinBallPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#8a6440'); D.ell(g, 0, 1.2, 1.2, 1.2);
-  for (let r = 0; r < 3; r++) { const R = 1.1 - r * 0.34, n = 12 - r * 3;
-    for (let i = 0; i < n; i++) { const a = (i + r * 0.5) / n * Math.PI * 2, x = Math.cos(a) * R, y = 1.2 + Math.sin(a) * R;
-      g.fillStyle = ink(r % 2 ? '#7a5a3a' : '#a07a4c', 'print'); D.ell(g, x, y, 0.2, 0.15, a + Math.PI / 2); } }
-  g.fillStyle = ink('#6a4c30'); D.poly(g, band(0, 1.2, 0.86, 1.14, -0.4, 1.6, 12));
-  g.fillStyle = ink('#d8b09a', 'print'); D.ell(g, 0.12, 1.12, 0.24, 0.16, 0.4); g.fillStyle = ink('#3a2a1a', 'print'); D.ell(g, 0.24, 1.18, 0.04, 0.04);
+  g.fillStyle = ink('#7a5836'); D.ell(g, 0, 1.2, 1.2, 1.2);
+  for (let r = 0; r < 4; r++) { const R = 1.08 - r * 0.24, n = 15 - r * 3, L = 0.5 - r * 0.05;
+    for (let i = 0; i < n; i++) { const a = (i + r * 0.5) / n * Math.PI * 2, x = Math.cos(a) * R, y = 1.2 + Math.sin(a) * R, d = a + Math.PI / 2 + 0.42;
+      const cl = Math.min(L, 1.16 - Math.hypot(x + Math.cos(d) * L, y - 1.2 + Math.sin(d) * L) > 0 ? L : L * 0.75);
+      g.fillStyle = ink('#54391f', 'print'); P2.fillLeaf(g, x, y, cl * 1.08, d, 0.46); g.fillStyle = ink((i + r) % 3 ? '#a37c4e' : '#8c683f', 'print'); P2.fillLeaf(g, x, y, cl * 0.92, d, 0.38); } }
+  g.fillStyle = ink('#54391f', 'print'); D.ell(g, 0.06, 1.14, 0.36, 0.3);
+  g.fillStyle = ink('#d8b09a', 'print'); curve(g, [[-0.2, 1.18], [0, 1.36], [0.24, 1.26], [0.38, 1.04], [0.14, 0.98], [-0.12, 1.0]]);
+  g.fillStyle = ink('#3a2a1a', 'print'); D.ell(g, 0.12, 1.18, 0.045, 0.05); D.ell(g, 0.36, 1.06, 0.035, 0.035);
 }, { w: 2.5, h: 2.45, name: 'pangolinBall' });
 // flat on its back with its legs in the air, its soft pink belly up, the tail flopped, X eyes, its tongue out
 const pangolinDazedPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#6a4c30'); D.poly(g, [[-1.0, 0.5], [-1.7, 0.36], [-2.3, 0.14], [-2.55, 0.06], [-2.4, 0.26], [-1.9, 0.56], [-1.1, 0.8]]);
-  g.fillStyle = ink('#c89a84'); for (const x of [-0.7, -0.3, 0.3, 0.7]) D.poly(g, [[x - 0.12, 0.8], [x + 0.12, 0.8], [x + 0.1 + (x > 0 ? 0.08 : -0.08), 1.5], [x - 0.1 + (x > 0 ? 0.08 : -0.08), 1.5]]);
-  g.fillStyle = ink('#3a2a1a'); for (const x of [-0.7, -0.3, 0.3, 0.7]) { const s = x > 0 ? 0.08 : -0.08; D.poly(g, [[x - 0.1 + s, 1.46], [x + 0.14 + s, 1.66], [x + 0.06 + s, 1.68], [x - 0.14 + s, 1.5]]); }
-  g.fillStyle = ink('#8a6440'); D.ell(g, -0.1, 0.4, 1.25, 0.4);
-  g.fillStyle = ink('#e8c4b0'); D.ell(g, -0.1, 0.72, 1.1, 0.24);
-  g.fillStyle = ink('#d8b09a'); D.poly(g, [[0.9, 0.36], [1.3, 0.3], [1.7, 0.2], [2.0, 0.14], [2.02, 0.24], [1.64, 0.5], [1.2, 0.72], [0.92, 0.7]]);
-  g.fillStyle = ink('#c2546a'); D.poly(g, [[1.96, 0.2], [2.3, 0.12], [2.34, 0.18], [2.0, 0.28]]);
-  g.fillStyle = ink('#14100c', 'print'); D.poly(g, [[1.12, 0.42], [1.34, 0.6], [1.31, 0.63], [1.09, 0.45]]); D.poly(g, [[1.12, 0.6], [1.34, 0.42], [1.37, 0.45], [1.15, 0.63]]);
-  pangoScales(g, ink, -0.1, 0.1, 1.1, 0.28, 2);
-  g.fillStyle = ink('#d4a894', 'print'); for (let i = 0; i < 4; i++) D.rect(g, -0.9 + i * 0.5, 0.7, 0.3, 0.025, 0.01);
-}, { w: 4.9, h: 1.75, name: 'pangolinDazed' });
+  g.fillStyle = ink('#c89a84'); for (const [x, s] of [[-0.74, -0.14], [-0.3, -0.06], [0.24, 0.08], [0.66, 0.16]]) { curve(g, [[x - 0.16, 0.8], [x + 0.16, 0.8], [x + 0.12 + s, 1.24], [x + 0.2 + s, 1.48], [x + s, 1.56], [x - 0.12 + s, 1.4]]); }
+  g.fillStyle = ink('#7a5836'); curve(g, [[1.0, 0.62], [0.9, 0.24], [0.2, 0.05], [-0.7, 0.05], [-1.3, 0.12], [-1.9, 0.06], [-2.4, 0.3, 1], [-1.8, 0.52], [-1.3, 0.72], [-0.7, 0.96], [0.2, 1.0], [0.8, 0.9]]);
+  pangoScales(g, ink, [-2.0, -1.3, -0.7, 0.2, 0.86], [0.42, 0.62, 0.66, 0.66, 0.6], [0.1, 0.14, 0.08, 0.08, 0.3], 3, Math.PI * 0.9);
+  g.fillStyle = ink('#e8c4b0'); curve(g, [[-1.2, 0.72], [-0.6, 1.02], [0.2, 1.06], [0.92, 0.86], [0.7, 0.62], [0, 0.54], [-0.8, 0.56]]);
+  g.fillStyle = ink('#d8b09a'); curve(g, [[0.8, 0.84], [1.1, 0.9], [1.5, 0.62], [1.98, 0.32], [2.02, 0.2], [1.7, 0.16], [1.2, 0.24], [0.86, 0.42]]);
+  g.fillStyle = ink('#c2546a'); curve(g, [[1.78, 0.24], [2.1, 0.22], [2.32, 0.08], [2.2, 0.04], [1.9, 0.1]]);
+  g.fillStyle = ink('#14100c', 'print'); D.poly(g, [[1.12, 0.46], [1.36, 0.68], [1.32, 0.72], [1.08, 0.5]]); D.poly(g, [[1.08, 0.68], [1.32, 0.46], [1.36, 0.5], [1.12, 0.72]]);
+  g.fillStyle = ink('#3a2a1a', 'print'); for (const [x, s] of [[-0.74, -0.14], [-0.3, -0.06], [0.24, 0.08], [0.66, 0.16]]) for (const k of [-0.06, 0.03, 0.12]) D.poly(g, [[x + s + k - 0.02, 1.45], [x + s + k + 0.04, 1.45], [x + s + k + 0.02, 1.56]]);
+  g.fillStyle = ink('#d4a894', 'print'); for (let i = 0; i < 4; i++) P2.fillLimb(g, -0.8 + i * 0.42, 0.72, -0.66 + i * 0.42, 0.8, -0.5 + i * 0.42, 0.72, 0.025, 0.02);
+}, { w: 4.8, h: 1.7, name: 'pangolinDazed' });
 // ---- the plateau's snowman tale pieces. The snow-hare child, upright, facing right: white fur, long ears with pink
 // insides, a red knit hat with a pompom, a blue scarf with a fringe, big feet
 const hareKidPiece = () => P2.drawnPiece((g, ink) => {
@@ -1532,34 +1568,38 @@ const hareHousePiece = () => P2.drawnPiece((g, ink) => {
 // tusks, a trunk (down, raised to trumpet, or limp), pillar legs. Down: slumped on his belly, legs splayed, X eyes.
 // Sat: on his haunches, trunk curled, a sleepy smile.
 const mammothDraw = (pose) => (g, ink) => {
-  const low = pose === 'down' || pose === 'sit', by = low ? 1.75 : 2.4, hx = 2.2, hy = low ? 2.6 : 3.6;
-  const fur = '#6a4630', fur2 = '#56382a', tip = '#8a6448';
-  if (!low) { g.fillStyle = ink(fur2); for (const x of [-1.9, -1.0]) D.rect(g, x, 0, 0.7, 1.9, 0.2); }
-  if (pose === 'down') { g.fillStyle = ink(fur2); D.poly(g, [[-2.6, 0.1], [-3.5, 0.0], [-3.5, 0.5], [-2.4, 0.9]]); D.poly(g, [[1.4, 0.2], [2.5, 0.0], [2.5, 0.5], [1.4, 0.9]]); g.fillStyle = ink('#3a2a20'); D.ell(g, -3.46, 0.25, 0.12, 0.25); D.ell(g, 2.46, 0.25, 0.12, 0.25); }
-  if (pose === 'sit') { g.fillStyle = ink(fur2); D.ell(g, -2.0, 0.6, 0.9, 0.6); D.rect(g, 1.0, 0, 0.7, 1.4, 0.2); g.fillStyle = ink('#3a2a20'); D.rect(g, 0.98, 0, 0.74, 0.14, 0.06); }
-  g.fillStyle = ink('#4a3020'); D.poly(g, [[-2.9, by + 0.6], [-3.3, by - 0.4], [-3.2, by - 0.5], [-2.8, by + 0.2]]);
-  g.fillStyle = ink(fur); D.ell(g, -0.4, by + 0.2, 2.6, low ? 1.45 : 1.75);
-  g.fillStyle = ink(fur); D.poly(g, [[-2.6, by - 0.6], [-2.2, by - 1.4], [-1.8, by - 0.9], [-1.4, by - 1.6], [-1.0, by - 1.0], [-0.5, by - 1.7], [0, by - 1.0], [0.5, by - 1.6], [0.9, by - 0.9], [1.3, by - 1.4], [1.6, by - 0.6]]);
-  g.fillStyle = ink(tip, 'print'); for (let i = 0; i < 16; i++) { const x = -2.6 + i * 0.3, y = by - 0.2 + Math.sin(i * 1.7) * 0.5; D.rect(g, x, y, 0.035, 0.7, 0.015); }
-  g.fillStyle = ink('#f4f6f8'); D.poly(g, [[-2.6, by + 1.0], [-1.8, by + 1.7], [-0.6, by + 2.0], [0.6, by + 1.85], [1.4, by + 1.5], [1.0, by + 1.3], [0.2, by + 1.55], [-0.8, by + 1.6], [-1.8, by + 1.3]]);
-  g.fillStyle = ink('#d6dee6', 'print'); for (const [x, y] of [[-1.6, by + 1.35], [-0.4, by + 1.62], [0.7, by + 1.5]]) D.ell(g, x, y, 0.22, 0.06);
-  if (!low) { g.fillStyle = ink(fur); for (const x of [-2.2, 0.9]) D.rect(g, x, 0, 0.82, 2.0, 0.25); g.fillStyle = ink('#3a2a20'); for (const x of [-2.2, 0.9]) D.rect(g, x - 0.02, 0, 0.86, 0.16, 0.06); }
-  // head, ear, eye
-  g.fillStyle = ink(fur); D.ell(g, hx, hy, 1.1, 1.15);
-  g.fillStyle = ink(fur2); D.ell(g, hx - 0.5, hy - 0.1, 0.5, 0.7, 0.2);
-  g.fillStyle = ink('#f4f6f8'); D.ell(g, hx - 0.1, hy + 1.0, 0.6, 0.2, -0.1);
-  if (pose === 'down') { g.fillStyle = ink('#14100c', 'print'); const ex = hx + 0.48, ey = hy + 0.2; D.poly(g, [[ex - 0.14, ey - 0.14], [ex + 0.14, ey + 0.14], [ex + 0.11, ey + 0.17], [ex - 0.17, ey - 0.11]]); D.poly(g, [[ex - 0.14, ey + 0.14], [ex + 0.14, ey - 0.14], [ex + 0.17, ey - 0.11], [ex - 0.11, ey + 0.17]]); }
-  else if (pose === 'sit') { g.fillStyle = ink('#14100c', 'print'); D.poly(g, band(hx + 0.48, hy + 0.12, 0.1, 0.15, 0.3, Math.PI - 0.3, 8)); }
-  else { g.fillStyle = ink('#14100c', 'print'); D.ell(g, hx + 0.48, hy + 0.2, 0.11, 0.12); g.fillStyle = ink('#ffffff', 'print'); D.ell(g, hx + 0.51, hy + 0.25, 0.04, 0.04); g.fillStyle = ink('#3a2418', 'print'); D.poly(g, [[hx + 0.26, hy + 0.44], [hx + 0.7, hy + 0.36], [hx + 0.7, hy + 0.42], [hx + 0.28, hy + 0.5]]); }
-  // the trunk
-  g.fillStyle = ink(fur2);
-  if (pose === 'up') D.poly(g, [[hx + 0.7, hy - 0.3], [hx + 1.4, hy + 0.2], [hx + 1.9, hy + 1.0], [hx + 2.1, hy + 1.6], [hx + 1.8, hy + 1.7], [hx + 1.6, hy + 1.1], [hx + 1.1, hy + 0.5], [hx + 0.6, hy + 0.1]]);
-  else if (pose === 'down') D.poly(g, [[hx + 0.7, hy - 0.3], [hx + 1.0, hy - 1.2], [hx + 1.6, hy - 2.4], [hx + 2.2, hy - 2.5], [hx + 2.2, hy - 2.25], [hx + 1.7, hy - 2.1], [hx + 1.25, hy - 1.2], [hx + 1.0, hy - 0.1]]);
-  else D.poly(g, [[hx + 0.7, hy - 0.3], [hx + 0.95, hy - 1.4], [hx + 0.9, hy - 2.2], [hx + 1.2, hy - 2.6], [hx + 1.5, hy - 2.4], [hx + 1.24, hy - 2.2], [hx + 1.25, hy - 1.4], [hx + 1.05, hy - 0.1]]);
-  g.fillStyle = ink('#4a3020', 'print'); for (let i = 0; i < 5; i++) { const k = (i + 1) / 6; const [x, y] = pose === 'up' ? [hx + 0.9 + k * 1.0, hy + k * 1.3] : pose === 'down' ? [hx + 0.9 + k * 0.8, hy - 0.4 - k * 1.9] : [hx + 1.0 + k * 0.15, hy - 0.4 - k * 1.9]; D.rect(g, x - 0.14, y, 0.28, 0.03, 0.01); }
-  // the tusks: long ivory curls forward and up
-  g.fillStyle = ink('#f2ead6'); D.poly(g, band(hx + 1.15, hy - 1.0, 0.72, 0.9, Math.PI * 0.95, Math.PI * 2.15, 14));
-  g.fillStyle = ink('#d8ccb0', 'print'); D.poly(g, band(hx + 1.15, hy - 1.0, 0.72, 0.77, Math.PI * 1.1, Math.PI * 2.0, 12));
+  const low = pose === 'down' || pose === 'sit', by = low ? 1.75 : 2.4, hx = 2.2, hy = low ? 2.6 : 3.6, s = low ? 0.83 : 1;
+  const fur = '#6a4630', fur2 = '#56382a', tip = '#8a6448', B = (pts) => pts.map(([x, y, c]) => [x, by + y * s, c]);
+  const pillar = (x, h, w) => { curve(g, [[x, h], [x + w, h], [x + w * 0.96, h * 0.5], [x + w * 1.06, 0.12], [x + w * 1.08, 0, 1], [x - w * 0.06, 0, 1], [x - w * 0.02, 0.14], [x + w * 0.04, h * 0.5]]); };
+  const nails = (x, w) => { g.fillStyle = ink('#d8c8a8', 'print'); for (const k of [0.36, 0.64, 0.92]) D.ell(g, x + w * k, 0.08, 0.1, 0.09); };
+  if (!low) { g.fillStyle = ink('#46301f'); pillar(-1.55, 2.0, 0.78); pillar(0.35, 2.0, 0.76); }
+  if (pose === 'down') { g.fillStyle = ink(fur2); curve(g, [[-2.2, 0.2], [-3.3, 0.0, 1], [-3.62, 0.1], [-3.6, 0.6], [-3.1, 0.7], [-2.2, 1.0]]); curve(g, [[1.2, 0.2], [2.2, 0.0, 1], [2.62, 0.1], [2.6, 0.58], [2.1, 0.66], [1.2, 1.0]]); g.fillStyle = ink('#d8c8a8', 'print'); for (const x of [-3.56, 2.56]) for (const y of [0.14, 0.32, 0.5]) D.ell(g, x, y, 0.06, 0.08); }
+  if (pose === 'sit') { g.fillStyle = ink(fur2); curve(g, [[-2.8, 0.5], [-2.4, 1.2], [-1.6, 1.1], [-1.1, 0.5], [-0.7, 0.18], [-0.7, 0, 1], [-2.6, 0, 1]]); pillar(0.96, 1.5, 0.78); nails(0.96, 0.78); }
+  g.fillStyle = ink('#4a3020'); P2.fillLimb(g, -2.7, by + 0.7 * s, -3.4, by + 0.4 * s, -3.2, by - 0.5 * s, 0.24, 0.1); P2.fillLeaf(g, -3.2, by - 0.36 * s, 0.5, -1.7, 0.3);
+  g.fillStyle = ink(fur2); curve(g, B([[-2.7, -0.2], [-2.3, -1.45, 1], [-2.0, -0.95], [-1.5, -1.65, 1], [-1.2, -1.0], [-0.6, -1.75, 1], [-0.3, -1.05], [0.3, -1.65, 1], [0.6, -1.0], [1.15, -1.55, 1], [1.5, -0.8], [1.8, 0]]));
+  g.fillStyle = ink(fur); curve(g, B([[-2.95, 0.1], [-2.75, 0.9], [-2.0, 1.44], [-0.8, 1.66], [0.4, 1.96], [1.3, 1.8], [1.9, 1.0], [1.9, 0], [1.6, -0.85, 1], [1.2, -0.6], [0.85, -1.05, 1], [0.4, -0.7], [0, -1.15, 1], [-0.45, -0.75], [-0.95, -1.1, 1], [-1.35, -0.7], [-1.85, -1.05, 1], [-2.2, -0.6], [-2.6, -0.85, 1]]));
+  g.fillStyle = ink(tip, 'print'); for (const [x, y] of [[-2.3, 0.6], [-1.8, 0.95], [-1.3, 0.5], [-0.8, 1.05], [-0.3, 0.6], [0.2, 1.2], [0.7, 0.7], [-2.1, 0], [-1.5, -0.1], [-0.9, 0], [-0.3, -0.1], [0.3, 0.1], [0.9, 0], [-1.2, -0.45], [-0.1, -0.5], [0.6, -0.4]]) P2.fillLeaf(g, x, by + y * s, 0.55, -1.8, 0.09);
+  g.fillStyle = ink('#f4f6f8'); curve(g, B([[-2.68, 0.98], [-2.0, 1.46], [-0.8, 1.7], [0.4, 2.0], [1.25, 1.84], [1.55, 1.5], [1.1, 1.62], [0.8, 1.42, 1], [0.4, 1.66], [-0.2, 1.36, 1], [-0.7, 1.48], [-1.3, 1.12, 1], [-1.7, 1.26], [-2.3, 0.84, 1]]));
+  g.fillStyle = ink('#d6dee6', 'print'); for (const [x, y] of [[-1.7, 1.42], [-0.4, 1.62], [0.7, 1.78]]) D.ell(g, x, by + y * s, 0.24, 0.05, 0.25);
+  if (!low) { g.fillStyle = ink(fur); pillar(-2.35, 2.2, 0.96); pillar(1.0, 2.1, 0.92); nails(-2.35, 0.96); nails(1.0, 0.92); g.fillStyle = ink(tip, 'print'); for (const x of [-2.1, -1.8, 1.24, 1.54]) P2.fillLeaf(g, x, 1.5, 0.5, -1.6, 0.09); }
+  // the trunk, behind the near tusk
+  const trunk = () => { g.fillStyle = ink(fur2);
+    if (pose === 'up') { P2.fillLimb(g, hx + 0.7, hy - 0.2, hx + 1.7, hy - 0.2, hx + 1.75, hy + 0.9, 0.72, 0.42, 24); P2.fillLimb(g, hx + 1.75, hy + 0.9, hx + 1.8, hy + 1.5, hx + 2.02, hy + 1.6, 0.42, 0.3); }
+    else if (pose === 'down') { P2.fillLimb(g, hx + 0.75, hy - 0.3, hx + 1.2, hy - 1.4, hx + 1.4, hy - 1.9, 0.72, 0.42, 24); P2.fillLimb(g, hx + 1.4, hy - 1.9, hx + 1.6, hy - 2.36, hx + 2.06, hy - 2.34, 0.42, 0.26); }
+    else { P2.fillLimb(g, hx + 0.72, hy - 0.3, hx + 1.25, hy - 1.1, hx + 1.02, hy - 1.9, 0.76, 0.42, 24); P2.fillLimb(g, hx + 1.02, hy - 1.9, hx + 0.95, hy - 2.42, hx + 1.44, hy - 2.36, 0.42, 0.26); } };
+  g.fillStyle = ink('#d8ccb0'); D.poly(g, band(hx + 1.0, hy - 0.86, 0.66, 0.84, Math.PI * 0.98, Math.PI * 2.08, 24));
+  g.fillStyle = ink(fur); curve(g, [[hx - 1.0, hy], [hx - 0.78, hy + 0.72], [hx - 0.2, hy + 1.12], [hx + 0.45, hy + 1.04], [hx + 0.92, hy + 0.5], [hx + 1.04, hy - 0.3], [hx + 0.7, hy - 0.9], [hx + 0.1, hy - 1.1], [hx - 0.7, hy - 0.8]]);
+  trunk();
+  g.fillStyle = ink('#4a3020', 'print'); for (let i = 0; i < 5; i++) { const k = (i + 1) / 6; const [x, y] = pose === 'up' ? [hx + 1.15 + k * 0.6, hy - 0.05 + k * k * 1.0] : pose === 'down' ? [hx + 0.9 + k * 0.5, hy - 0.5 - k * 1.4] : [hx + 0.98 + Math.sin(k * 3) * 0.06, hy - 0.6 - k * 1.3]; D.ell(g, x, y, 0.17, 0.018, pose === 'up' ? 0.9 - k * 0.8 : 0.1); }
+  g.fillStyle = ink(fur2); curve(g, [[hx - 0.2, hy + 0.5], [hx - 0.72, hy + 0.62], [hx - 1.08, hy + 0.1], [hx - 0.96, hy - 0.62], [hx - 0.62, hy - 0.86, 1], [hx - 0.3, hy - 0.36], [hx - 0.08, hy + 0.1]]);
+  g.fillStyle = ink('#f4f6f8'); curve(g, [[hx - 0.72, hy + 0.76], [hx - 0.2, hy + 1.16], [hx + 0.45, hy + 1.08], [hx + 0.76, hy + 0.74, 1], [hx + 0.4, hy + 0.84], [hx + 0.16, hy + 0.66, 1], [hx - 0.2, hy + 0.86]]);
+  if (pose === 'down') { g.fillStyle = ink('#14100c', 'print'); const ex = hx + 0.5, ey = hy + 0.2; D.poly(g, [[ex - 0.14, ey - 0.14], [ex + 0.14, ey + 0.14], [ex + 0.1, ey + 0.18], [ex - 0.18, ey - 0.1]]); D.poly(g, [[ex - 0.14, ey + 0.14], [ex + 0.14, ey - 0.14], [ex + 0.18, ey - 0.1], [ex - 0.1, ey + 0.18]]); }
+  else if (pose === 'sit') { g.fillStyle = ink('#14100c', 'print'); D.poly(g, band(hx + 0.5, hy + 0.12, 0.1, 0.15, 0.3, Math.PI - 0.3, 8)); }
+  else { g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, hx + 0.52, hy + 0.2, 0.17, 0.14); beastEye(g, ink, hx + 0.55, hy + 0.2, 0.1); g.fillStyle = ink('#3a2418', 'print'); D.poly(g, [[hx + 0.26, hy + 0.48], [hx + 0.78, hy + 0.34], [hx + 0.78, hy + 0.41], [hx + 0.28, hy + 0.56]]); }
+  g.fillStyle = ink(tip, 'print'); for (const [x, y] of [[-0.66, 0.3], [-0.5, -0.1], [-0.7, -0.3], [0.1, -0.5], [0.3, -0.7]]) P2.fillLeaf(g, hx + x, hy + y, 0.34, -1.7, 0.1);
+  // the near tusk: a long ivory curl forward and up
+  g.fillStyle = ink('#f2ead6'); D.poly(g, band(hx + 1.15, hy - 1.0, 0.7, 0.92, Math.PI * 0.95, Math.PI * 2.15, 28));
+  g.fillStyle = ink('#d8ccb0', 'print'); D.poly(g, band(hx + 1.15, hy - 1.0, 0.72, 0.77, Math.PI * 1.1, Math.PI * 2.0, 24));
 };
 const mammothPiece = (pose) => P2.drawnPiece(mammothDraw(pose), { w: 9.0, h: pose === 'down' ? 4.5 : pose === 'sit' ? 4.6 : 6.4, name: 'mammoth' });
 const stamps = new Map();
@@ -2079,77 +2119,91 @@ const heroDoll = (look = LOOK0) => {
 
 // ---- 9. the beasts: flat cards that flip to face the way they go ------------------------------------------------------
 const boarPiece = () => P2.drawnPiece((g, ink) => {
-  // a chunky thorn-backed boar facing right: a high round body on sturdy legs, a big wedge head, cream tusks
-  g.fillStyle = ink(C.boarDark); D.poly(g, [[-1.2, 1.7], [-1.62, 1.95], [-1.72, 1.78], [-1.25, 1.5]]);
-  for (const [x, dark] of [[-0.9, 1], [-0.55, 0], [0.42, 1], [0.78, 0]]) { g.fillStyle = ink(dark ? C.boarDark : shade(C.boarDark, 0.14)); D.rect(g, x - 0.15, 0, 0.3, 1.1, 0.08); }
-  g.fillStyle = ink(C.boar); D.ell(g, -0.25, 1.5, 1.22, 0.78);
-  g.fillStyle = ink(C.boarDark); for (let i = 0; i < 6; i++) D.ell(g, -1.05 + i * 0.3, 2.18 - Math.abs(i - 2.5) * 0.06, 0.22, 0.2);
-  g.fillStyle = ink(shade(C.boar, 0.08)); D.ell(g, 0.9, 1.42, 0.66, 0.6); D.rect(g, 1.15, 0.92, 0.72, 0.58, 0.18);
-  g.fillStyle = ink(C.boarDark); D.poly(g, [[0.55, 1.86], [0.72, 2.42], [1.05, 1.9]]);
-  g.fillStyle = ink('#b88a6e'); D.ell(g, -0.3, 1.0, 0.9, 0.3);
-  g.fillStyle = ink('#c98b7a'); D.rect(g, 1.72, 0.94, 0.24, 0.5, 0.1);
-  g.fillStyle = ink(C.cream); D.poly(g, [[1.3, 1.0], [1.46, 0.96], [1.7, 1.52], [1.56, 1.56]]);
-  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 1.08, 1.62, 0.09, 0.09); D.ell(g, 1.86, 1.2, 0.04, 0.06);
-  g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, 1.06, 1.65, 0.03, 0.03);
-  g.fillStyle = ink(shade(C.boarDark, -0.2), 'print'); for (let i = 0; i < 9; i++) D.rect(g, -1.15 + i * 0.22, 1.7 + (i % 2) * 0.12, 0.05, 0.2, 0.02);
-  g.fillStyle = ink('#2a1608', 'print'); for (const x of [-0.9, -0.55, 0.42, 0.78]) D.rect(g, x - 0.15, 0, 0.3, 0.16, 0.05);
+  // a chunky thorn-backed boar facing right: one high-shouldered body, a bristling crest, a long wedge of a head, tusks
+  g.fillStyle = ink(shade(C.boarDark, -0.1)); hindLeg(g, -0.62, 1.05, 0.85); foreLeg(g, 0.38, 1.0, 0.9);
+  g.fillStyle = ink(C.boarDark); P2.fillLimb(g, -1.3, 1.6, -1.72, 1.86, -1.74, 1.4, 0.13, 0.07); D.ell(g, -1.74, 1.34, 0.09, 0.13);
+  g.fillStyle = ink(C.boarDark); for (const [x, y, a] of [[-1.3, 1.62, 2.4], [-1.12, 1.86, 2.25], [-0.86, 2.02, 2.15], [-0.56, 2.1, 2.05], [-0.24, 2.14, 1.98], [0.08, 2.14, 1.95], [0.38, 2.08, 1.95], [0.64, 1.94, 1.95]]) P2.fillLeaf(g, x, y - 0.1, 0.52, a, 0.24);
+  g.fillStyle = ink(C.boar); curve(g, [[-1.45, 1.2], [-1.32, 1.74], [-0.75, 2.06], [0.05, 2.14], [0.72, 1.96], [1.08, 1.6], [1.08, 1.02], [0.6, 0.7], [-0.4, 0.62], [-1.2, 0.76]]);
+  g.fillStyle = ink('#a87c60'); curve(g, [[-1.02, 0.84], [-0.2, 0.92], [0.7, 0.9], [0.5, 0.68], [-0.4, 0.62], [-0.96, 0.7]]);
+  g.fillStyle = ink(shade(C.boar, -0.06)); hindLeg(g, -0.95, 1.22, 1.05); foreLeg(g, 0.68, 1.1, 1.0);
+  g.fillStyle = ink(C.boarDark); curve(g, [[0.86, 1.72], [0.84, 2.18], [0.98, 2.4, 1], [1.16, 2.12], [1.16, 1.78]]);
+  g.fillStyle = ink(shade(C.boar, 0.09)); curve(g, [[0.42, 1.52], [0.62, 1.9], [1.02, 1.92], [1.4, 1.6], [1.86, 1.44], [1.92, 1.02], [1.55, 0.86], [1.02, 0.78], [0.56, 1.02]]);
+  g.fillStyle = ink(C.boarDark); curve(g, [[0.6, 1.76], [0.5, 2.2], [0.62, 2.46, 1], [0.86, 2.16], [0.9, 1.8]]);
+  g.fillStyle = ink('#c98b7a'); D.ell(g, 1.87, 1.22, 0.1, 0.24);
+  g.fillStyle = ink(C.cream); curve(g, [[1.4, 0.98], [1.54, 0.92], [1.72, 1.2], [1.7, 1.56, 1], [1.56, 1.32]]);
+  g.fillStyle = ink('#b88672', 'print'); curve(g, [[0.64, 1.82], [0.6, 2.12], [0.64, 2.26, 1], [0.76, 2.08], [0.78, 1.84]]);
+  beastEye(g, ink, 1.14, 1.58, 0.075); g.fillStyle = ink('#2a1608', 'print'); D.poly(g, [[0.98, 1.74], [1.3, 1.66], [1.3, 1.71], [1.0, 1.8]]); D.ell(g, 1.88, 1.28, 0.03, 0.05); D.ell(g, 1.88, 1.14, 0.03, 0.05); P2.fillLimb(g, 1.2, 0.98, 1.45, 0.9, 1.72, 1.0, 0.035, 0.03);
+  g.fillStyle = ink(shade(C.boarDark, -0.1), 'print'); furMarks(g, [[-0.85, 1.75], [-0.5, 1.88], [-0.15, 1.9], [0.2, 1.84], [-0.7, 1.45], [-0.3, 1.52], [0.1, 1.5], [0.4, 1.36], [-0.35, 1.18], [0.02, 1.16]], 0.24);
+  g.fillStyle = ink('#24140c', 'print'); for (const x of [-0.95, 0.68]) D.poly(g, [[x - 0.14, 0], [x + 0.28, 0], [x + 0.26, 0.1], [x - 0.13, 0.14]]);
 }, { w: 4.0, h: 2.6, name: 'boar' });
 const WOLF_COAT = { body: C.wolf, dark: C.wolfDark, belly: '#e9dfc8', eye: '#e0a03a' };
 const wolfPiece = (k = WOLF_COAT) => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink(k.dark); D.poly(g, [[-0.8, 1.62], [-1.5, 1.82], [-2.0, 1.6], [-1.75, 1.28], [-0.8, 1.3]]);
-  g.fillStyle = ink(k.belly); D.ell(g, -1.88, 1.56, 0.2, 0.15);
-  for (const x of [-0.85, -0.55, 0.5, 0.8]) { g.fillStyle = ink(x === -0.55 || x === 0.8 ? k.dark : shade(k.dark, 0.1)); D.rect(g, x - 0.12, 0, 0.24, 1.2, 0.08); }
-  g.fillStyle = ink(k.body); D.ell(g, -0.15, 1.38, 1.2, 0.5);
-  g.fillStyle = ink(k.dark); D.ell(g, -0.3, 1.66, 0.85, 0.24);
-  g.fillStyle = ink(k.body); D.ell(g, 0.95, 1.86, 0.42, 0.38); D.rect(g, 1.2, 1.6, 0.56, 0.3, 0.12);
-  g.fillStyle = ink(k.dark); D.poly(g, [[0.74, 2.1], [0.82, 2.62], [1.02, 2.14]]); D.poly(g, [[1.0, 2.16], [1.14, 2.66], [1.26, 2.12]]);
-  g.fillStyle = ink(k.belly); D.ell(g, 0.7, 1.32, 0.34, 0.4); D.rect(g, 1.3, 1.58, 0.46, 0.17, 0.08);
-  g.fillStyle = ink(k.eye, 'print'); D.ell(g, 1.08, 1.98, 0.07, 0.06);
-  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 1.1, 1.98, 0.035, 0.04); D.ell(g, 1.74, 1.82, 0.06, 0.05);
-  g.fillStyle = ink(shade(k.dark, -0.2), 'print'); for (let i = 0; i < 5; i++) D.rect(g, -0.9 + i * 0.3, 1.78, 0.06, 0.16, 0.02);
-  if (k.mane) { g.fillStyle = ink(k.mane); for (let i = 0; i < 5; i++) D.poly(g, [[0.2 + i * 0.12, 1.55 + i * 0.1], [0.05 + i * 0.12, 2.2 + i * 0.06], [0.45 + i * 0.12, 1.7 + i * 0.1]]); }
-  if (k.scar) { g.fillStyle = ink(k.scar, 'print'); D.rect(g, 0.9, 1.78, 0.04, 0.32, 0.02); }
+  // a lean wolf facing right: a deep chest and a tucked belly, bent hind legs, a drooping brush, a ruff, a long muzzle
+  g.fillStyle = ink(shade(k.dark, -0.12)); hindLeg(g, -0.58, 1.2, 0.8); foreLeg(g, 0.46, 1.2, 0.8);
+  g.fillStyle = ink(k.dark); curve(g, [[-0.86, 1.72], [-1.35, 1.74], [-1.76, 1.36], [-2.0, 0.72, 1], [-1.62, 0.8], [-1.28, 1.1], [-0.94, 1.36]]);
+  g.fillStyle = ink(k.belly); curve(g, [[-1.72, 1.02], [-1.9, 0.98], [-2.0, 0.72, 1], [-1.66, 0.8]]);
+  g.fillStyle = ink(k.body); curve(g, [[-1.12, 1.34], [-0.96, 1.72], [-0.4, 1.82], [0.24, 1.82], [0.7, 2.06], [1.12, 1.96], [1.1, 1.4], [0.76, 0.96], [0.3, 0.92], [-0.3, 1.1], [-0.8, 1.04]]);
+  g.fillStyle = ink(k.dark); curve(g, [[-1.0, 1.62], [-0.5, 1.84], [0.1, 1.86], [0.6, 2.08], [0.9, 2.1], [0.6, 1.84], [0.1, 1.64], [-0.5, 1.6]]);
+  g.fillStyle = ink(k.body); hindLeg(g, -0.84, 1.42, 0.98); g.fillStyle = ink(shade(k.body, 0.05)); foreLeg(g, 0.74, 1.3, 0.9);
+  if (k.mane) { g.fillStyle = ink(k.mane); for (const [x, y, a] of [[0.0, 1.76, 2.5], [0.2, 1.84, 2.35], [0.42, 1.96, 2.2], [0.62, 2.08, 2.1], [0.34, 1.62, 3.0], [0.46, 1.44, 3.5], [0.6, 1.76, 2.7]]) P2.fillLeaf(g, x + 0.12, y - 0.08, 0.56, a, 0.3); }
+  g.fillStyle = ink(k.belly); curve(g, [[0.72, 1.92], [1.16, 1.78], [1.22, 1.5], [1.04, 1.36, 1], [1.0, 1.18], [0.86, 1.04, 1], [0.78, 1.24], [0.58, 1.3, 1], [0.66, 1.6]]);
+  g.fillStyle = ink(shade(k.dark, -0.1)); curve(g, [[1.0, 2.18], [1.04, 2.52], [1.16, 2.72, 1], [1.28, 2.46], [1.28, 2.18]]);
+  g.fillStyle = ink(k.body); curve(g, [[0.66, 1.94], [0.76, 2.26], [1.06, 2.36], [1.32, 2.2], [1.52, 2.02], [1.8, 1.94], [1.82, 1.76], [1.5, 1.64], [1.16, 1.6], [0.84, 1.68]]);
+  g.fillStyle = ink(k.belly); curve(g, [[0.84, 1.8], [1.06, 1.9], [1.36, 1.84], [1.78, 1.82], [1.8, 1.74], [1.5, 1.62], [1.12, 1.58], [0.9, 1.5, 1]]);
+  g.fillStyle = ink(k.dark); curve(g, [[0.74, 2.12], [0.72, 2.5], [0.84, 2.76, 1], [1.0, 2.5], [1.06, 2.2]]);
+  g.fillStyle = ink('#c79a94', 'print'); curve(g, [[0.8, 2.2], [0.8, 2.44], [0.85, 2.6, 1], [0.93, 2.44], [0.96, 2.22]]);
+  beastEye(g, ink, 1.22, 2.08, 0.065, k.eye); g.fillStyle = ink('#2a1608', 'print'); D.poly(g, [[1.06, 2.22], [1.36, 2.12], [1.36, 2.16], [1.08, 2.27]]); D.ell(g, 1.81, 1.89, 0.07, 0.055); P2.fillLimb(g, 1.32, 1.72, 1.55, 1.68, 1.76, 1.78, 0.03, 0.025);
+  g.fillStyle = ink('#fff8e6', 'print'); D.poly(g, [[1.6, 1.74], [1.66, 1.75], [1.63, 1.65]]);
+  g.fillStyle = ink(shade(k.dark, -0.12), 'print'); furMarks(g, [[-0.5, 1.5], [-0.15, 1.52], [0.2, 1.5], [-0.3, 1.3], [0.08, 1.26], [0.4, 1.22]], 0.22); toes(g, -0.84, 0.98); toes(g, 0.74, 0.9);
+  if (k.scar) { g.fillStyle = ink(k.scar, 'print'); P2.fillLimb(g, 1.12, 2.3, 1.18, 2.1, 1.3, 1.92, 0.035, 0.03); }
 }, { w: 4.2, h: 2.8, name: k.name || 'wolf' });
 // a red fox facing right: a slim body on fine black legs, a long brush with a white tip, a pointed muzzle, tall ears
 const foxPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink(C.fox); D.poly(g, [[-0.7, 1.2], [-1.4, 1.5], [-2.0, 1.25], [-2.05, 0.85], [-1.6, 0.8], [-0.7, 0.95]]);
-  g.fillStyle = ink(C.cream); D.poly(g, [[-1.75, 1.42], [-2.0, 1.25], [-2.05, 0.85], [-1.78, 0.84]]);
-  for (const x of [-0.72, -0.48, 0.42, 0.66]) { g.fillStyle = ink(x === -0.48 || x === 0.66 ? '#2e1d14' : '#4a2e1e'); D.rect(g, x - 0.08, 0, 0.16, 0.95, 0.06); }
-  g.fillStyle = ink(C.fox); D.ell(g, -0.1, 1.08, 1.0, 0.36);
-  g.fillStyle = ink(C.foxDark); D.ell(g, -0.25, 1.28, 0.7, 0.16);
-  g.fillStyle = ink(C.fox); D.ell(g, 0.84, 1.42, 0.34, 0.3); D.poly(g, [[0.95, 1.5], [1.65, 1.28], [1.62, 1.18], [0.95, 1.18]]);
-  g.fillStyle = ink(C.foxDark); D.poly(g, [[0.62, 1.6], [0.66, 2.12], [0.86, 1.66]]); D.poly(g, [[0.86, 1.66], [0.98, 2.14], [1.08, 1.62]]);
-  g.fillStyle = ink(C.cream); D.ell(g, 0.58, 1.0, 0.3, 0.3); D.poly(g, [[0.98, 1.3], [1.6, 1.22], [1.62, 1.16], [0.95, 1.12]]);
-  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 1.66, 1.24, 0.05, 0.05); D.ell(g, 1.0, 1.48, 0.05, 0.035);
-  g.fillStyle = ink('#e9c34a', 'print'); D.ell(g, 0.99, 1.49, 0.02, 0.018);
-  g.fillStyle = ink(shade(C.foxDark, -0.2), 'print'); for (let i = 0; i < 4; i++) D.rect(g, -0.75 + i * 0.28, 1.34, 0.05, 0.12, 0.02);
+  g.fillStyle = ink('#2e1d14'); hindLeg(g, -0.46, 0.95, 0.62); foreLeg(g, 0.44, 0.95, 0.62);
+  g.fillStyle = ink(C.fox); curve(g, [[-0.66, 1.2], [-1.12, 1.44], [-1.64, 1.4], [-2.04, 1.08], [-2.16, 0.6, 1], [-1.76, 0.62], [-1.3, 0.7], [-0.82, 0.92]]);
+  g.fillStyle = ink(C.cream); curve(g, [[-1.76, 1.3], [-2.04, 1.08], [-2.16, 0.6, 1], [-1.78, 0.62], [-1.66, 0.82, 1], [-1.84, 0.94], [-1.7, 1.12, 1]]);
+  g.fillStyle = ink(C.fox); curve(g, [[-0.94, 1.06], [-0.76, 1.36], [-0.24, 1.42], [0.36, 1.4], [0.74, 1.58], [1.0, 1.42], [0.94, 1.02], [0.6, 0.74], [0.14, 0.78], [-0.36, 0.86], [-0.74, 0.8]]);
+  g.fillStyle = ink(C.foxDark); curve(g, [[-0.84, 1.26], [-0.3, 1.43], [0.32, 1.42], [0.62, 1.54], [0.3, 1.3], [-0.3, 1.26]]);
+  g.fillStyle = ink(C.fox); hindLeg(g, -0.68, 1.1, 0.72); foreLeg(g, 0.66, 1.0, 0.68);
+  g.fillStyle = ink('#2e1d14'); D.rect(g, -0.83, 0, 0.18, 0.3, 0.04); D.rect(g, 0.585, 0, 0.16, 0.42, 0.04); D.rect(g, -0.8, 0, 0.32, 0.09, 0.04); D.rect(g, 0.6, 0, 0.27, 0.09, 0.04);
+  g.fillStyle = ink(C.cream); curve(g, [[0.7, 1.4], [1.02, 1.34], [1.04, 1.06], [0.9, 0.96, 1], [0.82, 0.82], [0.7, 0.92, 1], [0.6, 1.12]]);
+  g.fillStyle = ink(C.foxDark); curve(g, [[0.98, 1.72], [1.02, 2.06], [1.14, 2.28, 1], [1.22, 2.02], [1.2, 1.7]]);
+  g.fillStyle = ink(C.fox); curve(g, [[0.6, 1.5], [0.7, 1.82], [0.98, 1.92], [1.24, 1.76], [1.46, 1.52], [1.78, 1.36], [1.76, 1.24], [1.36, 1.18], [0.98, 1.2], [0.74, 1.28]]);
+  g.fillStyle = ink(C.cream); curve(g, [[0.7, 1.36], [0.94, 1.48], [1.24, 1.42], [1.72, 1.32], [1.74, 1.24], [1.36, 1.16], [1.0, 1.14], [0.8, 1.04, 1]]);
+  g.fillStyle = ink(C.foxDark); curve(g, [[0.64, 1.7], [0.6, 2.06], [0.7, 2.32, 1], [0.88, 2.08], [0.94, 1.8]]);
+  g.fillStyle = ink('#f0dcc0', 'print'); curve(g, [[0.7, 1.78], [0.68, 2.02], [0.72, 2.18, 1], [0.8, 2.02], [0.84, 1.8]]);
+  beastEye(g, ink, 1.12, 1.62, 0.055, '#e9c34a'); g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 1.77, 1.33, 0.055, 0.045); P2.fillLimb(g, 1.3, 1.26, 1.5, 1.2, 1.68, 1.27, 0.022, 0.02);
+  g.fillStyle = ink(C.foxDark, 'print'); furMarks(g, [[-0.2, 1.14], [0.12, 1.12], [0.4, 1.06], [-1.2, 1.2], [-1.44, 1.06], [-1.1, 1.0]], 0.18);
 }, { w: 4.5, h: 2.4, name: 'fox' });
 // a badger facing right: a low wide grey body, short black legs, a striped wedge of a head, a stubby tail
 const badgerPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink(C.badgerDark); for (const x of [-0.8, -0.5, 0.45, 0.75]) D.rect(g, x - 0.14, 0, 0.28, 0.6, 0.08);
-  g.fillStyle = ink(C.badger); D.poly(g, [[-1.15, 0.95], [-1.45, 1.05], [-1.35, 0.8]]); D.ell(g, -0.1, 0.82, 1.18, 0.5);
-  g.fillStyle = ink(shade(C.badger, 0.12)); D.ell(g, -0.25, 1.02, 0.85, 0.25);
-  g.fillStyle = ink(C.badgerDark); D.ell(g, -0.1, 0.5, 0.95, 0.2);
-  g.fillStyle = ink('#efe8d8'); D.poly(g, [[0.7, 1.12], [1.0, 1.24], [1.7, 0.72], [1.68, 0.56], [0.75, 0.6]]);
-  g.fillStyle = ink(C.badgerDark); D.poly(g, [[0.82, 1.1], [1.0, 1.08], [1.6, 0.7], [1.5, 0.62]]); D.poly(g, [[0.75, 0.74], [0.9, 0.74], [1.4, 0.62], [1.2, 0.58]]);
-  g.fillStyle = ink(C.badgerDark); D.ell(g, 0.8, 1.16, 0.12, 0.1);
-  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 1.7, 0.62, 0.06, 0.05); D.ell(g, 1.22, 0.82, 0.04, 0.035);
-  g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, 1.23, 0.83, 0.015, 0.015);
-  g.fillStyle = ink(shade(C.badger, -0.25), 'print'); for (let i = 0; i < 7; i++) D.rect(g, -1.0 + i * 0.25, 0.95 + (i % 2) * 0.06, 0.04, 0.16, 0.02);
-  g.fillStyle = ink('#e9dfc8', 'print'); for (const x of [0.4, 0.68, 0.96]) D.poly(g, [[x, 0], [x + 0.06, 0], [x + 0.03, 0.08]]);
+  g.fillStyle = ink(shade(C.badgerDark, -0.15)); hindLeg(g, -0.56, 0.6, 0.85); foreLeg(g, 0.4, 0.6, 0.85);
+  g.fillStyle = ink(C.badger); curve(g, [[-1.04, 0.92], [-1.4, 1.1], [-1.66, 0.94, 1], [-1.44, 0.72], [-1.06, 0.62]]);
+  g.fillStyle = ink(C.badger); curve(g, [[-1.28, 0.7], [-1.1, 1.1], [-0.55, 1.36], [0.12, 1.36], [0.72, 1.18], [0.96, 0.84], [0.76, 0.42], [-0.2, 0.3], [-1.05, 0.36]]);
+  g.fillStyle = ink(shade(C.badger, 0.14)); curve(g, [[-1.02, 1.08], [-0.52, 1.34], [0.12, 1.34], [0.6, 1.2], [0.1, 1.08], [-0.5, 1.06]]);
+  g.fillStyle = ink(C.badgerDark); curve(g, [[-1.1, 0.5], [-0.3, 0.52], [0.8, 0.6], [0.74, 0.36], [-0.2, 0.26], [-1.0, 0.32]]);
+  g.fillStyle = ink(C.badgerDark); hindLeg(g, -0.82, 0.74, 0.98); foreLeg(g, 0.68, 0.7, 0.95);
+  g.fillStyle = ink('#efe8d8'); curve(g, [[0.52, 0.98], [0.76, 1.22], [1.06, 1.16], [1.36, 0.94], [1.72, 0.72], [1.72, 0.56], [1.34, 0.46], [0.88, 0.46], [0.6, 0.62]]);
+  g.fillStyle = ink(C.badgerDark); curve(g, [[0.62, 0.92], [0.88, 1.06], [1.18, 0.96], [1.58, 0.7], [1.3, 0.68], [0.98, 0.76], [0.7, 0.74]]);
+  g.fillStyle = ink(C.badgerDark); D.ell(g, 0.7, 1.16, 0.15, 0.14); g.fillStyle = ink('#efe8d8', 'print'); D.ell(g, 0.7, 1.19, 0.08, 0.07);
+  g.fillStyle = ink('#fff8e6', 'print'); D.ell(g, 1.14, 0.85, 0.05, 0.045); g.fillStyle = ink('#0e0a08', 'print'); D.ell(g, 1.15, 0.85, 0.03, 0.034);
+  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 1.71, 0.65, 0.065, 0.055); P2.fillLimb(g, 1.3, 0.54, 1.48, 0.5, 1.62, 0.56, 0.02, 0.02);
+  g.fillStyle = ink(shade(C.badger, -0.22), 'print'); furMarks(g, [[-0.8, 1.0], [-0.5, 1.1], [-0.2, 1.12], [0.1, 1.1], [0.4, 1.04], [-0.66, 0.78], [-0.3, 0.84], [0.06, 0.84], [0.4, 0.8]], 0.2);
+  g.fillStyle = ink('#e9dfc8', 'print'); for (const [x, w] of [[-0.82, 0.98], [0.68, 0.95]]) for (const k of [0.02, 0.12, 0.22]) D.poly(g, [[x + k * w, 0.07], [x + (k + 0.05) * w, 0.07], [x + (k + 0.07) * w, 0]]);
 }, { w: 3.6, h: 1.6, name: 'badger' });
 // the ridge's bear facing right: a big round hump, a heavy head with round ears and a pale muzzle, thick legs
 const bearPiece = () => P2.drawnPiece((g, ink) => {
-  for (const [x, dark] of [[-1.05, 1], [-0.6, 0], [0.55, 1], [1.0, 0]]) { g.fillStyle = ink(dark ? C.bearDark : shade(C.bearDark, 0.12)); D.rect(g, x - 0.25, 0, 0.5, 1.3, 0.14); }
-  g.fillStyle = ink(C.bear); D.ell(g, -0.1, 1.55, 1.5, 0.95); D.ell(g, -0.35, 2.0, 1.0, 0.7);
-  g.fillStyle = ink(shade(C.bear, 0.1)); D.ell(g, -0.5, 2.25, 0.7, 0.36);
-  g.fillStyle = ink(C.bear); D.ell(g, 1.3, 2.0, 0.62, 0.56);
-  g.fillStyle = ink(C.bearDark); D.ell(g, 0.95, 2.52, 0.2, 0.2); D.ell(g, 1.5, 2.55, 0.2, 0.2);
-  g.fillStyle = ink('#c9a57a'); D.ell(g, 1.82, 1.84, 0.34, 0.24);
-  g.fillStyle = ink('#c9a57a', 'print'); D.ell(g, 0.95, 2.5, 0.09, 0.09); D.ell(g, 1.5, 2.53, 0.09, 0.09);
-  g.fillStyle = ink('#1e140c', 'print'); D.ell(g, 2.08, 1.92, 0.1, 0.08); D.ell(g, 1.42, 2.14, 0.07, 0.07); D.rect(g, 1.78, 1.68, 0.24, 0.04, 0.02);
-  g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, 1.44, 2.16, 0.025, 0.025); for (const x of [0.4, 0.55, 0.85, 1.0, 1.15]) D.poly(g, [[x, 0], [x + 0.07, 0], [x + 0.035, 0.12]]);
-  g.fillStyle = ink(shade(C.bear, -0.22), 'print'); for (let i = 0; i < 8; i++) D.rect(g, -1.3 + i * 0.3, 1.9 + Math.sin(i) * 0.15, 0.05, 0.22, 0.02);
+  g.fillStyle = ink(shade(C.bearDark, -0.1)); hindLeg(g, -0.66, 1.3, 1.45); foreLeg(g, 0.56, 1.3, 1.55);
+  g.fillStyle = ink(C.bearDark); D.ell(g, 1.62, 2.62, 0.17, 0.18);
+  g.fillStyle = ink(C.bear); D.ell(g, -1.6, 1.62, 0.16, 0.16); curve(g, [[-1.62, 1.25], [-1.5, 1.95], [-0.9, 2.3], [-0.2, 2.38], [0.5, 2.62], [1.12, 2.4], [1.36, 1.7], [1.1, 0.86], [0.3, 0.72], [-0.6, 0.7], [-1.36, 0.74]]);
+  g.fillStyle = ink(shade(C.bear, 0.1)); curve(g, [[-1.3, 1.98], [-0.8, 2.26], [-0.1, 2.34], [0.5, 2.58], [0.86, 2.44], [0.4, 2.2], [-0.4, 2.04]]);
+  g.fillStyle = ink(shade(C.bear, -0.05)); hindLeg(g, -1.12, 1.6, 1.7); foreLeg(g, 1.0, 1.5, 1.65);
+  g.fillStyle = ink(shade(C.bear, 0.05)); curve(g, [[0.78, 2.1], [0.92, 2.56], [1.34, 2.72], [1.7, 2.5], [1.92, 2.18], [2.24, 2.08], [2.26, 1.8], [1.9, 1.6], [1.4, 1.5], [0.94, 1.7]]);
+  g.fillStyle = ink(C.bearDark); D.ell(g, 1.06, 2.68, 0.23, 0.23); g.fillStyle = ink('#c9a57a', 'print'); D.ell(g, 1.08, 2.66, 0.12, 0.12);
+  g.fillStyle = ink('#c9a57a'); curve(g, [[1.72, 2.02], [2.0, 2.14], [2.25, 2.06], [2.27, 1.8], [1.96, 1.62], [1.7, 1.74]]);
+  beastEye(g, ink, 1.62, 2.26, 0.075); g.fillStyle = ink('#1e140c', 'print'); D.ell(g, 2.2, 2.05, 0.11, 0.085); P2.fillLimb(g, 1.84, 1.8, 2.02, 1.7, 2.18, 1.82, 0.03, 0.025); D.poly(g, [[1.46, 2.42], [1.76, 2.38], [1.76, 2.43], [1.48, 2.48]]);
+  g.fillStyle = ink(shade(C.bear, -0.2), 'print'); furMarks(g, [[-0.9, 1.9], [-0.5, 1.98], [-0.1, 2.0], [0.3, 2.1], [0.66, 2.1], [-0.6, 1.6], [-0.2, 1.66], [0.2, 1.7], [0.56, 1.66], [-0.4, 1.24], [0, 1.26], [0.4, 1.28]], 0.28);
+  g.fillStyle = ink('#f3e7cb', 'print'); for (const [x, w] of [[-1.12, 1.7], [1.0, 1.65]]) for (const k of [0.02, 0.11, 0.2]) D.poly(g, [[x + k * w, 0.12], [x + (k + 0.045) * w, 0.12], [x + (k + 0.05) * w, 0]]);
 }, { w: 4.8, h: 3.0, name: 'bear' });
 const BEAST = {
   boar: { piece: boarPiece, hp: 4, speed: 4.4, aggro: 12, reach: 2.6, windup: 0.42, cool: 1.4, scale: 1.2, colors: [C.boar, C.boarDark, C.cream] },
@@ -2189,44 +2243,46 @@ function beast(kind, x, z) {
 
 // the orchard keeper: a stooped granny with a white bun, an ochre shawl and a basket on her arm, facing right
 const grannyPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#2a1a10'); D.ell(g, -0.3, 0.12, 0.26, 0.11); D.ell(g, 0.32, 0.12, 0.26, 0.11);
-  g.fillStyle = ink('#3f5a5c'); D.poly(g, [[-0.8, 0.1], [0.74, 0.1], [0.5, 1.75], [-0.52, 1.75]]);
-  g.fillStyle = ink('#efe3c4'); D.poly(g, [[0.02, 0.28], [0.64, 0.28], [0.5, 1.62], [0.06, 1.62]]);
-  g.fillStyle = ink('#7a4a3a'); D.rect(g, -0.52, 1.5, 1.0, 0.9, 0.26);
-  g.fillStyle = ink('#c99a3c'); D.poly(g, [[-0.66, 2.38], [0.6, 2.38], [0.44, 1.78], [0.0, 1.42], [-0.48, 1.82]]);
-  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.16, 2.7, 0.34, 0.36);
-  g.fillStyle = ink('#ece6da'); D.ell(g, 0.02, 2.9, 0.36, 0.22); D.ell(g, -0.3, 3.02, 0.21, 0.19);
-  g.fillStyle = ink('#7a4a3a'); D.poly(g, [[0.22, 2.24], [0.46, 2.3], [0.8, 1.56], [0.58, 1.46]]);
-  g.fillStyle = ink(C.woodLight); D.poly(g, [[0.36, 1.08], [1.14, 1.08], [1.04, 1.56], [0.46, 1.56]]);
-  g.fillStyle = ink(C.plum); D.ell(g, 0.58, 1.64, 0.14, 0.13);
-  g.fillStyle = ink(C.apricot); D.ell(g, 0.8, 1.66, 0.14, 0.13);
-  g.fillStyle = ink(C.pear); D.ell(g, 0.99, 1.62, 0.12, 0.13);
-  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.72, 1.52, 0.11, 0.09);
-  g.fillStyle = ink(shade(C.woodLight, -0.25), 'print'); for (let i = 0; i < 4; i++) D.rect(g, 0.44 + i * 0.17, 1.12, 0.04, 0.4, 0.02); D.rect(g, 0.4, 1.3, 0.7, 0.04, 0.02);
-  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.32, 2.74, 0.04, 0.05);
-  g.fillStyle = ink('#d98a78', 'print'); D.ell(g, 0.3, 2.6, 0.09, 0.06);
-  g.fillStyle = ink('#c99272', 'print'); D.ell(g, 0.5, 2.66, 0.06, 0.07);
-  g.fillStyle = ink('#a8742e', 'print'); for (let i = 0; i < 6; i++) D.rect(g, -0.5 + i * 0.18, 1.86 + Math.abs(i - 2.5) * 0.06, 0.05, 0.16, 0.02);
-  g.fillStyle = ink('#d9cdb2', 'print'); D.rect(g, 0.1, 1.0, 0.44, 0.04, 0.02);
+  g.fillStyle = ink('#2a1a10'); for (const x of [-0.28, 0.32]) curve(g, [[x - 0.2, 0, 1], [x - 0.16, 0.18], [x + 0.08, 0.2], [x + 0.26, 0.1], [x + 0.26, 0, 1]]);
+  g.fillStyle = ink('#3f5a5c'); curve(g, [[-0.5, 1.7], [-0.64, 1.1], [-0.84, 0.16, 1], [-0.5, 0.08], [-0.2, 0.14], [0.14, 0.07], [0.46, 0.14], [0.78, 0.12, 1], [0.64, 1.0], [0.48, 1.7]]);
+  g.fillStyle = ink('#efe3c4'); curve(g, [[0.04, 1.62, 1], [0.48, 1.62, 1], [0.58, 1.0], [0.66, 0.34], [0.5, 0.24], [0.34, 0.3], [0.18, 0.24], [0.0, 0.32], [0.0, 1.0]]);
+  g.fillStyle = ink('#7a4a3a'); curve(g, [[-0.5, 1.52], [-0.6, 2.0], [-0.4, 2.36], [0.4, 2.36], [0.52, 1.96], [0.48, 1.52]]);
+  g.fillStyle = ink('#c99a3c'); curve(g, [[-0.4, 2.44], [-0.64, 2.2], [-0.74, 1.84, 1], [-0.5, 1.86], [-0.34, 1.64, 1], [-0.16, 1.68], [0.02, 1.4, 1], [0.2, 1.68], [0.4, 1.72, 1], [0.56, 1.98], [0.52, 2.3], [0.3, 2.46]]);
+  g.fillStyle = ink('#ece6da'); D.ell(g, -0.34, 2.98, 0.22, 0.21);
+  g.fillStyle = ink('#e9c39b'); curve(g, [[-0.2, 2.72], [-0.1, 3.0], [0.3, 3.04], [0.46, 2.88], [0.48, 2.76], [0.58, 2.66], [0.48, 2.6], [0.4, 2.42], [0.14, 2.34], [-0.1, 2.46]]);
+  g.fillStyle = ink('#ece6da'); curve(g, [[-0.3, 2.62], [-0.32, 2.94], [-0.1, 3.12], [0.24, 3.14], [0.48, 2.96], [0.3, 2.94], [0.08, 2.88], [-0.04, 2.7], [-0.14, 2.54]]);
+  g.fillStyle = ink('#7a4a3a'); P2.fillLimb(g, 0.3, 2.16, 0.72, 1.98, 0.76, 1.62, 0.3, 0.2);
+  g.fillStyle = ink('#8a6236'); D.poly(g, band(0.76, 1.48, 0.27, 0.34, 0.1, Math.PI - 0.1, 14));
+  g.fillStyle = ink(C.plum); D.ell(g, 0.56, 1.52, 0.14, 0.14); g.fillStyle = ink(C.apricot); D.ell(g, 0.78, 1.56, 0.15, 0.14); g.fillStyle = ink(C.pear); D.ell(g, 1.0, 1.5, 0.13, 0.14);
+  g.fillStyle = ink(C.woodLight); curve(g, [[0.32, 1.48, 1], [1.18, 1.48, 1], [1.1, 1.2], [1.02, 1.02, 1], [0.46, 1.02, 1], [0.4, 1.2]]);
+  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.77, 1.76, 0.12, 0.1);
+  g.fillStyle = ink(shade(C.woodLight, -0.25), 'print'); for (let r = 0; r < 3; r++) for (let i = 0; i < 5; i++) D.rect(g, 0.42 + i * 0.135 + (r % 2) * 0.06, 1.07 + r * 0.13, 0.09, 0.06, 0.02);
+  g.fillStyle = ink('#2a1608', 'print'); P2.fillLimb(g, 0.24, 2.76, 0.31, 2.82, 0.38, 2.76, 0.035, 0.03); P2.fillLimb(g, 0.26, 2.54, 0.34, 2.49, 0.42, 2.55, 0.025, 0.02);
+  g.fillStyle = ink('#c9a43c', 'print'); D.poly(g, band(0.31, 2.76, 0.1, 0.125, 0, Math.PI * 1.02, 12)); D.poly(g, band(0.31, 2.76, 0.1, 0.125, Math.PI, Math.PI * 2.02, 12)); P2.fillLimb(g, 0.2, 2.78, 0.08, 2.8, -0.02, 2.76, 0.02, 0.02);
+  g.fillStyle = ink('#d98a78', 'print'); D.ell(g, 0.2, 2.6, 0.08, 0.055); g.fillStyle = ink('#c9c2b2', 'print'); P2.fillLimb(g, -0.2, 2.72, -0.12, 2.96, 0.14, 3.04, 0.025, 0.02); P2.fillLimb(g, -0.42, 3.04, -0.32, 2.9, -0.24, 3.02, 0.025, 0.02);
+  g.fillStyle = ink('#a8742e', 'print'); for (const [x, y] of [[-0.5, 2.0], [-0.28, 1.94], [-0.06, 1.82], [0.14, 1.88], [0.34, 1.98], [-0.36, 2.2], [-0.1, 2.12], [0.16, 2.16]]) D.poly(g, [[x - 0.05, y], [x, y + 0.07], [x + 0.05, y], [x, y - 0.07]]);
+  g.fillStyle = ink('#d9cdb2', 'print'); D.rect(g, 0.12, 0.62, 0.36, 0.34, 0.05); g.fillStyle = ink('#33494b', 'print'); for (const x of [-0.6, -0.4, -0.2]) P2.fillLimb(g, x * 0.75, 1.4, x * 0.92, 0.9, x * 1.05, 0.34, 0.03, 0.02);
 }, { w: 2.4, h: 3.3, name: 'granny' });
 // the fisher by the brook: a lanky old man in a wide straw hat and a blue smock, a white beard, a rod over his shoulder
 const fisherPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#c49a66'); D.poly(g, [[-0.5, 1.5], [-0.36, 1.58], [1.2, 4.1], [1.12, 4.16]]);
-  g.fillStyle = ink('#2a1a10'); D.ell(g, -0.28, 0.1, 0.24, 0.1); D.ell(g, 0.3, 0.1, 0.24, 0.1);
-  g.fillStyle = ink('#5b4a3a'); D.rect(g, -0.42, 0.12, 0.3, 1.0, 0.08); D.rect(g, 0.06, 0.12, 0.3, 1.0, 0.08);
-  g.fillStyle = ink('#4f6f98'); D.poly(g, [[-0.62, 0.95], [0.6, 0.95], [0.44, 2.35], [-0.46, 2.35]]);
-  g.fillStyle = ink(shade('#4f6f98', -0.18)); D.rect(g, -0.6, 0.95, 1.2, 0.18, 0.06);
-  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.08, 2.66, 0.3, 0.32);
-  g.fillStyle = ink('#f1ece2'); D.poly(g, [[-0.1, 2.56], [0.4, 2.56], [0.3, 2.06], [0.14, 1.9], [0.0, 2.1]]);
-  g.fillStyle = ink('#d8b35c'); D.ell(g, 0.06, 2.92, 0.85, 0.13); D.ell(g, 0.04, 3.08, 0.38, 0.2);
-  g.fillStyle = ink(shade('#4f6f98', -0.1)); D.poly(g, [[0.25, 2.2], [0.48, 2.28], [0.78, 1.6], [0.56, 1.52]]);
-  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.68, 1.5, 0.11, 0.1);
-  g.fillStyle = ink('#9a6a3a'); D.rect(g, 0.5, 1.0, 0.5, 0.4, 0.08);
-  g.fillStyle = ink('#9fb0b0', 'print'); D.poly(g, [[0.55, 1.2], [0.95, 1.2], [1.05, 1.32], [0.95, 1.36], [0.55, 1.3]]);
-  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.24, 2.7, 0.04, 0.045);
-  g.fillStyle = ink('#c99272', 'print'); D.ell(g, 0.38, 2.6, 0.06, 0.06);
-  g.fillStyle = ink('#a8742e', 'print'); D.rect(g, -0.32, 3.0, 0.72, 0.05, 0.02);
-  g.fillStyle = ink('#f3e7cb', 'print'); D.rect(g, -0.4, 1.55, 0.8, 0.04, 0.02);
+  g.fillStyle = ink('#c49a66'); P2.fillLimb(g, -0.46, 1.5, 0.4, 2.8, 1.16, 4.16, 0.11, 0.05);
+  g.fillStyle = ink('#2a1a10'); for (const x of [-0.27, 0.27]) curve(g, [[x - 0.17, 0, 1], [x - 0.17, 0.5], [x + 0.17, 0.5], [x + 0.14, 0.22], [x + 0.27, 0.1], [x + 0.27, 0, 1]]);
+  g.fillStyle = ink('#5b4a3a'); for (const x of [-0.26, 0.26]) curve(g, [[x - 0.15, 0.44, 1], [x + 0.15, 0.44, 1], [x + 0.19, 1.14], [x - 0.19, 1.14]]);
+  g.fillStyle = ink('#4f6f98'); curve(g, [[-0.62, 0.94, 1], [0, 0.88], [0.62, 0.94, 1], [0.5, 1.5], [0.5, 2.1], [0.3, 2.42], [-0.28, 2.42], [-0.52, 2.1], [-0.52, 1.5]]);
+  g.fillStyle = ink(shade('#4f6f98', -0.18)); curve(g, [[-0.62, 0.92, 1], [0, 0.86], [0.62, 0.92, 1], [0.57, 1.1], [0, 1.04], [-0.57, 1.1]]);
+  g.fillStyle = ink('#e9c39b'); curve(g, [[-0.2, 2.68], [-0.14, 2.94], [0.32, 2.94], [0.35, 2.76], [0.48, 2.67], [0.37, 2.6], [0.28, 2.4], [0.04, 2.36], [-0.14, 2.48]]); D.ell(g, -0.12, 2.68, 0.08, 0.1);
+  g.fillStyle = ink('#f1ece2'); curve(g, [[-0.16, 2.62], [0.04, 2.58], [0.2, 2.62], [0.42, 2.58], [0.42, 2.34], [0.34, 2.06], [0.2, 1.8, 1], [0.04, 2.0], [-0.1, 2.3]]);
+  g.fillStyle = ink('#d8b35c'); curve(g, [[-0.8, 2.86, 1], [-0.34, 3.0], [0.44, 3.0], [0.94, 2.84, 1], [0.44, 2.8], [-0.34, 2.8]]); curve(g, [[-0.34, 2.92, 1], [-0.24, 3.2], [0.04, 3.32], [0.32, 3.2], [0.42, 2.92, 1]]);
+  g.fillStyle = ink(shade('#4f6f98', -0.1)); P2.fillLimb(g, 0.34, 2.18, 0.72, 1.96, 0.72, 1.56, 0.3, 0.2);
+  g.fillStyle = ink('#6e4a28'); D.poly(g, band(0.76, 1.24, 0.24, 0.29, 0, Math.PI, 14));
+  g.fillStyle = ink('#9fb0b0'); curve(g, [[0.62, 1.24], [0.6, 1.5], [0.76, 1.62, 1], [0.86, 1.44], [0.84, 1.24]]);
+  g.fillStyle = ink('#9a6a3a'); D.poly(g, [[0.5, 1.3], [1.04, 1.3], [0.98, 0.84], [0.56, 0.84]]);
+  g.fillStyle = ink('#e9c39b'); D.ell(g, 0.75, 1.5, 0.12, 0.1);
+  g.fillStyle = ink('#7a5028', 'print'); D.poly(g, [[0.52, 1.18], [1.03, 1.18], [1.02, 1.12], [0.53, 1.12]]); D.poly(g, [[0.55, 0.96], [1.0, 0.96], [0.99, 0.9], [0.555, 0.9]]);
+  beastEye(g, ink, 0.22, 2.74, 0.04); g.fillStyle = ink('#f1ece2', 'print'); P2.fillLimb(g, 0.13, 2.83, 0.22, 2.87, 0.32, 2.82, 0.045, 0.03);
+  g.fillStyle = ink('#d98a78', 'print'); D.ell(g, 0.12, 2.65, 0.06, 0.04); g.fillStyle = ink('#cfc6b6', 'print'); for (const [x, y] of [[0.02, 2.4], [0.16, 2.36], [0.3, 2.4], [0.1, 2.16], [0.24, 2.14]]) P2.fillLimb(g, x, y + 0.08, x + 0.03, y, x + 0.02, y - 0.1, 0.022, 0.015); g.fillStyle = ink('#8a4a3a', 'print'); P2.fillLimb(g, 0.24, 2.54, 0.31, 2.5, 0.38, 2.54, 0.03, 0.02);
+  g.fillStyle = ink('#a8742e', 'print'); D.poly(g, [[-0.33, 2.96], [0.41, 2.96], [0.4, 3.04], [-0.32, 3.04]]);
+  g.fillStyle = ink('#f3e7cb', 'print'); for (const y of [1.3, 1.6, 1.9]) D.ell(g, -0.08, y, 0.045, 0.045); g.fillStyle = ink('#3f5a80', 'print'); D.rect(g, -0.42, 1.24, 0.24, 0.22, 0.04);
 }, { w: 2.8, h: 4.4, name: 'fisher' });
 const NPC_AT = [13.8, 1.6], CHIEF_AT = [-12, -32.5];
 const FISHER_AT = [-47.5, -2.4], BEAR_AT = [-21, -58.5], CAVE_AT = [-22, -63.5];
@@ -2352,13 +2408,14 @@ function critter(kind, x, z) {
 }
 // a mallard on the lake: a green head, a brown breast, a grey body
 const duckPiece = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#9a9a92'); D.poly(g, [[-0.9, 0.1], [0.5, 0.1], [0.7, 0.35], [0.2, 0.6], [-0.6, 0.6], [-1.0, 0.45]]);
-  g.fillStyle = ink('#7a4a32'); D.ell(g, 0.42, 0.42, 0.26, 0.22);
-  g.fillStyle = ink('#2f6a4a'); D.ell(g, 0.56, 0.78, 0.2, 0.2);
-  g.fillStyle = ink('#e3b23a'); D.poly(g, [[0.7, 0.8], [0.98, 0.74], [0.72, 0.7]]);
-  g.fillStyle = ink('#f3ece0', 'print'); D.rect(g, 0.38, 0.6, 0.3, 0.05, 0.02);
-  g.fillStyle = ink('#2a1608', 'print'); D.ell(g, 0.6, 0.82, 0.03, 0.03);
-  g.fillStyle = ink('#4a6aa0', 'print'); D.rect(g, -0.4, 0.38, 0.4, 0.08, 0.03);
+  g.fillStyle = ink('#9a9a92'); curve(g, [[-0.98, 0.62, 1], [-0.7, 0.54], [-0.3, 0.62], [0.2, 0.62], [0.62, 0.5], [0.66, 0.24], [0.4, 0.1], [-0.4, 0.08], [-0.8, 0.24]]);
+  g.fillStyle = ink('#7a4a32'); curve(g, [[0.24, 0.62], [0.52, 0.66], [0.7, 0.42], [0.6, 0.18], [0.36, 0.14], [0.22, 0.36]]);
+  g.fillStyle = ink('#e3b23a'); curve(g, [[0.72, 0.9], [0.84, 0.84], [1.0, 0.82], [0.98, 0.74], [0.74, 0.74]]);
+  g.fillStyle = ink('#2f6a4a'); curve(g, [[0.32, 0.56], [0.4, 0.86], [0.56, 1.04], [0.76, 0.96], [0.8, 0.78], [0.66, 0.66], [0.62, 0.54]]);
+  g.fillStyle = ink('#7c7c74'); curve(g, [[0.26, 0.46], [-0.1, 0.62], [-0.52, 0.56], [-0.84, 0.44, 1], [-0.5, 0.32], [-0.1, 0.26]]);
+  g.fillStyle = ink('#f3ece0', 'print'); P2.fillLimb(g, 0.33, 0.58, 0.48, 0.52, 0.64, 0.58, 0.05, 0.05);
+  g.fillStyle = ink('#4a6aa0', 'print'); curve(g, [[-0.14, 0.44], [-0.46, 0.44], [-0.6, 0.4], [-0.44, 0.35], [-0.16, 0.35]]);
+  beastEye(g, ink, 0.64, 0.88, 0.035); g.fillStyle = ink('#fff8e6', 'print'); P2.fillLimb(g, -0.7, 0.2, 0, 0.12, 0.3, 0.16, 0.03, 0.02);
 }, { w: 2.2, h: 1.2, name: 'duck' });
 K.snowman = () => P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#f6f6f2'); D.ell(g, 0, 0.6, 0.7, 0.6); D.ell(g, 0, 1.55, 0.5, 0.45); D.ell(g, 0, 2.3, 0.36, 0.34);

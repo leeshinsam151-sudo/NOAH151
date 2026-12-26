@@ -996,7 +996,11 @@ export function fromDrawing(draw, { w = 2, h = 2, res = 80, simplify = 0.8, name
   // a closed loop starts and ends on the same pixel: split it at the point farthest from the start, simplify both halves
   let far = 0, fd = -1;
   for (let i = 0; i < out.length; i++) { const dd = (out[i][0] - sx) ** 2 + (out[i][1] - sy) ** 2; if (dd > fd) { fd = dd; far = i; } }
-  const simp = [...rdp(out.slice(0, far + 1), simplify).slice(0, -1), ...rdp(out.slice(far), simplify)];
+  // the traced pixels step like stairs: average them along the edge first, so a tight tolerance follows the curve and a
+  // round part reads as cut with scissors, not as a polygon
+  const m = out.length - 1, soft = m > 24 ? out.map((_, i) => { let x = 0, y = 0; for (let k = -2; k <= 2; k++) { const q = out[(i + k + m) % m], w = 3 - Math.abs(k); x += q[0] * w; y += q[1] * w; } return [x / 9, y / 9]; }) : out;
+  const tol = m > 24 ? simplify * 0.4 : simplify;
+  const simp = [...rdp(soft.slice(0, far + 1), tol).slice(0, -1), ...rdp(soft.slice(far), tol)];
   return simp.slice(0, -1).map(([x, y]) => [(x + 0.5 - pad) / res - w / 2, (H - pad - (y + 0.5)) / res]).map(([x, y]) => [x, Math.abs(y) < 1.5 / res ? 0 : y]);
 }
 
@@ -1011,6 +1015,8 @@ export function drawnPiece(draw, { w = 2, h = 2, res = 80, simplify = 0.8, finis
   // layered (default): every fill is its own cut-paper layer (P.parts): draw back to front; ink(c, 'print') = flat detail
   const pts = fromDrawing((g) => draw(g, (c, how) => (how === 'print' ? 'rgba(0,0,0,0)' : '#000')), { w, h, res, simplify, name }); // print details never change the cut
   const paint = (P) => {
+    // the cut has no holes: whatever shows between two legs or two stalks is the card itself, printed in shadow
+    let hole = null; draw(document.createElement('canvas').getContext('2d'), (c) => { hole ??= c; return c; }); if (hole) P.fill(shade(hole, -0.45));
     if (layered) P.parts((g, ink) => draw(g, ink), layer); else P.draw((g) => draw(g, (c) => c));
     if (finish) { P.marks('dot', { color: '#2a1608', alpha: 0.12, size: 0.025, density: 0.4 }); P.innerShade('#3a2010', { alpha: 0.3, blurPx: 8 }); }
   };
