@@ -195,6 +195,13 @@ const GOAT_AT = [48.8, -126.8], PANGO_DEN = [33.4, -146.2], PANGO_REST = [40.5, 
 // the snowman goes, the snowballs' starting spots), the mammoth's ice field to the north, the spot he settles in once calm
 const YARD = { x: -77, z: -104, r: 12 }, SITE = [-75.5, -103], HARE_AT = [-71.6, -101.4], HARE_HOUSE = [-69.8, -108.6];
 const BALL_HOMES = [[-83, -98.5], [-83.5, -110], [-88, -104]], MAM_DEN = [-75, -134], MAM_REST = [-77, -113.5];
+// the forest's acorn glade on the brook's west bank: the glade, the great hollow oak at its back, Tori's spot, the four
+// young oaks to shake, the four springy toadstools, the beetle's place by the sap, and the dead tree he fells for a bridge
+const OAK = { x: -49, z: -104, r: 12 }, OAK_TREE = [-52, -114.5], TORI_AT = [-55.4, -110.4], BEETLE_REST = [-45.2, -112];
+const OAK_SPOTS = [[-60.6, -104], [-39.6, -106.4], [-58, -95.4], [-41, -96.2]], SPRING_SPOTS = [[-54.4, -103.2], [-44.6, -104], [-49.4, -98.4], [-49.2, -108.2]];
+const LOGB = { x: -36.8, x1: -27.2, z: -101, dz: -99.8, half: 1.25, on: false, fall: 0 };
+const OAKS = [], SPRINGS = [];
+let toriH = null, toriNpc = null, beetleRig = null, beetleNpc = null, jayRig = null, logTree = null, logDeck = null;
 const inPoly = (poly, x, z) => P2.polyInside(poly)(x, z);
 const inEll = (x, z, cx, cz, rx, rz, m = 0) => ((x - cx) / (rx + m)) ** 2 + ((z - cz) / (rz + m)) ** 2 < 1;
 const onDock = (x, z) => x > DOCK.x0 - 3 && x < DOCK.x1 && Math.abs(z - DOCK.z) < DOCK.half;
@@ -226,7 +233,7 @@ const SAVED_LOOK = () => ({ ...LOOK0, ...(store.get(LOOK_KEY, {})?.look || {}) }
 const PLUM_GROVE = [-15, -9], APRICOT_GROVE = [5, -21], PEAR_GROVE = [-24, -25], APPLE_GROVE = [8, -50];
 const BROOK_BOX = STREAM.pts.reduce((b, [x, z]) => [Math.min(b[0], x), Math.max(b[1], x), Math.min(b[2], z), Math.max(b[3], z)], [Infinity, -Infinity, Infinity, -Infinity]);
 const inBrook = (x, z, m = 0) => x > BROOK_BOX[0] - 3 - m && x < BROOK_BOX[1] + 3 + m && z > BROOK_BOX[2] - 3 - m && z < BROOK_BOX[3] + 3 + m   // far from it: no need to measure
-  && STREAM.dist(x, z) < 2.1 + m && !(Math.abs(x - BRIDGE.x) < BRIDGE.half && Math.abs(z - BRIDGE.z) < 1.25);
+  && STREAM.dist(x, z) < 2.1 + m && !(Math.abs(x - BRIDGE.x) < BRIDGE.half && Math.abs(z - BRIDGE.z) < 1.25) && !(LOGB.on && x > LOGB.x && x < LOGB.x1 && Math.abs(z - LOGB.dz) < LOGB.half);
 H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water, vis }) => {
   washes([C.ground, C.wash, C.ground, C.washWarm, C.wash]);
   // clover patches: torn greener paper, and under each grove a darker, trodden ochre earth
@@ -1602,6 +1609,127 @@ const mammothDraw = (pose) => (g, ink) => {
   g.fillStyle = ink('#d8ccb0', 'print'); D.poly(g, band(hx + 1.15, hy - 1.0, 0.72, 0.77, Math.PI * 1.1, Math.PI * 2.0, 24));
 };
 const mammothPiece = (pose) => P2.drawnPiece(mammothDraw(pose), { w: 9.0, h: pose === 'down' ? 4.5 : pose === 'sit' ? 4.6 : 6.4, name: 'mammoth' });
+// the forest's acorn tale: the great hollow oak, its shakeable children, a springy toadstool, the squirrel child Tori, the
+// thieving jay, the stag beetle (standing, flying, on his back) and the dead tree he fells for a bridge
+const greatOakPiece = () => P2.drawnPiece((g, ink) => {
+  const bark = '#7a5534', dk = '#5c3e26', lt = '#96704a';
+  g.fillStyle = ink('#4f6a2c'); for (const [x, y, rx, ry] of [[-2.9, 7.2, 1.9, 1.4], [2.9, 7.4, 1.9, 1.4], [0, 8.9, 2.6, 1.5], [-1.7, 8.2, 1.9, 1.4], [1.8, 8.3, 1.9, 1.4]]) D.ell(g, x, y, rx, ry);
+  g.fillStyle = ink(bark); P2.fillLimb(g, -0.7, 4.2, -1.8, 5.2, -2.9, 6.6, 0.9, 0.4); P2.fillLimb(g, 0.8, 4.4, 1.9, 5.4, 2.8, 6.8, 0.9, 0.4);
+  curve(g, [[-1.36, 5.4], [-1.2, 3.4], [-1.34, 1.5], [-2.5, 0.3], [-2.9, 0, 1], [2.9, 0, 1], [2.4, 0.36], [1.34, 1.5], [1.2, 3.4], [1.4, 5.4], [0.5, 6.6], [-0.4, 6.6]]);
+  g.fillStyle = ink(lt, 'print'); for (const [x0, y0, x1, y1] of [[-1.0, 5.0, -1.1, 3.4], [-0.6, 6.0, -0.7, 4.6], [0.9, 5.6, 0.95, 4.0], [1.05, 3.4, 1.2, 1.7], [-1.1, 2.6, -1.5, 1.1], [0.4, 6.2, 0.45, 5.2]]) P2.fillLimb(g, x0, y0, (x0 + x1) / 2 + 0.1, (y0 + y1) / 2, x1, y1, 0.09, 0.05);
+  g.fillStyle = ink(dk, 'print'); for (const [x0, y0, x1, y1] of [[-0.8, 4.4, -0.95, 1.6], [0.7, 4.6, 0.86, 3.4], [-1.9, 0.6, -1.3, 1.2], [1.9, 0.6, 1.3, 1.3], [0.1, 6.0, 0.05, 5.0]]) P2.fillLimb(g, x0, y0, (x0 + x1) / 2 - 0.08, (y0 + y1) / 2, x1, y1, 0.08, 0.05);
+  // the hollow: a rim of old bark, dark inside, a store of acorns on its sill
+  g.fillStyle = ink(lt); curve(g, [[-0.86, 2.6], [-0.6, 3.6], [0.05, 3.98], [0.7, 3.5], [0.86, 2.6], [0.6, 1.9], [0, 1.66], [-0.62, 1.9]]);
+  g.fillStyle = ink('#2a1a10', 'print'); curve(g, [[-0.64, 2.6], [-0.44, 3.36], [0.05, 3.7], [0.52, 3.3], [0.66, 2.6], [0.44, 2.08], [0, 1.9], [-0.46, 2.08]]);
+  g.fillStyle = ink('#c79a4e', 'print'); for (const [x, y] of [[-0.3, 2.12], [-0.06, 2.06], [0.2, 2.12], [-0.18, 2.3], [0.08, 2.3]]) D.ell(g, x, y, 0.12, 0.13); g.fillStyle = ink('#7a5230', 'print'); for (const [x, y] of [[-0.3, 2.2], [-0.06, 2.14], [0.2, 2.2], [-0.18, 2.38], [0.08, 2.38]]) D.ell(g, x, y, 0.13, 0.05);
+  // the sweet sap: an amber trickle down the right of the trunk
+  g.fillStyle = ink('#e0962a', 'print'); P2.fillLimb(g, 1.0, 3.3, 1.12, 2.7, 1.04, 1.9, 0.16, 0.1); D.ell(g, 1.04, 1.86, 0.12, 0.15); g.fillStyle = ink('#ffd98a', 'print'); D.ell(g, 1.02, 2.9, 0.03, 0.14);
+  g.fillStyle = ink('#64823a'); for (const [x, y, rx, ry] of [[-3.4, 6.7, 1.5, 1.05], [3.4, 6.9, 1.5, 1.05], [-1.9, 6.9, 1.5, 0.95], [2.0, 7.0, 1.5, 0.95], [0.1, 7.6, 2.0, 1.2]]) D.ell(g, x, y, rx, ry);
+  g.fillStyle = ink('#7f9c48'); for (const [x, y, rx, ry] of [[-2.7, 7.9, 1.2, 0.8], [2.6, 8.1, 1.2, 0.8], [0, 9.2, 1.6, 0.8], [-0.9, 8.3, 1.1, 0.7]]) D.ell(g, x, y, rx, ry);
+  g.fillStyle = ink('#94b058', 'print'); furMarks(g, [[-3.2, 7.0], [-2.4, 7.3], [-1.4, 7.2], [-0.4, 7.9], [0.6, 7.8], [1.6, 7.4], [2.6, 7.4], [3.6, 7.2], [-2.6, 8.2], [-0.6, 9.4], [0.6, 9.4], [2.5, 8.4], [-1.0, 8.6]], 0.42, 5.2, 0.5);
+  g.fillStyle = ink('#c79a4e', 'print'); for (const [x, y] of [[-3.0, 6.5], [-1.7, 6.7], [0.3, 7.1], [1.8, 6.7], [3.3, 6.6], [-0.7, 7.6]]) D.ell(g, x, y, 0.12, 0.16);
+}, { w: 10.2, h: 10.6, name: 'greatOak' });
+const oakPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#4f6a2c'); for (const [x, y, rx, ry] of [[-1.4, 4.4, 1.3, 1.0], [1.4, 4.5, 1.3, 1.0], [0, 5.5, 1.6, 1.0]]) D.ell(g, x, y, rx, ry);
+  g.fillStyle = ink('#7a5534'); P2.fillLimb(g, 0, 2.6, -0.7, 3.2, -1.3, 4.0, 0.42, 0.2); P2.fillLimb(g, 0.05, 2.8, 0.8, 3.3, 1.3, 4.1, 0.4, 0.2); curve(g, [[-0.42, 3.4], [-0.36, 1.6], [-0.9, 0.1], [-1.0, 0, 1], [1.0, 0, 1], [0.86, 0.12], [0.36, 1.6], [0.42, 3.4], [0, 4.2]]);
+  g.fillStyle = ink('#5c3e26', 'print'); for (const [x, y] of [[-0.16, 2.6], [0.12, 1.9], [-0.1, 1.1], [0.2, 2.9]]) P2.fillLimb(g, x, y, x + 0.04, y - 0.3, x, y - 0.6, 0.06, 0.03);
+  g.fillStyle = ink('#64823a'); for (const [x, y, rx, ry] of [[-1.7, 4.0, 1.1, 0.75], [1.7, 4.1, 1.1, 0.75], [0, 4.6, 1.5, 0.9]]) D.ell(g, x, y, rx, ry);
+  g.fillStyle = ink('#7f9c48'); for (const [x, y, rx, ry] of [[-1.1, 5.1, 0.9, 0.55], [1.0, 5.2, 0.9, 0.55], [0, 5.9, 0.9, 0.5]]) D.ell(g, x, y, rx, ry);
+  g.fillStyle = ink('#94b058', 'print'); furMarks(g, [[-1.6, 4.2], [-0.6, 4.7], [0.4, 4.7], [1.5, 4.3], [-1.1, 5.3], [0.9, 5.4], [0, 6.0]], 0.34, 5.2, 0.5);
+  g.fillStyle = ink('#c79a4e', 'print'); for (const [x, y] of [[-1.9, 3.7], [-1.2, 3.8], [-0.3, 4.1], [0.7, 4.1], [1.4, 3.8], [2.0, 3.9]]) D.ell(g, x, y, 0.13, 0.17); g.fillStyle = ink('#7a5230', 'print'); for (const [x, y] of [[-1.9, 3.82], [-1.2, 3.92], [-0.3, 4.22], [0.7, 4.22], [1.4, 3.92], [2.0, 4.02]]) D.ell(g, x, y, 0.14, 0.06);
+}, { w: 6.0, h: 6.7, name: 'oak' });
+const springShroomPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#f0e2c0'); curve(g, [[-0.42, 0.9], [-0.36, 0.4], [-0.56, 0, 1], [0.56, 0, 1], [0.36, 0.4], [0.42, 0.9]]);
+  g.fillStyle = ink('#e6cfa0'); curve(g, [[-1.3, 0.92], [-0.6, 0.74], [0.6, 0.74], [1.3, 0.92], [0, 1.08]]);
+  g.fillStyle = ink('#d8432e'); curve(g, [[-1.56, 0.94], [-1.4, 1.36], [-0.8, 1.74], [0, 1.88], [0.8, 1.74], [1.4, 1.36], [1.56, 0.94], [0.8, 0.88], [0, 0.86], [-0.8, 0.88]]);
+  g.fillStyle = ink('#f07a58', 'print'); curve(g, [[-1.2, 1.36], [-0.7, 1.66], [0, 1.78], [-0.3, 1.6], [-0.8, 1.42]]);
+  g.fillStyle = ink('#fff4dc', 'print'); for (const [x, y, r] of [[-0.95, 1.14, 0.17], [-0.3, 1.42, 0.2], [0.42, 1.2, 0.22], [1.02, 1.2, 0.14], [0.3, 1.66, 0.12]]) D.ell(g, x, y, r * 1.15, r * 0.85);
+  g.fillStyle = ink('#c9b080', 'print'); P2.fillLimb(g, -0.34, 0.5, 0, 0.42, 0.34, 0.5, 0.05, 0.05); P2.fillLimb(g, -0.38, 0.28, 0, 0.18, 0.38, 0.28, 0.05, 0.05);
+}, { w: 3.3, h: 2.0, name: 'springShroom' });
+const squirrelPiece = () => P2.drawnPiece((g, ink) => {
+  const fur = '#b5673a', dk = '#8a4a26', cream = '#f3e4c8';
+  g.fillStyle = ink(dk); curve(g, [[-0.3, 0.24], [-0.9, 0.3], [-1.3, 0.9], [-1.24, 1.7], [-1.42, 2.2], [-1.16, 2.62], [-0.72, 2.6], [-0.5, 2.24], [-0.7, 1.96], [-0.62, 1.4], [-0.3, 0.9]]);
+  g.fillStyle = ink('#d58a54'); curve(g, [[-0.5, 0.46], [-0.86, 0.6], [-1.06, 1.1], [-1.0, 1.72], [-1.16, 2.2], [-0.98, 2.4], [-0.84, 2.1], [-0.84, 1.5], [-0.6, 0.9]]);
+  g.fillStyle = ink(dk); curve(g, [[0.36, 1.86], [0.42, 2.2], [0.5, 2.42, 1], [0.62, 2.16], [0.6, 1.84]]);
+  g.fillStyle = ink(fur); curve(g, [[-0.42, 0.5], [-0.38, 1.0], [-0.06, 1.34], [0.3, 1.3], [0.46, 0.9], [0.4, 0.4], [0.1, 0.12], [-0.3, 0.16]]);
+  g.fillStyle = ink(cream); curve(g, [[0.12, 1.2], [0.44, 1.1], [0.46, 0.7], [0.3, 0.3], [0.08, 0.5], [0.04, 0.9]]);
+  g.fillStyle = ink(shade(fur, -0.06)); curve(g, [[-0.44, 0.3], [-0.34, 0.72], [0.0, 0.7], [0.12, 0.3], [0.4, 0.14], [0.44, 0, 1], [-0.34, 0, 1]]);
+  g.fillStyle = ink(fur); curve(g, [[-0.1, 1.5], [0.0, 1.9], [0.36, 2.04], [0.68, 1.86], [0.9, 1.56], [0.78, 1.34], [0.44, 1.22], [0.08, 1.24]]);
+  g.fillStyle = ink(cream); curve(g, [[0.3, 1.32], [0.46, 1.52], [0.76, 1.54], [0.88, 1.5], [0.78, 1.32], [0.5, 1.22]]);
+  g.fillStyle = ink(dk); curve(g, [[-0.04, 1.8], [-0.06, 2.2], [0.04, 2.52, 1], [0.22, 2.22], [0.26, 1.9]]);
+  g.fillStyle = ink('#c79a4e'); curve(g, [[0.44, 0.98], [0.5, 0.68], [0.66, 0.52, 1], [0.82, 0.7], [0.86, 0.98]]); g.fillStyle = ink('#7a5230'); curve(g, [[0.38, 0.96], [0.46, 1.14], [0.66, 1.2], [0.86, 1.12], [0.92, 0.96]]); D.rect(g, 0.62, 1.16, 0.07, 0.12, 0.02);
+  g.fillStyle = ink(fur); P2.fillLimb(g, 0.14, 1.06, 0.36, 0.8, 0.62, 0.86, 0.2, 0.14); g.fillStyle = ink(cream, 'print'); D.ell(g, 0.62, 0.86, 0.06, 0.05);
+  g.fillStyle = ink('#4f7a3a'); curve(g, [[-0.02, 1.36], [0.3, 1.24], [0.66, 1.3], [0.6, 1.16], [0.3, 1.1], [0.0, 1.2]]); P2.fillLeaf(g, 0.02, 1.24, 0.4, 3.9, 0.36);
+  beastEye(g, ink, 0.54, 1.68, 0.075); g.fillStyle = ink('#3a2010', 'print'); D.ell(g, 0.89, 1.54, 0.045, 0.036); P2.fillLimb(g, 0.62, 1.4, 0.72, 1.36, 0.82, 1.4, 0.022, 0.02);
+  g.fillStyle = ink('#e8a090', 'print'); D.ell(g, 0.42, 1.5, 0.075, 0.05); curve(g, [[0.02, 1.96], [0.0, 2.16], [0.05, 2.34, 1], [0.13, 2.16], [0.16, 1.96]]);
+  g.fillStyle = ink(dk, 'print'); furMarks(g, [[-0.2, 1.06], [-0.04, 0.96], [-0.2, 0.5], [0, 0.52]], 0.14);
+}, { w: 2.9, h: 2.8, name: 'squirrel' });
+const jayPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#2f3a52'); for (const [a, L] of [[2.95, 0.9], [3.14, 0.96], [3.33, 0.86]]) P2.fillLeaf(g, -0.42, 0.62, L, a, 0.2);
+  g.fillStyle = ink('#3a4a68'); curve(g, [[0.1, 0.72], [-0.16, 1.2], [-0.56, 1.62, 1], [-0.3, 1.56], [-0.2, 1.72, 1], [0.04, 1.5], [0.18, 1.6, 1], [0.34, 1.2], [0.4, 0.76]]);
+  g.fillStyle = ink('#c89a80'); curve(g, [[-0.6, 0.62], [-0.2, 0.86], [0.36, 0.94], [0.74, 0.76], [0.6, 0.5], [0.1, 0.32], [-0.4, 0.42]]);
+  g.fillStyle = ink('#4a80c0'); curve(g, [[0.24, 0.76], [0.0, 1.0], [-0.44, 1.12, 1], [-0.36, 0.94], [-0.6, 0.84, 1], [-0.4, 0.72], [-0.5, 0.56, 1], [-0.06, 0.54], [0.2, 0.6]]);
+  g.fillStyle = ink('#f0e6d6', 'print'); for (const [x, y] of [[-0.24, 0.98], [-0.32, 0.8], [-0.22, 0.64]]) D.rect(g, x, y, 0.2, 0.045, 0.02);
+  g.fillStyle = ink('#c89a80'); curve(g, [[0.5, 0.74], [0.54, 1.0], [0.66, 1.22, 1], [0.8, 1.1], [1.0, 1.0], [1.04, 0.84], [0.88, 0.7], [0.66, 0.66]]);
+  g.fillStyle = ink('#2a2018'); curve(g, [[1.0, 0.96], [1.18, 0.9], [1.32, 0.78, 1], [1.12, 0.8], [0.98, 0.8]]);
+  g.fillStyle = ink('#2a2018', 'print'); curve(g, [[0.86, 0.8], [1.0, 0.78], [0.94, 0.66], [0.8, 0.7]]); g.fillStyle = ink('#f3e7cb', 'print'); D.ell(g, 0.86, 0.94, 0.062, 0.062); g.fillStyle = ink('#14100c', 'print'); D.ell(g, 0.875, 0.94, 0.036, 0.04);
+}, { w: 2.9, h: 1.8, name: 'jay' });
+const BT = { shell: '#5a2e1c', dk: '#38190e', lt: '#8a4a2a', belly: '#7a5236', horn: '#451f10' };
+const beetleHorns = (g, ink, x, y, s = 1) => {   // the pincers: two antler jaws, the far one behind
+  const P = (pts, dy) => pts.map(([a, b, c]) => [x + a * s, y + (b + dy) * s, c]);
+  g.fillStyle = ink(shade(BT.horn, -0.12)); curve(g, P([[0, 0.1], [0.5, 0.36], [1.1, 0.42], [1.5, 0.16], [1.6, -0.2, 1], [1.72, 0.22], [1.4, 0.66], [0.96, 0.72], [0.9, 0.98, 1], [0.76, 0.7], [0.3, 0.56], [-0.06, 0.4]], 0.34));
+  g.fillStyle = ink(BT.horn); curve(g, P([[0, 0.02], [0.5, -0.1], [1.0, 0.0], [1.5, 0.36], [1.66, 0.9, 1], [1.4, 0.64], [1.18, 0.44], [1.16, 0.74, 1], [0.96, 0.32], [0.5, 0.24], [0, 0.4]], 0));
+};
+const beetlePiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(shade(BT.dk, -0.1)); for (const [hx, kx, fx] of [[-1.0, -1.9, -2.2], [0.2, -0.3, -0.5], [1.0, 1.5, 1.7]]) { P2.fillLimb(g, hx, 0.9, (hx + kx) / 2, 1.3, kx, 0.95, 0.2, 0.15); P2.fillLimb(g, kx, 0.95, (kx + fx) / 2, 0.5, fx, 0.05, 0.14, 0.08); }
+  g.fillStyle = ink(BT.belly); curve(g, [[-1.9, 0.9], [-0.6, 0.56], [0.9, 0.62], [1.7, 0.96], [0.4, 1.2], [-1.2, 1.2]]);
+  g.fillStyle = ink(BT.shell); curve(g, [[-2.3, 0.86], [-2.2, 1.5], [-1.5, 2.16], [-0.5, 2.44], [0.4, 2.3], [0.76, 1.8], [0.74, 1.1], [0.2, 0.9], [-1.0, 0.8]]);
+  g.fillStyle = ink(BT.shell); curve(g, [[0.6, 1.0], [0.52, 1.7], [0.74, 2.2], [1.2, 2.16], [1.58, 1.8], [1.62, 1.16], [1.2, 0.86]]);
+  beetleHorns(g, ink, 1.94, 1.2, 1.0);
+  g.fillStyle = ink(shade(BT.shell, -0.1)); curve(g, [[1.46, 1.0], [1.46, 1.62], [1.84, 1.86], [2.2, 1.66], [2.26, 1.16], [1.9, 0.86]]);
+  g.fillStyle = ink(BT.dk); for (const [hx, kx, fx] of [[-0.7, -1.4, -1.5], [0.7, 0.4, 0.5], [1.3, 2.0, 2.3]]) { P2.fillLimb(g, hx, 0.86, (hx + kx) / 2, 1.24, kx, 0.84, 0.22, 0.17); P2.fillLimb(g, kx, 0.84, (kx + fx) / 2, 0.4, fx, 0, 0.16, 0.09); P2.fillLimb(g, fx, 0.05, fx + 0.1, 0.06, fx + 0.24, 0, 0.1, 0.05); }
+  g.fillStyle = ink(BT.lt, 'print'); curve(g, [[-1.96, 1.44], [-1.36, 2.04], [-0.5, 2.3], [0.1, 2.24], [-0.6, 2.08], [-1.4, 1.7]]); curve(g, [[0.7, 1.86], [0.84, 2.1], [1.16, 2.06], [1.36, 1.84], [1.0, 1.9]]);
+  g.fillStyle = ink(BT.dk, 'print'); P2.fillLimb(g, -2.16, 1.06, -0.9, 1.34, 0.66, 1.42, 0.05, 0.05); for (const y of [0.0, 0.32]) P2.fillLimb(g, -1.8, 1.4 + y, -0.8, 1.66 + y, 0.56, 1.66 + y * 0.9, 0.03, 0.03);
+  g.fillStyle = ink('#ffcf5a', 'print'); D.ell(g, 1.92, 1.5, 0.13, 0.12); g.fillStyle = ink('#14100c', 'print'); D.ell(g, 1.95, 1.5, 0.06, 0.08); D.poly(g, [[1.7, 1.72], [2.12, 1.58], [2.12, 1.64], [1.72, 1.8]]); P2.fillLimb(g, 1.88, 1.16, 2.02, 1.1, 2.16, 1.2, 0.035, 0.03);
+  g.fillStyle = ink('#e8b08a', 'print'); D.ell(g, 1.76, 1.32, 0.08, 0.05);
+}, { w: 7.6, h: 2.7, name: 'beetle' });
+const beetleFlyPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#e6dcc0'); curve(g, [[-0.2, 1.7], [-0.9, 2.6], [-2.2, 3.4], [-3.0, 3.3], [-2.8, 2.6], [-1.6, 1.9], [-0.6, 1.5]]); curve(g, [[0.2, 1.7], [-0.1, 2.8], [-0.9, 3.9], [-1.6, 4.0], [-1.6, 3.2], [-0.9, 2.2], [-0.2, 1.6]]);
+  g.fillStyle = ink('#b8a882', 'print'); for (const [x, y] of [[-2.7, 3.1], [-2.3, 2.6], [-1.4, 3.7], [-1.1, 2.9]]) P2.fillLimb(g, -0.4, 1.8, (x - 0.4) / 2 - 0.1, (y + 1.8) / 2 + 0.12, x, y, 0.05, 0.025);
+  g.fillStyle = ink(shade(BT.shell, -0.12)); curve(g, [[0.6, 1.7], [0.7, 2.6], [0.3, 3.5], [-0.2, 3.7], [-0.3, 3.0], [0.0, 2.1]]);
+  g.fillStyle = ink(BT.dk); for (const [hx, kx, fx] of [[-1.2, -1.9, -2.1], [-0.4, -0.8, -1.0], [0.4, 0.2, 0.0], [1.0, 1.2, 1.0]]) { P2.fillLimb(g, hx, 0.9, (hx + kx) / 2, 0.6, kx, 0.5, 0.18, 0.13); P2.fillLimb(g, kx, 0.5, (kx + fx) / 2 - 0.05, 0.3, fx, 0.02, 0.12, 0.06); }
+  g.fillStyle = ink(BT.belly); curve(g, [[-2.3, 0.94], [-1.7, 1.5], [-0.4, 1.76], [0.7, 1.7], [0.8, 0.96], [0, 0.7], [-1.4, 0.68]]);
+  g.fillStyle = ink('#5c3a24', 'print'); for (const x of [-1.7, -1.2, -0.7, -0.2, 0.3]) P2.fillLimb(g, x, 0.76, x - 0.1, 1.1, x, 1.5, 0.05, 0.04);
+  g.fillStyle = ink(BT.shell); curve(g, [[0.5, 1.6], [0.36, 2.4], [-0.3, 3.2], [-0.9, 3.4], [-0.9, 2.7], [-0.4, 1.9], [0.1, 1.5]]);
+  g.fillStyle = ink(BT.lt, 'print'); curve(g, [[0.24, 1.9], [0.1, 2.4], [-0.4, 3.0], [-0.7, 3.1], [-0.36, 2.6], [0, 2.0]]);
+  g.fillStyle = ink(BT.shell); curve(g, [[0.5, 0.9], [0.44, 1.6], [0.74, 1.96], [1.2, 1.9], [1.6, 1.6], [1.62, 1.04], [1.2, 0.78]]);
+  beetleHorns(g, ink, 1.94, 1.1, 1.0);
+  g.fillStyle = ink(shade(BT.shell, -0.1)); curve(g, [[1.46, 0.9], [1.46, 1.5], [1.84, 1.74], [2.2, 1.54], [2.26, 1.04], [1.9, 0.76]]);
+  g.fillStyle = ink('#ffcf5a', 'print'); D.ell(g, 1.92, 1.38, 0.13, 0.12); g.fillStyle = ink('#14100c', 'print'); D.ell(g, 1.95, 1.36, 0.06, 0.08); D.poly(g, [[1.7, 1.6], [2.12, 1.46], [2.12, 1.52], [1.72, 1.68]]);
+}, { w: 7.6, h: 4.2, name: 'beetleFly' });
+const beetleDownPiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink(BT.dk); for (const [hx, kx, fx, h] of [[-1.3, -1.7, -1.3, 2.3], [-0.5, -0.8, -0.4, 2.5], [0.3, 0.1, 0.5, 2.45], [1.0, 1.4, 1.1, 2.3]]) { P2.fillLimb(g, hx, 1.2, (hx + kx) / 2 - 0.05, 1.5, kx, 1.8, 0.2, 0.14); P2.fillLimb(g, kx, 1.8, (kx + fx) / 2 - 0.08, 2.1, fx, h, 0.13, 0.07); }
+  g.fillStyle = ink(BT.shell); curve(g, [[-2.3, 1.2], [-2.0, 0.5], [-1.2, 0.06], [-0.2, 0.0], [0.6, 0.16], [0.9, 0.6], [0.8, 1.3], [-0.6, 1.5]]);
+  g.fillStyle = ink(BT.shell); curve(g, [[0.7, 1.2], [0.7, 0.4], [1.2, 0.14], [1.6, 0.4], [1.64, 1.1], [1.2, 1.34]]);
+  g.fillStyle = ink(BT.belly); curve(g, [[-2.1, 1.24], [-1.4, 1.6], [-0.2, 1.72], [0.9, 1.6], [1.5, 1.2], [0.4, 0.98], [-1.2, 0.96]]);
+  g.fillStyle = ink('#5c3a24', 'print'); for (const x of [-1.5, -1.0, -0.5, 0.0, 0.5]) P2.fillLimb(g, x, 1.04, x + 0.08, 1.3, x, 1.56, 0.05, 0.04);
+  beetleHorns(g, ink, 1.94, 0.5, 0.95);
+  g.fillStyle = ink(shade(BT.shell, -0.1)); curve(g, [[1.46, 0.36], [1.44, 0.98], [1.8, 1.2], [2.2, 1.02], [2.26, 0.5], [1.9, 0.2]]);
+  g.fillStyle = ink('#fff2c8', 'print'); D.ell(g, 1.86, 0.7, 0.16, 0.15); g.fillStyle = ink('#14100c', 'print'); D.poly(g, [[1.76, 0.6], [1.98, 0.78], [1.95, 0.82], [1.73, 0.64]]); D.poly(g, [[1.73, 0.78], [1.95, 0.6], [1.98, 0.64], [1.76, 0.82]]);
+  g.fillStyle = ink(BT.lt, 'print'); P2.fillLimb(g, -1.7, 0.6, -1.0, 0.24, -0.1, 0.2, 0.08, 0.04);
+}, { w: 7.6, h: 2.7, name: 'beetleDown' });
+const deadTreePiece = () => P2.drawnPiece((g, ink) => {
+  g.fillStyle = ink('#8a7660'); P2.fillLimb(g, 0.1, 5.6, 0.9, 6.4, 1.3, 7.4, 0.44, 0.12); P2.fillLimb(g, -0.1, 4.6, -0.9, 5.3, -1.2, 6.3, 0.42, 0.12); P2.fillLimb(g, 0.2, 3.6, 0.9, 4.0, 1.2, 4.7, 0.34, 0.1);
+  curve(g, [[-0.6, 0, 1], [0.6, 0, 1], [0.5, 1.6], [0.44, 4.0], [0.3, 6.6], [0.18, 8.6], [0.0, 9.6, 1], [-0.22, 8.4], [-0.34, 6.0], [-0.46, 3.0], [-0.5, 1.4]]);
+  g.fillStyle = ink('#6a5846', 'print'); for (const [x, y] of [[-0.1, 8.0], [0.05, 6.6], [-0.18, 5.4], [0.12, 4.6], [-0.2, 3.4], [0.18, 2.6], [-0.1, 1.6]]) P2.fillLimb(g, x, y, x + 0.06, y - 0.4, x, y - 0.9, 0.07, 0.03);
+  g.fillStyle = ink('#3a2a1e', 'print'); D.ell(g, 0.02, 3.0, 0.18, 0.3); g.fillStyle = ink('#7f9c48', 'print'); D.ell(g, -0.34, 1.0, 0.14, 0.3); D.ell(g, 0.34, 0.6, 0.16, 0.24);
+}, { w: 3.2, h: 9.8, name: 'deadTree' });
+const logDeckPiece = () => P2.drawnPiece((g, ink) => {   // seen from above: the trunk split flat, bark along both edges
+  g.fillStyle = ink('#6a5846'); D.rect(g, -5.0, 0.1, 10.0, 2.4, 0.3);
+  g.fillStyle = ink('#b89a74'); D.rect(g, -4.9, 0.36, 9.8, 1.88, 0.2);
+  g.fillStyle = ink('#94785a', 'print'); for (const [y, a] of [[0.7, 0.05], [1.05, -0.06], [1.45, 0.05], [1.85, -0.04]]) P2.fillLimb(g, -4.7, y, 0, y + a * 3, 4.7, y, 0.05, 0.04);
+  D.ell(g, -2.4, 1.24, 0.24, 0.13); D.ell(g, 1.8, 1.0, 0.2, 0.11); g.fillStyle = ink('#7f9c48', 'print'); D.ell(g, -4.1, 0.34, 0.6, 0.14); D.ell(g, 3.4, 2.24, 0.8, 0.14);
+}, { w: 10.4, h: 2.6, name: 'logDeck' });
 const stamps = new Map();
 function stamp(key, n, make, opts = {}) {
   if (!stamps.has(key)) { const save = rnd; rnd = P2.rng(key.length * 977 + n * 31 + key.charCodeAt(0)); const list = []; for (let i = 0; i < n; i++) { const [pts, paint] = make(i); const mat = H.printed(pts, paint, opts); for (const m of mat) m.userData.shared = true; list.push({ pts, mat }); } stamps.set(key, list); rnd = save; }
@@ -2368,6 +2496,7 @@ function buildFarCountry() {
     ducks.push({ h, s, a, d, sp: (0.05 + rnd() * 0.05) * (i % 2 ? 1 : -1), bob: rnd() * 6, face: 1, flipS: 1, y0: h.group.position.y }); }
   // ---- the mushroom wood: giant toadstools in clusters, dark trees, pines, fallen logs
   for (const [x, z, r] of [[GOB_CAMP.x, GOB_CAMP.z - 2, 9.5], [EYRIE.x, EYRIE.z, 5], [EAGLE_AT.x, EAGLE_AT.z, 8.5], [EAGLE_LAND[0], EAGLE_LAND[1], 4], ...GOB_BUSHES.map(([x, z]) => [x, z + 0.6, 2.6])]) mark(x, z, r);
+  for (const [x, z, r] of [[OAK.x, OAK.z, OAK.r + 1], [OAK_TREE[0], OAK_TREE[1], 6], [BEETLE_REST[0], BEETLE_REST[1], 4], [LOGB.x - 1, LOGB.dz, 4], [LOGB.x1 + 1, LOGB.dz, 4], ...OAK_SPOTS.map(([x, z]) => [x, z, 3.2])]) mark(x, z, r);   // the acorn glade
   rnd = P2.rng(611);
   for (const [cx, cz, n] of [[-4, -82, 3], [18, -90, 4], [-24, -92, 3], [-2, -126, 4], [22, -110, 3], [-26, -140, 3], [8, -146, 3], [-50, -96, 3], [-52, -126, 3], [26, -138, 2]]) scatter(cx, cz, 6, 5, n, (x, z) => { shroom(x, z, between(0.75, 1.15)); mark(x, z, 2.6); });
   for (const [cx, cz, n] of [[-36, -78, 2], [24, -78, 2], [-30, -112, 2], [12, -100, 2], [-6, -140, 2], [-56, -110, 2]]) scatter(cx, cz, 6, 5, n, (x, z) => { (rnd() < 0.5 ? (a, b, c) => fruitTree('dark', a, b, { fruit: false, scale: c }) : pine)(x, z, between(0.9, 1.1)); mark(x, z, 3.2); });
@@ -2751,6 +2880,29 @@ function buildSnowmanTale() {
   npcs.push(mamNpc);
 }
 
+// the forest's acorn glade (its tale runs in the legends' part below)
+function buildOakTale() {
+  const mk = ([p, pt], seed, ppu = 48) => { const m = makeCard(p, { paint: pt, paper: H.paper, thickness: 0.06, edgeWidth: 0.04, pxPerUnit: ppu, folds: [], back: 'mirror', seed }); m.castShadow = true; return m; };
+  const [gp, gpaint] = greatOakPiece(); popup(gp, gpaint, { x: OAK_TREE[0], z: OAK_TREE[1], yaw: 0, solid: 2.3, sway: 0.06, sight: true });
+  for (const [x, z] of OAK_SPOTS) { const [p, pt] = oakPiece(); OAKS.push({ x, z, h: popup(p, pt, { x, z, yaw: 0, solid: 0.6, sight: true }), wob: 0, rest: 0 }); }
+  for (const [x, z] of SPRING_SPOTS) { const [p, pt] = springShroomPiece(); SPRINGS.push({ x, z, h: popup(p, pt, { x, z, yaw: 0, solid: 0.6 }), wob: 0 }); }
+  const [tp, tpaint] = squirrelPiece(); toriH = popup(tp, tpaint, { x: TORI_AT[0], z: TORI_AT[1], yaw: 0, solid: 0.6 });
+  toriH.group.children[0].children[0].name = 'tori';
+  toriNpc = { id: 'tori', x: TORI_AT[0], z: TORI_AT[1] + 1.4, r: 5, rig: true, who: '다람쥐 토리', can: () => oakAt('meet') && G.oak !== 'beetleFight' };
+  npcs.push(toriNpc);
+  // the jay, off beyond the trees until acorns lie about
+  { const root = new H.THREE.Group(), body = new H.THREE.Group(); const m = mk(jayPiece(), 1211, 60); m.position.y = -0.7; body.add(m); root.add(body); root.visible = false; H.scene.add(root); jayRig = { root, body }; }
+  // the stag beetle: on his feet, flying, on his back
+  const root = new H.THREE.Group(), body = new H.THREE.Group(); root.add(body);
+  const poses = {}; for (const [k, make, seed] of [['stand', beetlePiece, 1221], ['fly', beetleFlyPiece, 1222], ['down', beetleDownPiece, 1223]]) { poses[k] = mk(make(), seed, 42); poses[k].visible = false; body.add(poses[k]); }
+  root.position.set(OAK.x, 0, OAK.z); root.visible = false; H.scene.add(root); beetleRig = { root, body, poses };
+  beetleNpc = { id: 'beetle', x: BEETLE_REST[0], z: BEETLE_REST[1] + 2.4, r: 6, rig: true, who: '뿔대장 집게', can: () => oakAt('beetleTalk') };
+  npcs.push(beetleNpc);
+  // the dead tree by the brook, and the split log that shows once it lies across
+  const [dp, dpaint] = deadTreePiece(); logTree = popup(dp, dpaint, { x: LOGB.x, z: LOGB.z, yaw: 0, solid: 0.5, sight: true });
+  logDeck = new H.THREE.Group(); const deck = mk(logDeckPiece(), 1231, 40); deck.rotation.x = -Math.PI / 2; logDeck.add(deck); logDeck.position.set((LOGB.x + LOGB.x1) / 2, 0.08, LOGB.dz + 1.3); logDeck.visible = false; H.scene.add(logDeck);
+}
+
 // ---- 11. the world: the hut and its yard, groves, dens, then the fill ---------------------------------------------
 function buildWorld() {
   // the hut, a door scene, a fence run along the yard
@@ -2788,7 +2940,7 @@ function buildWorld() {
   for (let i = 4; i < STREAM.pts.length - 4; i += 3) {
     const [x0, z0] = STREAM.pts[i], [x1, z1] = STREAM.pts[i + 1], n = Math.hypot(x1 - x0, z1 - z0) || 1, side = rnd() < 0.5 ? -1 : 1;
     const x = x0 - (z1 - z0) / n * 3.0 * side, z = z0 + (x1 - x0) / n * 3.0 * side;
-    if (Math.hypot(x - BRIDGE.x, z - BRIDGE.z) < 6.5 || x < WALK.x0 - 20 || z < WALK.z0 - 24 || z > WALK.z1 + 16 || keepOut.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r)) continue;
+    if (Math.hypot(x - BRIDGE.x, z - BRIDGE.z) < 6.5 || (Math.abs(z - LOGB.dz) < 4 && x > LOGB.x - 2 && x < LOGB.x1 + 2) || x < WALK.x0 - 20 || z < WALK.z0 - 24 || z > WALK.z1 + 16 || keepOut.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r)) continue;
     later(x, z, () => card('reeds', 3, K.reeds, x, z, { sway: 0.8, scale: between(0.85, 1.1), edge: 0.03 }));
   }
   // the fisher's hut on the far bank: a smaller box fold, his punt pulled up on the bank, a rack of drying fish
@@ -2834,7 +2986,7 @@ function buildWorld() {
   fisher = placeNpc('fisher', fisherPiece, FISHER_AT[0], FISHER_AT[1], 1.1);
   buildFarCountry();
   buildGiantHollow();
-  buildMine(); buildWitch(); buildSpirit(); buildWoodTale(); buildSnowTale(); buildMarshTale(); buildRockTale(); buildSnowmanTale();   // the legends' beasts come last (a save keeps its order)
+  buildMine(); buildWitch(); buildSpirit(); buildWoodTale(); buildSnowTale(); buildMarshTale(); buildRockTale(); buildSnowmanTale(); buildOakTale();   // the legends' beasts come last (a save keeps its order)
 
   // the fill: a slow noise decides wild trees (high), groups (middle) and clearings (low), only where the walking
   // camera can show it. Every cell draws from its own seed, so the same pieces stand at the same places.
@@ -3025,6 +3177,12 @@ const fruitIcon = (kind) => {
   return `<svg viewBox="0 0 22 22" width="22" height="22"><path d="M11 6.6 11.4 2.4" stroke="#6b4329" stroke-width="1.6" stroke-linecap="round"/><path d="M11.6 3.6c2.2-1.6 4.6-1.3 5.6-.2-1.4 1.4-3.6 1.6-5.6.2z" fill="#58743a" stroke="#2f3a1a" stroke-width=".7"/>${body}<path d="M7.2 11.4c.4-1.8 1.4-2.9 2.8-3.2" fill="none" stroke="${f.cheek}" stroke-width="1.5" stroke-linecap="round"/></svg>`;
 };
 const arrowSVG = `<svg id="arrow" viewBox="0 0 24 24" width="26" height="26"><path d="M12 2.2 20 12.4h-4.6v9.2H8.6v-9.2H4z" fill="#bf5236" stroke="#4a2414" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 5.2 16.4 11" stroke="#f3cfa8" stroke-width="1.2" stroke-linecap="round" opacity=".8"/></svg>`;
+// with more than three side tales open, those of other lands fold down to one line, so the ledger stays on the page
+const SIDE_LAND = { side: ['farm'], side2: ['giant'], side3: ['mine'], side4: ['marsh', 'snow'], side5: ['wood'], side6: ['snow'], side7: ['marsh'], side8: ['giant'], side9: ['snow'], side10: ['wood'] };
+function sideFold() {
+  const open = Object.keys(SIDE_LAND).map((id) => document.getElementById(id)).filter((el) => el && el.style.display !== 'none'), many = open.length > 3;
+  for (const el of open) el.classList.toggle('fold', many && !SIDE_LAND[el.id].includes(G.region));
+}
 const ledger = document.createElement('div'); ledger.className = 'ledger';
 ledger.innerHTML = `<div class="title">들판 일지<span class="region" id="region"></span></div><div class="hearts" id="hearts"></div><div class="rule"></div>
   <div class="bag">${Object.keys(NAME).map((k) => `<span class="item" title="${NAME[k]}">${fruitIcon(k)}<b id="n-${k}">0</b></span>`).join('')}</div><div class="rule"></div>
@@ -3037,7 +3195,8 @@ ledger.innerHTML = `<div class="title">들판 일지<span class="region" id="reg
   <div class="side snow" id="side6"><span class="stag">고원</span><span class="stitle" id="stitle6"></span><span class="sprog" id="sprog6"></span></div>
   <div class="side frog" id="side7"><span class="stag">늪</span><span class="stitle" id="stitle7"></span><span class="sprog" id="sprog7"></span></div>
   <div class="side rock" id="side8"><span class="stag">돌</span><span class="stitle" id="stitle8"></span><span class="sprog" id="sprog8"></span></div>
-  <div class="side mam" id="side9"><span class="stag">눈</span><span class="stitle" id="stitle9"></span><span class="sprog" id="sprog9"></span></div></div>`;
+  <div class="side mam" id="side9"><span class="stag">눈</span><span class="stitle" id="stitle9"></span><span class="sprog" id="sprog9"></span></div>
+  <div class="side oak" id="side10"><span class="stag">도토리</span><span class="stitle" id="stitle10"></span><span class="sprog" id="sprog10"></span></div></div>`;
 const sheet = document.createElement('div'); sheet.className = 'sheet';
 const talkEl = document.createElement('div'); talkEl.className = 'talk';
 const noteEl = document.createElement('div'); noteEl.className = 'note';
@@ -3050,11 +3209,13 @@ function ui(bump = null) {
   hearts.querySelectorAll('svg').forEach((s, i) => s.classList.toggle('lost', i >= G.hp));
   for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', (G.quest === 'fruit' && NEED[k] > G.bag[k]) || (G.quest === 'apple' && k === 'apple' && G.bag.apple < NEED_APPLE)); }
   const q = QUEST[G.quest]; $('qtitle').textContent = q.title; $('qprog').textContent = q.prog();
-  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리', G.pearl && '늪 진주', G.ffjar && '반딧불이 병', G.roll && '데굴 구르기', G.bell && '산양 방울', G.snowbag && '눈 주머니', G.mitts && '털장갑'].filter(Boolean).join(' · ');
+  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리', G.pearl && '늪 진주', G.ffjar && '반딧불이 병', G.roll && '데굴 구르기', G.bell && '산양 방울', G.snowbag && '눈 주머니', G.mitts && '털장갑', G.shell && '등딱지 방패', G.necklace && '도토리 목걸이'].filter(Boolean).join(' · ');
   { const mq = MQUEST[G.mine] || MQUEST.none, el = $('side3'); el.style.display = mineLive() ? '' : 'none'; $('stitle3').textContent = mq.title; $('sprog3').textContent = mq.prog(); }
   { const wq = WQUEST[G.gob] || WQUEST.none, el = $('side5'); el.style.display = gobLive() ? '' : 'none'; $('stitle5').textContent = wq.title; $('sprog5').textContent = wq.prog(); }
   { const kq = KQUEST[G.frog] || KQUEST.none, el = $('side7'); el.style.display = frogLive() ? '' : 'none'; $('stitle7').textContent = kq.title; $('sprog7').textContent = kq.prog(); }
   { const nq = NQUEST[G.mam] || NQUEST.none, el = $('side9'); el.style.display = mamLive() ? '' : 'none'; $('stitle9').textContent = nq.title; $('sprog9').textContent = nq.prog(); }
+  { const oq = OQUEST[G.oak] || OQUEST.none, el = $('side10'); el.style.display = oakLive() ? '' : 'none'; $('stitle10').textContent = oq.title; $('sprog10').textContent = oq.prog(); }
+  sideFold();
   { const rq = RQUEST[G.rock] || RQUEST.none, el = $('side8'); el.style.display = rockLive() ? '' : 'none'; $('stitle8').textContent = rq.title; $('sprog8').textContent = rq.prog(); }
   { const cq = CQUEST[G.crane] || CQUEST.none, el = $('side6'); el.style.display = craneLive() ? '' : 'none'; $('stitle6').textContent = cq.title; $('sprog6').textContent = cq.prog(); }
   { const tq = TQUEST[G.tale] || TQUEST.none, el = $('side4'); el.style.display = taleLive() ? '' : 'none'; $('stitle4').textContent = tq.title; $('sprog4').textContent = tq.prog(); }
@@ -3928,7 +4089,7 @@ function applyLegendStage() {
     clearSpiritFx(); SS.hp = SPIRIT_MAX(); SS.broken = [false, false, false]; SS.bare = 0;
     SS.mode = taleAt('spiritTalk') ? 'calm' : 'hidden'; spiritRig.root.visible = SS.mode !== 'hidden'; spiritRig.root.scale.setScalar(1); spiritFaces();
   }
-  applyWoodStage(); applySnowStage(); applyMarshStage(); applyRockStage(); applySnowmanStage();
+  applyWoodStage(); applySnowStage(); applyMarshStage(); applyRockStage(); applySnowmanStage(); applyOakStage();
 }
 // the witch's and the spirit's lines
 const spiderWhere = () => (G.mine !== 'none' ? '거미들은 <b>바우의 수정 광산</b> 깊은 방에 숨어 있을 거야. 돌거미 대장이 지키는 보물 더미를 찾아보렴.'
@@ -4280,7 +4441,7 @@ function applyWoodStage() {
   ES.mode = gobAt('eagleTalk') ? 'home' : G.gob === 'egg' ? 'perch' : 'sky'; ES.landAt = [...EAGLE_LAND]; eagleNpc.x = EAGLE_LAND[0]; eagleNpc.z = EAGLE_LAND[1] + 1.6;
 }
 // the chief's and the eagle's lines; the eagle's rides
-const EAGLE_TRIPS = () => [['과수원 할머니 오두막', HERO_AT], ['안개 늪 마녀의 집', [WITCH.x + 2.5, WITCH.z + 3.5]], ['눈꽃 고원 얼어붙은 연못', [SPIRIT.x, SPIRIT.z + 13.5]], ['거인의 골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ['버섯 숲 도깨비 소굴', [GOB_CAMP.x, GOB_CAMP.z + 7]], ['눈꽃 고원 두루미 둥지', [CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.6]], ['안개 늪 깊은 웅덩이', [TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.4]], ['거인의 골짜기 울림돌', [GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6]], ['눈꽃 고원 눈토끼 마당', [HARE_AT[0] + 1.5, HARE_AT[1] + 3]]];
+const EAGLE_TRIPS = () => [['과수원 할머니 오두막', HERO_AT], ['안개 늪 마녀의 집', [WITCH.x + 2.5, WITCH.z + 3.5]], ['눈꽃 고원 얼어붙은 연못', [SPIRIT.x, SPIRIT.z + 13.5]], ['거인의 골짜기 산지기 야영지', [RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6]], ['버섯 숲 도깨비 소굴', [GOB_CAMP.x, GOB_CAMP.z + 7]], ['눈꽃 고원 두루미 둥지', [CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.6]], ['안개 늪 깊은 웅덩이', [TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.4]], ['거인의 골짜기 울림돌', [GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6]], ['눈꽃 고원 눈토끼 마당', [HARE_AT[0] + 1.5, HARE_AT[1] + 3]], ['버섯 숲 토리의 참나무', [TORI_AT[0] + 2.2, TORI_AT[1] + 3.4]]];
 function eagleFly(i) {
   const dest = EAGLE_TRIPS()[i];
   if (!dest) { note('<small>큰 독수리 바람깃</small>언제든 오너라!', 2.2); return; }
@@ -5414,7 +5575,7 @@ function kidHop(s) { if (hareH) hareH.hop = Math.max(hareH.hop || 0, s); }
 function kidStep(t, dt, p, alive) {
   if (!hareH) return;
   const cam = H.camera.position, q = hareH.group.position;
-  if (G.mam === 'none' && G.mode === 'play' && G.started && alive && G.power >= 2 && G.quest !== 'meet' && Math.hypot(p.x - YARD.x, p.z - YARD.z) < 24) {
+  if (G.mam === 'none' && G.mode === 'play' && G.started && alive && G.power >= 2 && G.quest !== 'meet' && Math.hypot(p.x - YARD.x, p.z - YARD.z) < 24 && REGION(p.x, p.z) === 'snow') {
     setMam('meet', false); AU.jingle('quest'); setTimeout(() => sfxAt('hare_squeak', q, { vol: 0.8, rate: 0.8 }), 300);
     note('<small>훌쩍… 훌쩍… 어디선가 작은 울음소리</small>고원 동쪽 눈 덮인 마당에 가 보자', 4.4);
   }
@@ -5676,6 +5837,320 @@ const SAY_MAM = {
   back: () => ({ lines: ['솜이에게 가 보렴. 나는 여기서 이 눈사람 친구를… 살살, 살살 지켜보고 있으마.'] }),
   done: () => ({ lines: ['뿌우~ 이 눈사람은 아무리 봐도 안 질리는구나.', '안아 주고 싶을 땐 코끝으로 살짝만 톡. 솜이가 그렇게 하랬어.'] }),
 };
+// ---- the forest's acorn tale (a tenth line in the ledger: '도토리'). On the west bank of the forest's brook stands a
+// great hollow oak where a squirrel child, Tori, lives. Winter is near and her store is empty: she asks for twelve
+// acorns. A blow of the staff shakes three out of a young oak; they bounce and roll (the springy red toadstools throw
+// them back up), she picks them up by walking over them, and a cheeky jay swoops down for the ones left lying (a blow
+// makes it drop its catch and one more). With the store full, a stag beetle as big as a cart comes droning down: he
+// guards the oak and thinks they are hurting it. No staff gets through his back. He snaps his pincers close by, and
+// takes off to drop on her out of the sky; let him drop on a springy toadstool and he is flung onto his back, and
+// then she can reach his belly. Calmed, he learns that the young oaks all grew from acorns Tori buried and forgot. He
+// gives her a plate of his old shell (heavy blows hurt one heart less) and fells a dead tree over the brook for a
+// bridge; Tori gives her an acorn necklace (a heart more).
+const OAK_ORDER = ['none', 'meet', 'acorns', 'stash', 'beetleFight', 'beetleTalk', 'back', 'done'];
+const oakAt = (s) => OAK_ORDER.indexOf(G.oak) >= OAK_ORDER.indexOf(s);
+Object.assign(G, { oak: 'none', acorns: 0, shell: false, necklace: false, toldJay: false, toldFar: false });
+const ACORN_NEED = 12, BEETLE_MAX = () => Math.ceil(24 * DF().beastHp), BEETLE_S = 0.92;
+const BK = { mode: 'hide', t: 0, hp: 0, x: 0, z: 0, y: 0, dx: 1, dz: 0, half: false, hurt: 0, flip: 1, knocks: 0, cool: 0, wait: 0, dives: 0, ring: null, hit: false, from: null, to: null, told: false, toldShell: false, zz: 0, buzz: 0 };
+const toriSpot = () => ({ x: toriNpc.x, z: toriNpc.z }), beetleSpot = () => ({ x: beetleNpc.x, z: beetleNpc.z });
+const OQUEST = {
+  none: { title: '', prog: () => '', to: () => null },
+  meet: { title: '서쪽 개울 너머의 큰 참나무', prog: () => '한숨 쉬는 다람쥐를 만나요', to: toriSpot },
+  acorns: { title: '토리의 겨울 도토리', prog: () => (G.acorns >= ACORN_NEED ? '도토리를 다 모았어요! 토리에게 가요' : `도토리 ${G.acorns}/${ACORN_NEED} · 어린 참나무를 지팡이로 쳐요`),
+    to: () => { if (G.acorns >= ACORN_NEED) return toriSpot(); const p = hero(), l = ACORNS.find((a) => a.mode === 'ground'); if (l) return { x: l.x, z: l.z };
+      const o = OAKS.filter((k) => k.rest <= 0).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return o ? { x: o.x, z: o.z + 1.6 } : null; } },
+  stash: { title: '부우웅… 하늘에서 무언가 내려온다', prog: () => '큰 참나무 앞 빈터로', to: () => ({ x: OAK.x, z: OAK.z }) },
+  beetleFight: { title: '뿔대장 집게', prog: () => (BK.mode === 'down' ? '지금이에요! 배를 지팡이로 쳐요' : '빨간 버섯 위로 떨어지게 꾀어요') + ` · 기운 ${Math.max(0, BK.hp)}/${BEETLE_MAX()}`, to: () => ({ x: OAK.x, z: OAK.z }) },
+  beetleTalk: { title: '뿔대장과 이야기하기', prog: () => '큰 참나무 옆에 웅크리고 있다', to: beetleSpot },
+  back: { title: '토리에게 알리기', prog: () => '어린 참나무들의 비밀을 전해요', to: toriSpot },
+  done: { title: '', prog: () => '', to: () => null },
+};
+const oakLive = () => G.oak !== 'none' && G.oak !== 'done';
+function setOak(id, announce = true) {
+  G.oak = id; ui('stitle10'); save.soon();
+  if (announce && OQUEST[id].title) { note(`<small>도토리와 뿔대장</small>${OQUEST[id].title}`); AU.jingle('quest'); }
+}
+const brookX = (z) => (z < -104 ? -32 + (z + 104) * 4 / 9 : -32 + (z + 104) * 0.1);   // the brook's middle beside the glade
+const inGlade = (x, z, m = 0) => Math.hypot(x - OAK.x, z - OAK.z) < OAK.r + m;
+// ---- the acorns: shaken out of an oak they fall, bounce and roll to rest; walked over (or caught) they go in the bag
+const ACORNS = [], ACORN_MAX = 9;
+const acornShade = []; const shadeFor = (a) => { let s = acornShade.find((x) => !x.used); if (!s) { s = { m: decal(SHADOW_GEO, '#2f3a1a', 0.26), used: false }; acornShade.push(s); } s.used = true; a.sh = s; };
+function dropAcorn(x, y, z, vx, vz, vy = 1.5) {
+  if (ACORNS.length >= ACORN_MAX) return;
+  const m = acornMesh(); m.scale.setScalar(1.25); m.position.set(x, y, z); H.scene.add(m);
+  const a = { m, x, y, z, vx, vy, vz, mode: 'air', t: 0, spin: 4 + Math.random() * 5, rot: Math.random() * 6 }; shadeFor(a); ACORNS.push(a);
+}
+function acornGone(a) { H.scene.remove(a.m); a.sh.m.visible = false; a.sh.used = false; const i = ACORNS.indexOf(a); if (i >= 0) ACORNS.splice(i, 1); }
+function clearAcorns() { while (ACORNS.length) acornGone(ACORNS[0]); }
+function springBoing(s, vol = 0.8) { s.wob = 1; sfxAt('mushroom_boing', s, { vol, rate: 0.95 + Math.random() * 0.15 }); burst(s.x, 1.8, s.z, ['#d8432e', '#fff4dc'], 5, 0.6); }
+function shakeOak(o) {
+  o.wob = 1; sfxAt('bush_rustle', o, { vol: 0.9, rate: 0.9 }); burst(o.x, 4.4, o.z, ['#64823a', '#7f9c48', '#94b058'], 14, 1.2);
+  if (o.rest > 0) { note('<small>후두둑… 잎사귀만 떨어진다</small>이 나무는 조금 쉬게 해 줘요 · 다른 참나무를 쳐 봐요', 2.4); return; }
+  o.rest = 16; const p = hero();
+  for (let k = 0; k < 3; k++) {   // out over the glade, spread to either side of her
+    const base = Math.atan2(p.z - o.z, p.x - o.x) + (k - 1) * 0.75 + (Math.random() - 0.5) * 0.3, v = 2.6 + Math.random() * 2.2;
+    dropAcorn(o.x + Math.cos(base) * 1.0, 3.8 + Math.random() * 0.8, o.z + Math.sin(base) * 1.0, Math.cos(base) * v, Math.sin(base) * v);
+  }
+}
+function takeAcorn(a) {
+  acornGone(a); G.acorns++; AU.sfx('pick', { vol: 0.8, rate: 1.05 }); burst(a.x, a.y + 0.4, a.z, ['#c79a4e', '#7a5230', C.cream], 8, 0.6); ui('sprog10'); save.soon();
+  if (G.acorns >= ACORN_NEED) { toriHop(1.6); sfxAt('squirrel_chatter', toriH.group.position, { vol: 0.9 }); AU.jingle('quest'); note('<small>도토리 열두 알!</small>토리에게 가져다주자', 3); clearAcorns(); jayAway(); }
+}
+function acornsStep(t, dt, p, alive) {
+  const cam = H.camera.position;
+  for (const o of OAKS) {
+    if (o.rest > 0) o.rest -= dt;
+    if (o.wob > 0) { o.wob = Math.max(0, o.wob - dt * 1.6); o.h.group.rotation.z = Math.sin(o.wob * 30) * 0.05 * o.wob; }
+  }
+  for (const s of SPRINGS) if (s.wob > 0) { s.wob = Math.max(0, s.wob - dt * 1.7); const q = Math.sin(s.wob * 22) * 0.22 * s.wob; s.h.group.scale.set(1 + q, 1 - q, 1); }
+  for (let i = ACORNS.length - 1; i >= 0; i--) {
+    const a = ACORNS[i]; a.t += dt;
+    if (a.mode === 'air' || a.mode === 'roll') {
+      a.vy -= 20 * dt; let nx = a.x + a.vx * dt, nz = a.z + a.vz * dt;
+      if (!walk.surface(nx, nz)) { a.vx *= -0.5; a.vz *= -0.5; nx = a.x; nz = a.z; if (!walk.surface(a.x, a.z)) { const d = Math.hypot(OAK.x - a.x, OAK.z - a.z) || 1; nx = a.x + (OAK.x - a.x) / d * 3 * dt; nz = a.z + (OAK.z - a.z) / d * 3 * dt; } }   // off a trunk, out of the water
+      a.x = nx; a.z = nz; a.y += a.vy * dt; a.rot += a.spin * dt;
+      const s = a.vy < 0 && a.y < 1.9 && a.y > 0.9 && SPRINGS.find((k) => Math.hypot(k.x - a.x, k.z - a.z) < 1.5);
+      if (s) { a.vy = 8.5 + Math.random() * 2; const g = Math.random() * 6.28; a.vx = Math.cos(g) * 2.6; a.vz = Math.sin(g) * 2.6; springBoing(s, 0.6); }
+      else if (a.y <= 0.02) {
+        a.y = 0.02; if (a.vy < -3) { sfxAt('acorn_bonk', a, { vol: 0.4, rate: 1.2 + Math.random() * 0.2 }); a.vy *= -0.42; } else { a.vy = 0; a.mode = 'roll'; }
+        a.vx *= 0.72; a.vz *= 0.72;
+        if (a.mode === 'roll' && Math.hypot(a.vx, a.vz) < 0.4) { a.mode = 'ground'; a.t = 0; }
+      }
+    }
+    if (a.mode !== 'jay' && alive && a.t > 0.25 && a.y < 2.2 && G.acorns < ACORN_NEED && Math.hypot(a.x - p.x, a.z - p.z) < 1.35) { takeAcorn(a); continue; }
+    a.m.position.set(a.x, a.y, a.z); a.m.rotation.set(0, Math.atan2(cam.x - a.x, cam.z - a.z), a.mode === 'ground' ? Math.sin(t * 3 + a.rot) * 0.12 : Math.sin(a.rot) * 0.9);
+    a.sh.m.visible = a.mode !== 'jay'; a.sh.m.position.set(a.x, 0.05, a.z); a.sh.m.scale.setScalar(Math.max(0.12, 0.34 - a.y * 0.03));
+  }
+}
+// ---- the jay: wheels over the glade while acorns lie about, swoops for one, and is off over the trees with it
+const JAY = { mode: 'away', t: 0, x: 0, y: 12, z: 0, flip: 1, prey: null, from: null, wait: 7, load: false };
+let jayShade = null;
+function jayAway() { JAY.mode = 'away'; JAY.wait = 8 + Math.random() * 4; JAY.load = false; if (JAY.prey) { if (ACORNS.includes(JAY.prey)) acornGone(JAY.prey); JAY.prey = null; } if (jayRig) jayRig.root.visible = false; if (jayShade) jayShade.visible = false; }
+function jayStep(t, dt, p, alive) {
+  if (!jayRig) return; jayShade ??= decal(SHADOW_GEO, '#2f3a1a', 0.22);
+  const J = JAY; J.t += dt;
+  if (G.oak !== 'acorns') { if (J.mode !== 'away') jayAway(); return; }
+  if (J.mode === 'away') {
+    const lying = ACORNS.filter((a) => a.mode === 'ground' && a.t > 1.0);
+    if (alive && lying.length && (J.wait -= dt) <= 0) { J.mode = 'swoop'; J.t = 0; J.prey = lying[Math.floor(Math.random() * lying.length)]; J.from = { x: J.prey.x - 15 * (Math.random() < 0.5 ? 1 : -1), y: 11, z: J.prey.z - 7 };
+      sfxAt('jay_squawk', J.prey, { vol: 0.9 }); if (!G.toldJay) { G.toldJay = true; note('<small>깍깍! 도토리 도둑 어치다!</small>내려올 때 지팡이로 치면 훔친 것까지 떨어뜨려요', 3.2); } }
+    return;
+  }
+  const px = J.x;
+  if (J.mode === 'swoop') {
+    if (!ACORNS.includes(J.prey)) { J.prey = null; J.mode = 'climb'; J.t = 0; J.from = { x: J.x, y: J.y, z: J.z, d: J.flip >= 0 ? 1 : -1 }; }
+    else { const k = Math.min(1, J.t / 1.5), e = ease(k); J.x = J.from.x + (J.prey.x - J.from.x) * e; J.z = J.from.z + (J.prey.z - J.from.z) * e; J.y = 11 - 10.4 * Math.sin(k * Math.PI / 2);
+      if (k >= 1) { J.prey.mode = 'jay'; J.load = true; J.mode = 'climb'; J.t = 0; J.from = { x: J.x, y: J.y, z: J.z, d: J.flip >= 0 ? 1 : -1 }; sfxAt('wing_whoosh', J, { vol: 0.6, rate: 1.4 }); } }
+  } else if (J.mode === 'climb') {
+    const k = J.t / 2.4; J.x = J.from.x + J.from.d * k * 17; J.y = J.from.y + k * k * 12; J.z = J.from.z - k * 5;
+    if (J.prey) { J.prey.x = J.x; J.prey.y = J.y - 0.1; J.prey.z = J.z; }
+    if (k >= 1) { if (J.load) sfxAt('jay_squawk', p, { vol: 0.5, rate: 1.1 }); jayAway(); return; }
+  } else if (J.mode === 'hurt') { J.y += dt * (3 + J.t * 6); J.x += J.from.d * dt * 9; J.z -= dt * 3; if (J.t > 1.8) { jayAway(); J.wait = 13; return; } }
+  const cam = H.camera.position, want = J.x - px >= 0 ? 1 : -1; if (Math.abs(J.x - px) > 1e-3) J.flip = want;
+  jayRig.root.visible = true; jayRig.root.position.set(J.x, J.y, J.z); jayRig.root.rotation.y = Math.atan2(cam.x - J.x, cam.z - J.z);
+  jayRig.body.scale.set(1.15 * J.flip, 1.15 * (1 + Math.sin(t * 24) * 0.1), 1.15); jayRig.body.rotation.z = (J.mode === 'swoop' ? -0.35 : 0.3) * J.flip + (J.mode === 'hurt' ? Math.sin(J.t * 30) * 0.3 : 0);
+  jayShade.visible = J.y < 12; jayShade.position.set(J.x, 0.05, J.z); jayShade.scale.setScalar(Math.max(0.2, 0.7 - J.y * 0.03));
+}
+// ---- Tori: hops when glad, hides in the hollow while the beetle is about
+function toriHop(s) { if (toriH) toriH.hop = Math.max(toriH.hop || 0, s); }
+function toriStep(t, dt, p, alive) {
+  if (!toriH) return;
+  const cam = H.camera.position, q = toriH.group.position;
+  if (G.oak === 'none' && G.mode === 'play' && G.started && alive && G.power >= 2 && G.quest !== 'meet') {
+    const d = Math.hypot(p.x - OAK.x, p.z - OAK.z);
+    if (d < 21 && p.x < brookX(p.z) && REGION(p.x, p.z) === 'wood') { setOak('meet', false); AU.jingle('quest'); setTimeout(() => sfxAt('squirrel_chatter', q, { vol: 0.8, rate: 0.85 }), 300); note('<small>휴우… 큰 참나무 쪽에서 작은 한숨 소리</small>빈터 안쪽의 속 빈 참나무로 가 보자', 4.4); }
+    else if (d < 25 && p.x >= brookX(p.z) && !G.toldFar && noteT <= 0) { G.toldFar = true; save.soon(); note('<small>개울 건너에서 찍찍, 한숨 소리가 들린다</small>과수원 서쪽 다리로 개울을 건너 북쪽으로 올라가 보자', 4.6); }
+  }
+  const hide = G.oak === 'beetleFight';
+  if (hide !== !toriH.group.visible) { toriH.group.visible = !hide; burst(q.x, 1.2, q.z, ['#b5673a', '#64823a'], 8, 0.6); }
+  toriH.hop = Math.max(0, (toriH.hop || 0) - dt);
+  const want = p.x >= q.x ? 1 : -1; toriH.pivot.scale.x += (want - toriH.pivot.scale.x) * (1 - Math.exp(-dt * 6)); if (Math.abs(toriH.pivot.scale.x) < 0.3) toriH.pivot.scale.x = 0.3 * want;
+  const talking = G.talk && talkWho === toriNpc;
+  q.y = toriH.hop > 0 ? Math.abs(Math.sin(t * 11)) * 0.5 : 0;
+  toriH.group.rotation.set(0, Math.atan2(cam.x - q.x, cam.z - q.z), talking ? Math.sin(t * 8) * 0.05 : Math.sin(t * 1.4) * 0.025);
+  if (oakLive() && !hide && Math.random() < dt * 0.04 && Math.hypot(p.x - q.x, p.z - q.z) < 20) sfxAt('squirrel_chatter', q, { vol: 0.35, rate: 1 + Math.random() * 0.15 });
+}
+// ---- the stag beetle's fight
+const beetleRing = decal(new THREE.RingGeometry(0.84, 1, 56), '#b8432e', 0.6), beetleWave = decal(new THREE.RingGeometry(0.84, 1, 64), '#6b4a2a', 0.5), beetleShade = decal(SHADOW_GEO, '#2a2212', 0.35);
+const SNAP_R = 4.9, SNAP_A = 0.62, FLIP_R = 2.4, WAVE_R = () => (BK.half ? 7 : 5.4), HOVER_Y = 7.6;
+const beetleFan = decal((() => { const s = new THREE.Shape(); s.moveTo(0, 0); for (let i = 0; i <= 14; i++) { const u = -SNAP_A + 2 * SNAP_A * i / 14; s.lineTo(Math.cos(u), Math.sin(u)); } s.lineTo(0, 0); return new THREE.ShapeGeometry(s); })(), '#b8432e', 0.3);
+function clearBeetleFx() { beetleRing.visible = beetleWave.visible = beetleShade.visible = beetleFan.visible = false; BK.ring = null; }
+function beetleMove(dx, dz) {
+  const go = (ax, az) => { const nx = BK.x + ax, nz = BK.z + az; if (!inGlade(nx, nz, 1) || !walk.surface(nx + Math.sign(ax) * 0.8, nz + Math.sign(az) * 0.8)) return false; BK.x = nx; BK.z = nz; return true; };
+  return go(dx, dz) || (Math.abs(dx) > 1e-4 && go(dx, 0)) || (Math.abs(dz) > 1e-4 && go(0, dz));
+}
+function beetleAppear() {
+  BK.hp = BEETLE_MAX(); BK.half = false; BK.knocks = 0; BK.dives = 0; clearBeetleFx();
+  BK.mode = 'enter'; BK.t = 0; BK.from = { x: OAK.x - 16, z: OAK.z - 14, y: 16 }; BK.to = { x: OAK.x - 2, z: OAK.z - 3.5, y: 0 }; BK.x = BK.from.x; BK.z = BK.from.z; BK.y = BK.from.y;
+  G.oak = 'beetleFight'; ui('stitle10'); save.soon(); clearAcorns(); jayAway();
+  sfxAt('beetle_buzz', OAK, { vol: 1 }); AU.jingle('wake'); shake(0.5, 0.3);
+  note('<small>부우우웅! 수레만 한 그림자가 빈터로 내려앉는다</small>참나무 지킴이, 뿔대장 집게다!', 4.4);
+  closeShot('boss', bossShot(BK.to, 2.2, 18, 4.2, beetleRig.root), 2.8);
+}
+function beetleFlip(s) {   // off the springy cap and onto his back
+  springBoing(s, 1); s.wob = 1.4; BK.mode = 'flip'; BK.t = 0; BK.knocks = 0; clearBeetleFx();
+  let a = Math.atan2(OAK.z + 1 - s.z, OAK.x - s.x); for (let k = 0; k < 12 && !walk.surface(s.x + Math.cos(a) * 3, s.z + Math.sin(a) * 3); k++) a += 0.55;
+  BK.from = { x: BK.x, z: BK.z }; BK.to = { x: s.x + Math.cos(a) * 3, z: s.z + Math.sin(a) * 3 };
+}
+function beetleCalms() {
+  BK.mode = 'calm'; BK.t = 0; clearBeetleFx(); BK.from = { x: BK.x, z: BK.z }; BK.to = { x: BEETLE_REST[0], z: BEETLE_REST[1] };
+  beetleNpc.x = BEETLE_REST[0]; beetleNpc.z = BEETLE_REST[1] + 2.4;
+  G.oak = 'beetleTalk'; ui('stitle10'); AU.jingle('quest'); save.now();
+  sfxAt('beetle_buzz', BK, { vol: 0.6, rate: 0.8 }); burst(BK.x, 2, BK.z, ['#ffe25a', '#e0962a', '#7f9c48'], 36, 1.7);
+  note('<small>집게를 내려놓고 큰 참나무 곁으로 날아간다</small>뿔대장에게 말을 걸어 보자', 4.2);
+  setTimeout(() => { if (G.oak === 'beetleTalk' && !G.talk && !G.dead) startTalk(beetleNpc); }, 2600);
+}
+function strikeOak(p) {
+  const a = heading(), fx = Math.sin(a), fz = Math.cos(a), M = BK;
+  if (G.oak === 'beetleFight' && M.mode !== 'hide') {
+    const d = Math.hypot(p.x - M.x, p.z - M.z);
+    if (M.mode === 'down' && d < 4.2) {
+      if (++M.knocks >= 3) M.t = Math.max(M.t, 3.6 * DF().cool);   // the third blow: he rocks himself over
+      M.hp -= G.power; M.hurt = 0.3; ui('sprog10'); save.soon();
+      AU.sfx('hit', { vol: 0.9 }); sfxAt('beetle_snap', M, { vol: 0.5, rate: 1.5 }); burst(M.x, 1.8, M.z, ['#7a5236', '#e0962a', '#ffe25a'], 12);
+      if (M.hp <= 0) { beetleCalms(); return 1; }
+      if (!M.half && M.hp <= BEETLE_MAX() / 2) { M.half = true; note('<small>부우웅! 뿔대장이 단단히 화가 났다</small>연달아 내리꽂고, 땅울림이 더 멀리 퍼져요', 3.4); }
+      return 1;
+    }
+    if (['walk', 'snapAim', 'snap', 'land', 'wake', 'enter'].includes(M.mode) && M.y < 1.5 && d < 4.0) {
+      AU.sfx('click', { vol: 0.9, rate: 0.7 }); burst(M.x, 1.8, M.z, ['#8a4a2a', '#ffe9b8'], 7, 0.7);
+      if (!M.toldShell) { M.toldShell = true; note('<small>챙! 등딱지가 너무 단단하다</small>날아올랐을 때 빨간 용수철 버섯 곁에 서 있다가 피해요', 3.6); }
+      return 1;
+    }
+  }
+  if (G.oak === 'acorns') {
+    if (['swoop', 'climb'].includes(JAY.mode) && JAY.y < 3.4 && Math.hypot(JAY.x - p.x, JAY.z - p.z) < 3.3) {
+      const J = JAY; sfxAt('jay_squawk', J, { vol: 1, rate: 1.25 }); AU.sfx('hit', { vol: 0.7 }); burst(J.x, J.y + 0.6, J.z, ['#4a80c0', '#c89a80', '#2f3a52'], 14, 1);
+      if (J.load && J.prey) { J.prey.mode = 'air'; J.prey.vx = J.prey.vz = 0; J.prey.vy = 1; J.prey.t = 0; }
+      dropAcorn(J.x, J.y, J.z, (Math.random() - 0.5) * 3, 2); J.prey = null; J.load = false; J.mode = 'hurt'; J.t = 0; J.from = { d: J.flip >= 0 ? 1 : -1 }; return 1;
+    }
+    let best = null, bs = 1e9;
+    if (G.acorns < ACORN_NEED) for (const o of OAKS) { const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d > 3.2 || (d > 1.6 && (dx * fx + dz * fz) / d < 0.1)) continue; if (d < bs) { bs = d; best = o; } }
+    if (best) { AU.sfx('hit', { vol: 0.6, rate: 0.8 }); shakeOak(best); return 1; }
+  }
+  if (G.oak !== 'none') for (const s of SPRINGS) if (s.wob <= 0 && Math.hypot(s.x - p.x, s.z - p.z) < 2.6 && ((s.x - p.x) * fx + (s.z - p.z) * fz) > 0) { springBoing(s, 0.5); break; }
+  return 0;
+}
+function beetleStep(t, dt, p, alive) {
+  if (!beetleRig) return;
+  const M = BK, R = beetleRig, cam = H.camera.position, cool = DF().cool, spd = DF().speed * (M.half ? 1.25 : 1);
+  M.t += dt; if (M.hurt > 0) M.hurt -= dt;
+  const dHero = Math.hypot(p.x - M.x, p.z - M.z), near = alive && inGlade(p.x, p.z, 9);
+  if (G.oak === 'stash' && (M.wait -= dt) <= 0 && alive && !G.talk && !G.cine && inGlade(p.x, p.z, 6)) beetleAppear();
+  if (G.oak === 'beetleFight' && M.mode === 'hide') { M.x = OAK.x - 2; M.z = OAK.z - 3.5; M.y = 0; M.mode = 'walk'; M.t = 0; M.cool = 1.5; }
+  let pose = 'stand', lean = 0, bob = 0, sx = p.x - M.x;
+  if (M.mode === 'hide') { R.root.visible = false; return; }
+  const buzzing = (vol) => { if ((M.buzz -= dt) <= 0) { M.buzz = 1.5; sfxAt('beetle_buzz', M, { vol }); } };
+  const shadeAt = (k) => { beetleShade.visible = true; beetleShade.position.set(M.x, 0.05, M.z); beetleShade.scale.setScalar(k); };
+  if (M.mode === 'enter' || M.mode === 'calm') {   // droning down into the glade; off to his place beside the great oak
+    const k = Math.min(1, M.t / 2.4), e = ease(k), y0 = M.mode === 'enter' ? M.from.y * (1 - e) : Math.sin(k * Math.PI) * 4;
+    M.x = M.from.x + (M.to.x - M.from.x) * e; M.z = M.from.z + (M.to.z - M.from.z) * e; M.y = y0; pose = k < 1 ? 'fly' : 'stand'; sx = M.to.x - M.from.x; shadeAt(1.4);
+    if (k >= 1) { M.y = 0; if (M.mode === 'enter') { M.mode = 'walk'; M.cool = 1.2; shake(0.3, 0.25); burst(M.x, 0.4, M.z, ['#8a7a5a', '#c8b88a'], 16, 1.1); } else M.mode = 'sit'; M.t = 0; beetleShade.visible = false; }
+  } else if (M.mode === 'walk') {
+    if (near && !G.talk) {
+      const dx = p.x - M.x, dz = p.z - M.z, l = Math.hypot(dx, dz) || 1; if (l > 3.0) { beetleMove(dx / l * 2.7 * spd * dt, dz / l * 2.7 * spd * dt); bob = Math.abs(Math.sin(t * 14)) * 0.07; }
+      if ((M.cool -= dt) <= 0) { M.t = 0; if (l < 4.6 && M.dives < 2 && Math.random() < 0.6) { M.mode = 'snapAim'; M.dives++; M.dx = dx / l; M.dz = dz / l; M.hit = false; } else { M.mode = 'lift'; M.dives = 0; M.buzz = 0; M.chain = M.half ? 1 : 0; } }
+    } else { const dx = OAK.x - M.x, dz = OAK.z - 4 - M.z, l = Math.hypot(dx, dz); if (l > 1) beetleMove(dx / l * 2 * dt, dz / l * 2 * dt); }
+  } else if (M.mode === 'snapAim') {   // rears his head back, the ground before him marked
+    sx = M.dx; lean = Math.min(1, M.t / 0.5) * 0.16; beetleFan.visible = true; beetleFan.position.set(M.x, 0.06, M.z); beetleFan.rotation.z = groundAng(M.dx, M.dz); beetleFan.scale.setScalar(SNAP_R); beetleFan.material.opacity = 0.2 + 0.2 * (0.5 + 0.5 * Math.sin(M.t * 14));
+    if (M.t > 0.75 * cool) { M.mode = 'snap'; M.t = 0; sfxAt('beetle_snap', M, { vol: 1 }); burst(M.x + M.dx * 3.4, 1.4, M.z + M.dz * 3.4, ['#ffe9b8', '#8a4a2a'], 10, 0.9); }
+  } else if (M.mode === 'snap') {
+    sx = M.dx; lean = -0.14 * Math.max(0, 1 - M.t * 2.4); if (M.t < 0.12) beetleMove(M.dx * 9 * dt, M.dz * 9 * dt);
+    if (!M.hit && M.t < 0.2 && alive && dHero < SNAP_R && ((p.x - M.x) * M.dx + (p.z - M.z) * M.dz) / (dHero || 1) > Math.cos(SNAP_A)) { M.hit = true; hurtHero({ B: { dmg: M.half ? 2 : 1 } }); }
+    if (M.t > 0.2) beetleFan.visible = false; if (M.t > 0.8 * cool) { M.mode = 'walk'; M.t = 0; M.cool = 0.9 * cool; }
+  } else if (M.mode === 'lift') {   // wing cases up, and off the ground
+    pose = 'fly'; buzzing(0.9); const k = Math.min(1, M.t / 0.9); M.y = ease(k) * HOVER_Y; shadeAt(1.7 - k * 0.5); if (k >= 1) { M.mode = 'hover'; M.t = 0; }
+    if (!M.told && M.t > 0.3) { M.told = true; note('<small>날아올랐다! 그림자가 쫓아온다</small>빨간 용수철 버섯 곁에 서 있다가, 고리가 붉어지면 피해요', 3.8); }
+  } else if (M.mode === 'hover') {   // his shadow hunts her over the ground
+    pose = 'fly'; buzzing(0.7); M.y = HOVER_Y + Math.sin(t * 5) * 0.3; const l = dHero || 1, v = Math.min(l, 6.2 * spd * dt * (M.t > 2.4 ? 1.5 : 1));
+    if (near) { M.x += (p.x - M.x) / l * v; M.z += (p.z - M.z) / l * v; const d = Math.hypot(M.x - OAK.x, M.z - OAK.z), lim = OAK.r + 1; if (d > lim) { M.x = OAK.x + (M.x - OAK.x) / d * lim; M.z = OAK.z + (M.z - OAK.z) / d * lim; } }
+    shadeAt(1.3); beetleRing.visible = true; beetleRing.position.set(M.x, 0.06, M.z); beetleRing.scale.setScalar(2.4); beetleRing.material.opacity = 0.3;
+    if ((M.t > (M.chain ? 1.0 : 1.7) && dHero < 1.1) || M.t > 3.6) { M.mode = 'lock'; M.t = 0; }
+  } else if (M.mode === 'lock') {   // fixed on a spot: the ring reddens and closes
+    pose = 'fly'; buzzing(0.9); lean = -0.25; shadeAt(1.5); const T = 0.62 * cool, k = Math.min(1, M.t / T); beetleRing.visible = true; beetleRing.scale.setScalar(2.4 - k * 0.6); beetleRing.material.opacity = 0.55 + 0.35 * Math.sin(M.t * 40);
+    if (k >= 1) { M.mode = 'dive'; M.t = 0; sfxAt('wing_whoosh', M, { vol: 0.9, rate: 0.8 }); }
+  } else if (M.mode === 'dive') {
+    pose = 'fly'; lean = -0.5; const k = Math.min(1, M.t / 0.26); M.y = HOVER_Y * (1 - k * k); shadeAt(1.6);
+    const s = k > 0.8 && SPRINGS.find((o) => Math.hypot(o.x - M.x, o.z - M.z) < FLIP_R);
+    if (s) beetleFlip(s);
+    else if (k >= 1) { M.y = 0; M.mode = 'land'; M.t = 0; beetleRing.visible = beetleShade.visible = false; M.ring = { r: 0.6, hit: false }; sfxAt('giant_stomp', M, { vol: 0.9, rate: 1.2 }); shake(0.4, 0.35); burst(M.x, 0.4, M.z, ['#8a7a5a', '#c8b88a', '#64823a'], 24, 1.4);
+      if (alive && dHero < 1.9) { M.ring.hit = true; hurtHero({ B: { dmg: 2 } }); } }
+  } else if (M.mode === 'land') {   // the ground shakes: a ring runs out from where he struck
+    lean = Math.sin(M.t * 20) * 0.04 * Math.max(0, 1 - M.t); const r = M.ring;
+    if (r) { r.r += dt * 10; beetleWave.visible = true; beetleWave.position.set(M.x, 0.05, M.z); beetleWave.scale.setScalar(r.r); beetleWave.material.opacity = 0.55 * Math.max(0, 1 - r.r / (WAVE_R() + 1));
+      if (alive && !r.hit && Math.abs(dHero - r.r) < 0.6) { r.hit = true; hurtHero({ B: { dmg: 1 } }); }
+      if (r.r > WAVE_R()) { M.ring = null; beetleWave.visible = false; } }
+    if (M.t > (M.chain ? 0.75 : 1.25) * cool && !M.ring) { if (M.chain) { M.chain--; M.mode = 'lift'; M.buzz = 0; } else { M.mode = 'walk'; M.cool = 0.9 * cool; } M.t = 0; }
+  } else if (M.mode === 'flip') {   // flung up off the cap, over he goes
+    pose = M.t < 0.35 ? 'fly' : 'down'; const k = Math.min(1, M.t / 0.75); M.x = M.from.x + (M.to.x - M.from.x) * k; M.z = M.from.z + (M.to.z - M.from.z) * k; M.y = 1.6 * (1 - k) + Math.sin(k * Math.PI) * 4; lean = k < 1 ? k * 6.28 : 0; shadeAt(1.3);
+    if (k >= 1) { M.y = 0; M.mode = 'down'; M.t = 0; beetleShade.visible = false; ui('sprog10'); shake(0.4, 0.3); sfxAt('giant_stomp', M, { vol: 0.7, rate: 1.5 }); burst(M.x, 0.6, M.z, ['#ffe25a', '#8a7a5a', '#c8b88a'], 22, 1.3); if (!M.flipTold) { M.flipTold = true; note('<small>뿌요옹— 벌러덩! 뒤집어졌다</small>지금이에요, 지팡이로 쳐요!', 2.8); } }
+  } else if (M.mode === 'down') {   // on his back, legs waving
+    pose = 'down'; lean = Math.sin(t * 9) * 0.05; if ((M.buzz -= dt) <= 0) { M.buzz = 0.5; burst(M.x + M.flip * 1.6, 2.4, M.z, ['#ffe25a', '#fff2b8'], 5, 0.5); }
+    if (M.t > 3.6 * cool + 0.5) { M.mode = 'wake'; M.t = 0; ui('sprog10'); }
+  } else if (M.mode === 'wake') { pose = M.t < 0.3 ? 'down' : 'stand'; M.y = Math.sin(Math.min(1, M.t / 0.6) * Math.PI) * 0.9; if (M.t > 0.7) { M.y = 0; M.mode = 'walk'; M.t = 0; M.cool = 0.7 * cool; } }
+  else { sx = OAK_TREE[0] - M.x; const talking = G.talk && talkWho === beetleNpc; if (talking) sx = p.x - M.x; bob = talking ? Math.abs(Math.sin(t * 6)) * 0.07 : Math.sin(t * 1.2) * 0.025; if (M.mode === 'doze' && (M.zz -= dt) <= 0) { M.zz = 2.8; if (dHero < 30) burst(M.x - 2.4, 2.2, M.z, ['#e0962a', '#ffd98a'], 3, 0.4); } }
+  R.root.visible = true; R.root.position.set(M.x, M.y + bob, M.z); R.root.rotation.y = Math.atan2(cam.x - M.x, cam.z - M.z);
+  for (const k in R.poses) R.poses[k].visible = k === pose;
+  const wantF = sx >= 0 ? 1 : -1; if (Math.abs(sx) > 0.4) M.flip += (wantF - M.flip) * (1 - Math.exp(-dt * 8)); if (Math.abs(M.flip) < 0.3) M.flip = 0.3 * wantF;
+  const flap = pose === 'fly' ? 1 + Math.sin(t * 60) * 0.03 : 1; R.body.scale.set(BEETLE_S * M.flip, BEETLE_S * flap, BEETLE_S); R.body.rotation.z = lean * Math.sign(M.flip) + (M.hurt > 0 ? 0.06 : 0);
+}
+function resetBeetleFight() {
+  if (G.oak !== 'beetleFight') return;
+  clearBeetleFx(); BK.mode = 'hide'; G.oak = 'stash'; BK.wait = 3; ui('stitle10');
+}
+// ---- the log bridge: the beetle fells the dead tree; it swings down over the brook and stays
+function fellTree() {
+  if (LOGB.on || LOGB.fall > 0) return;
+  LOGB.fall = 0.001; sfxAt('tree_creak', { x: LOGB.x, z: LOGB.z }, { vol: 1 }); sfxAt('beetle_snap', { x: LOGB.x, z: LOGB.z }, { vol: 0.9 });
+  closeShot('boss', bossShot({ x: LOGB.x + 3, z: LOGB.z }, 2.6, 22, 6.5, logTree.group), 3.4);
+}
+function logStep(dt) {
+  if (LOGB.fall > 0 && LOGB.fall < 1) {
+    LOGB.fall = Math.min(1, LOGB.fall + dt / 1.7); const k = Math.max(0, (LOGB.fall - 0.25) / 0.75);
+    logTree.pivot.rotation.z = -Math.PI / 2 * k * k + (k <= 0 ? Math.sin(LOGB.fall * 90) * 0.02 : 0); logTree.pivot.position.y = 0.45 * k * k;
+    if (LOGB.fall >= 1) { showLog(true); shake(0.5, 0.45); sound(0.6, true); for (const x of [LOGB.x + 2, -32, LOGB.x1 - 1]) burst(x, 0.6, LOGB.z, x === -32 ? ['#ffffff', '#9fd0d8', '#cfeefa'] : ['#8a7660', '#c8b88a'], 18, 1.4); save.now(); mapDirty = true;
+      note('<small>쿠웅! 마른 나무가 개울 위로 넘어졌다</small>이제 숲에서 여기까지 통나무 다리로 바로 건너요', 4.4); }
+  }
+}
+function showLog(on) {
+  LOGB.on = on; LOGB.fall = on ? 1 : 0; if (!logTree) return;
+  logTree.pivot.rotation.z = on ? -Math.PI / 2 : 0; logTree.pivot.position.y = on ? 0.45 : 0; logDeck.visible = on;
+}
+function applyOakStage() {
+  if (!toriH) return;
+  clearBeetleFx(); clearAcorns(); jayAway(); BK.hp = BEETLE_MAX(); BK.half = false; BK.t = 0; BK.y = 0; showLog(oakAt('back'));
+  for (const o of OAKS) o.rest = 0;
+  if (oakAt('beetleTalk')) { BK.mode = G.oak === 'beetleTalk' ? 'sit' : 'doze'; BK.x = BEETLE_REST[0]; BK.z = BEETLE_REST[1]; beetleNpc.x = BK.x; beetleNpc.z = BK.z + 2.4; BK.from = BK.to = { x: BK.x, z: BK.z }; }
+  else { BK.mode = 'hide'; BK.x = OAK.x; BK.z = OAK.z; if (G.oak === 'stash') BK.wait = 2; }
+  toriH.group.visible = G.oak !== 'beetleFight';
+}
+function oakStep(t, dt, p, alive) { toriStep(t, dt, p, alive); acornsStep(t, dt, p, alive); jayStep(t, dt, p, alive); beetleStep(t, dt, p, alive); logStep(dt); }
+const SAY_TORI = {
+  meet: () => ({ lines: ['휴우우… 어? 안녕! 나는 이 큰 참나무에 사는 <b>다람쥐 토리</b>야.',
+    '곧 겨울인데 내 창고가 텅텅 비었어. 도토리를 묻어 두면 꼭 어디에 묻었는지 까먹거든… 매년 그래. 헤헤.',
+    `부탁이야, <b>도토리 ${ACORN_NEED}알</b>만 모아 줄래? 빈터 둘레의 <b>어린 참나무</b>를 지팡이로 톡 치면 후두둑 떨어져!`,
+    '빨간 버섯은 용수철처럼 통통해서 도토리가 튕겨 나가. 그리고 <b>어치</b>를 조심해! 바닥에 둔 도토리를 슬쩍 물어 가는 도둑이야.'], then: () => setOak('acorns') }),
+  acorns: () => (G.acorns >= ACORN_NEED ? { lines: ['우와아! 하나, 둘, 셋… 열둘! 진짜 열두 알이야!', '얼른 창고에 넣어야지. 데굴, 데굴… 이제 겨울이 와도 걱정 없어!', '…어? 잠깐. 저 소리 들려? 부우웅— 하는 소리…'], then: () => { setOak('stash', false); BK.wait = 1.6; toriHop(1.2); sfxAt('beetle_buzz', { x: OAK.x - 10, z: OAK.z - 14 }, { vol: 0.6 }); } }
+    : { lines: [`지금까지 ${G.acorns}알! ${ACORN_NEED - G.acorns}알만 더 있으면 돼.`, '한 나무를 계속 치면 도토리가 안 떨어져. 네 그루를 번갈아 쳐 봐!'] }),
+  stash: () => ({ lines: ['저, 저건 <b>뿔대장 집게</b>야! 이 숲에서 제일 큰 사슴벌레!', '등딱지가 돌처럼 단단해서 아무것도 안 통해. 하지만 뒤집어지면 꼼짝 못 해! <b>빨간 용수철 버섯</b> 위로 떨어지게 해 봐!'] }),
+  back: () => ({ lines: ['뭐? 저 어린 참나무들이… 전부 내가 묻고 까먹은 도토리였다고? 내가 심은 거야?!',
+    '우와… 그럼 내 건망증도 쓸모가 있네! 뿔대장이 고맙다고 했다고? 나를 도둑으로 안 게 아니고?',
+    '그럼 올해도 몇 알은 일부러 까먹을래. 그래야 숲이 더 커지지! 이건 내 보물 <b>도토리 목걸이</b>야. 너 줄게! <small>도토리 목걸이 · 최대 마음 +1</small>'],
+    then: () => { G.necklace = true; G.bonusHp++; fitHp(); G.hp = G.maxHp; ui('hearts'); ui('qstaff'); setOak('done', false); AU.jingle('win'); toriHop(2); BK.mode = 'doze'; save.now();
+      sfxAt('squirrel_chatter', toriH.group.position, { vol: 1 }); burst(TORI_AT[0], 2.4, TORI_AT[1], ['#c79a4e', '#7f9c48', '#b5673a'], 30, 1.4); note('<small>토리의 선물</small>도토리 목걸이 · 최대 마음 +1', 4.6); } }),
+  done: () => ({ lines: ['쉿, 방금 도토리 세 알을 묻었어. 어디냐고? …벌써 까먹었어! 헤헤.', '뿔대장이 수액을 한 방울 나눠 줬어. 엄청 달콤해!'] }),
+};
+SAY_TORI.beetleTalk = () => ({ lines: ['뿔대장이 얌전해졌네… 왜 화가 났는지 네가 물어봐 줄래?'] });
+const SAY_BEETLE = {
+  beetleTalk: () => ({ lines: ['끄응… 졌다, 졌어. 뒤집힌 사슴벌레는 진 거지. 나는 이 참나무를 지키는 <b>뿔대장 집게</b>다.',
+    '이 나무의 달콤한 수액이 숲의 벌레들을 먹여 살린다. 그런데 웬 녀석들이 어린 참나무를 두들겨 패길래… 나무를 해치는 줄 알았다.',
+    '뭐, 다람쥐의 겨울 식량이라고? 가만… 저 어린 참나무들, 해마다 아무도 심지 않은 곳에서 돋아났지. 그래, 토리가 <b>묻고 잊어버린 도토리</b>에서 자란 거였구나!',
+    '나는 숲을 지킨다고 했지만, 숲을 심은 건 그 꼬마였군. 부끄럽구나. 이 <b>등딱지 방패</b>를 받아라. 내 허물이지만 웬만한 건 막아 줄 거다. <small>등딱지 방패 · 2칸 이상 아픈 공격이 한 칸 덜 아파요</small>',
+    '그리고 이 집게로 한 가지 더 해 주지. 개울가의 마른 나무를 잘 봐라!'],
+    then: () => { G.shell = true; ui('qstaff'); setOak('back', false); BK.mode = 'doze'; fellTree(); setTimeout(() => note('<small>뿔대장의 선물</small>등딱지 방패 · 큰 공격이 한 칸 덜 아파요', 3.6), 6400); setTimeout(() => { if (G.oak === 'back') note(`<small>도토리와 뿔대장</small>${OQUEST.back.title}`, 3.4); }, 10200); } }),
+  back: () => ({ lines: ['토리에게 전해 주렴. 올해 도토리는 마음껏 묻고, 마음껏 잊어버리라고.'] }),
+  done: () => ({ lines: ['수액이 잘 익었구나. 한 방울 하겠느냐? 끈적하다만 맛은 최고지.', '저기 새싹이 하나 더 났다. 누가 심었는지는… 말 안 해도 알겠지.'] }),
+};
 // the music and the light of the legends' fights
 const legendBattle = () => {
   const p = hero(), king = spiderKing();
@@ -5683,18 +6158,18 @@ const legendBattle = () => {
     || (inMine(p) && king && !king.dead && !king.dormant)
     || (G.gob === 'gobFight' && CB.mode !== 'hidden' && Math.hypot(p.x - GOB_CAMP.x, p.z - GOB_CAMP.z) < 34) || (G.gob === 'eagleFight' && Math.hypot(p.x - EAGLE_AT.x, p.z - EAGLE_AT.z) < 40)
     || (G.crane === 'owlFight' && Math.hypot(p.x - OWL_AT.x, p.z - OWL_AT.z) < 36) || (G.frog === 'fishFight' && Math.hypot(p.x - POOL.x, p.z - POOL.z) < 34) || (G.rock === 'rollFight' && PS.mode !== 'hide' && Math.hypot(p.x - RING.x, p.z - RING.z) < 34)
-    || (G.mam === 'mamFight' && MM.mode !== 'hide' && Math.hypot(p.x - YARD.x, p.z - YARD.z) < 34);
+    || (G.mam === 'mamFight' && MM.mode !== 'hide' && Math.hypot(p.x - YARD.x, p.z - YARD.z) < 34) || (G.oak === 'beetleFight' && BK.mode !== 'hide' && Math.hypot(p.x - OAK.x, p.z - OAK.z) < 34);
 };
-function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); craneStep(t, dt, p, alive); owlStep(t, dt, p, alive); whistleStep(t, dt, p); marshStep(t, dt, p, alive); rockStep(t, dt, p, alive); snowTaleStep(t, dt, p, alive); }
+function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); craneStep(t, dt, p, alive); owlStep(t, dt, p, alive); whistleStep(t, dt, p); marshStep(t, dt, p, alive); rockStep(t, dt, p, alive); snowTaleStep(t, dt, p, alive); oakStep(t, dt, p, alive); }
 
 let talkWho = null;
 function startTalk(who = nearestNpc()) {
   if (!who) return;
-  const s = who === kidNpc ? (SAY_KID[G.mam] || SAY_KID.done)() : who === mamNpc ? (SAY_MAM[G.mam] || SAY_MAM.done)() : who === goatNpc ? (SAY_GOAT[G.rock] || SAY_GOAT.done)() : who === pangoNpc ? (SAY_PANGO[G.rock] || SAY_PANGO.done)() : who === toadNpc ? (SAY_TOAD[G.frog] || SAY_TOAD.done)() : who === fishNpc ? (SAY_FISH[G.frog] || SAY_FISH.done)() : who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
+  const s = who === toriNpc ? (SAY_TORI[G.oak] || SAY_TORI.done)() : who === beetleNpc ? (SAY_BEETLE[G.oak] || SAY_BEETLE.done)() : who === kidNpc ? (SAY_KID[G.mam] || SAY_KID.done)() : who === mamNpc ? (SAY_MAM[G.mam] || SAY_MAM.done)() : who === goatNpc ? (SAY_GOAT[G.rock] || SAY_GOAT.done)() : who === pangoNpc ? (SAY_PANGO[G.rock] || SAY_PANGO.done)() : who === toadNpc ? (SAY_TOAD[G.frog] || SAY_TOAD.done)() : who === fishNpc ? (SAY_FISH[G.frog] || SAY_FISH.done)() : who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who; if (who === giantNpc) who.who = GNAME();
   G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who));
 }
-const VOICE = (who) => (who === kidNpc ? 96 : who === mamNpc ? 34 : who === goatNpc ? 60 : who === pangoNpc ? 50 : who === toadNpc ? 46 : who === fishNpc ? 34 : who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
+const VOICE = (who) => (who === toriNpc ? 98 : who === beetleNpc ? 38 : who === kidNpc ? 96 : who === mamNpc ? 34 : who === goatNpc ? 60 : who === pangoNpc ? 50 : who === toadNpc ? 46 : who === fishNpc ? 34 : who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
 const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
 function showTalk() {
   const ch = choosing() ? `<div class="choices">${G.talk.choices.map((c, i) => `<div class="ch${i === G.talk.sel ? ' on' : ''}">${c}</div>`).join('')}</div>` : '';
@@ -5796,6 +6271,7 @@ function drawMapArt(W, Hh) {
   path(STREAM.pts); g.strokeStyle = '#e8e0c8'; g.lineWidth = 5.6 * k; g.stroke(); g.strokeStyle = '#8fabae'; g.lineWidth = 3.8 * k; g.stroke(); g.strokeStyle = rgba('#5f8590', 0.7); g.lineWidth = 1.2 * k; g.stroke();
   for (const T of TRACKS) { path(T.pts); g.strokeStyle = '#dcc596'; g.lineWidth = 2.3 * k; g.stroke(); g.setLineDash([2.5 * k, 2 * k]); g.strokeStyle = rgba('#9a7a4a', 0.6); g.lineWidth = 0.35 * k; g.stroke(); g.setLineDash([]); }
   g.fillStyle = '#9a6a3a'; g.fillRect(MX(BRIDGE.x - BRIDGE.half), MZ(BRIDGE.z - 1.3), BRIDGE.half * 2 * k, 2.6 * k);
+  if (LOGB.on) { g.fillStyle = '#9a7a5a'; g.fillRect(MX(LOGB.x), MZ(LOGB.dz - 1.2), (LOGB.x1 - LOGB.x) * k, 2.4 * k); }
   g.fillStyle = rgba('#3b2717', 0.5); for (let i = 1; i < 6; i++) g.fillRect(MX(BRIDGE.x - BRIDGE.half + i * BRIDGE.half / 3), MZ(BRIDGE.z - 1.3), 0.15 * k, 2.6 * k);
   // pines (little dark triangles), fruit trees (a round crown with one fruit of its kind)
   for (const [x, z] of shrooms) { const r = 1.1 * k; g.fillStyle = '#c0392b'; g.beginPath(); g.arc(MX(x), MZ(z), r, Math.PI, 0); g.fill(); g.fillStyle = '#efe6d0'; g.fillRect(MX(x) - r * 0.25, MZ(z), r * 0.5, r * 0.7); }
@@ -5856,7 +6332,7 @@ function drawMap(t) {
     const pr = (out ? 4.5 : 6) * (1 + 0.2 * Math.sin(t * 4 + 1)); g.strokeStyle = '#4f7d36'; g.lineWidth = 2; g.beginPath(); g.arc(tx, tz, pr, 0, 7); g.stroke(); g.fillStyle = rgba('#6f9a45', out ? 0.75 : 0.3); g.fill();
   }
   // the mine's errand (teal) and the legend's (plum)
-  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e'], [gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, '#4f6d2a', '#8ab35a'], [craneLive() ? CQUEST[G.crane].to?.() : null, '#3a6a8a', '#7fb0d0'], [frogLive() ? KQUEST[G.frog].to?.() : null, '#4a6a2a', '#a8c86a'], [rockLive() ? RQUEST[G.rock].to?.() : null, '#7a6040', '#c8a878'], [mamLive() ? NQUEST[G.mam].to?.() : null, '#3a6aa8', '#a8d0f0']]) {
+  for (const [to, col, fill] of [[mineLive() && !inMine() ? MQUEST[G.mine].to?.() : null, '#2f6f86', '#5fa0b8'], [taleLive() ? TQUEST[G.tale].to?.() : null, '#8a3a5c', '#b8607e'], [gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, '#4f6d2a', '#8ab35a'], [craneLive() ? CQUEST[G.crane].to?.() : null, '#3a6a8a', '#7fb0d0'], [frogLive() ? KQUEST[G.frog].to?.() : null, '#4a6a2a', '#a8c86a'], [rockLive() ? RQUEST[G.rock].to?.() : null, '#7a6040', '#c8a878'], [mamLive() ? NQUEST[G.mam].to?.() : null, '#3a6aa8', '#a8d0f0'], [oakLive() ? OQUEST[G.oak].to?.() : null, '#7a4a1a', '#d0a060']]) {
     if (!to) continue;
     let tx = MX(to.x), tz = MZ(to.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
     tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
@@ -5934,7 +6410,7 @@ function strike() {
     sound(0.3, false); AU.sfx('hit', { vol: 0.9 }); const [, ouch, r] = BEAST_VOICE[b.kind]; sfxAt(ouch, q, { vol: b.hp <= 0 ? 0.9 : 0.7, rate: r });
     if (b.hp <= 0) defeat(b);
   }
-  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p) + strikeMarsh(p) + strikeRock(p) + strikeSnow(p);
+  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p) + strikeMarsh(p) + strikeRock(p) + strikeSnow(p) + strikeOak(p);
   if (hit && (G.quest === 'chief' || G.quest === 'bear')) ui();
   if (!hit) pickFrom(p);
 }
@@ -5971,7 +6447,8 @@ function hurtHero(b) {
   if (G.charm && Math.random() < 0.3) {   // the ice charm turns a blow aside now and then
     G.invuln = 0.8; const p = hero(); burst(p.x, 2.2, p.z, ['#ffffff', '#cfeefa', '#8fd0e8'], 12, 0.9); AU.sfx('crystal_chime', { vol: 0.6, rate: 1.3 }); return;
   }
-  G.hp = Math.max(0, G.hp - (b.B.dmg || 1)); G.taken++; G.invuln = 1.1; G.flinch = 0.45;
+  const dmg = b.B.dmg || 1; G.hp = Math.max(0, G.hp - (G.shell && dmg > 1 ? dmg - 1 : dmg)); G.taken++;   // the beetle's plate takes the edge off a heavy blow
+  G.invuln = 1.1; G.flinch = 0.45;
   const p = hero(); burst(p.x, 2.2, p.z, ['#bf5236', C.cream, '#2f6272'], 10);
   sound(0.3, false); AU.sfx('hurt', { vol: 0.9 }); ui('hearts');
   if (G.hp > 0 && followers().length) chickScared();
@@ -5995,7 +6472,7 @@ function faint() {
 }
 // she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
 const WAKE_AT = () => { const p = hero(); if (inMine(p)) return [MINE_DOOR[0], MINE_DOOR[1], '광산 입구'];
-  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x - 3.2, WITCH.z + 4, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(frogAt('lights') ? [[TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.2, '두꺼비 영감']] : []), ...(mamAt('build') ? [[HARE_AT[0] + 1.5, HARE_AT[1] + 3, '눈토끼 집']] : []), ...(rockAt('song') ? [[GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6, '산양 할아버지']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
+  const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x - 3.2, WITCH.z + 4, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(frogAt('lights') ? [[TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.2, '두꺼비 영감']] : []), ...(mamAt('build') ? [[HARE_AT[0] + 1.5, HARE_AT[1] + 3, '눈토끼 집']] : []), ...(oakAt('acorns') ? [[TORI_AT[0] + 2.2, TORI_AT[1] + 3.4, '다람쥐 토리']] : []), ...(rockAt('song') ? [[GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6, '산양 할아버지']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
     ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8, '농부 아저씨']] : []), ...(ranger && !['none', 'rumor'].includes(G.giant) ? [[RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6, '산지기 아주머니']] : [])];
   return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
 function revive() {
@@ -6003,7 +6480,7 @@ function revive() {
   const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]); if (lazy) stream(true);
   H.fold(H.hero, true, 0);
   for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
-  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight(); resetOwlFight(); resetFishFight(); resetPangoFight(); resetMamFight();
+  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight(); resetOwlFight(); resetFishFight(); resetPangoFight(); resetMamFight(); resetBeetleFight();
   ui();
 }
 const moveBeast = (b, dx, dz) => {
@@ -6015,8 +6492,8 @@ const moveBeast = (b, dx, dz) => {
 const nearer = (a, b) => { if (!a || !b) return a || b; const p = hero(); return Math.hypot(a.x - p.x, a.z - p.z) <= Math.hypot(b.x - p.x, b.z - p.z) ? a : b; };
 function pointArrow() {
   const gTo = giantLive() ? GQUEST[G.giant].to?.() : null, fTo = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
-  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, cTo = craneLive() ? CQUEST[G.crane].to?.() : null, kTo = frogLive() ? KQUEST[G.frog].to?.() : null, rTo = rockLive() ? RQUEST[G.rock].to?.() : null, nTo = mamLive() ? NQUEST[G.mam].to?.() : null;
-  const to = (G.region === 'mine' && mTo) || (G.region === 'marsh' && tTo) || (G.region === 'snow' && nearer(nearer(tTo, cTo), nTo)) || (G.region === 'marsh' && kTo) || (G.region === 'wood' && wTo) || (G.region === 'giant' && nearer(gTo, rTo)) || QUEST[G.quest].to?.() || gTo || tTo || wTo || cTo || kTo || rTo || nTo || mTo || fTo;
+  const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, cTo = craneLive() ? CQUEST[G.crane].to?.() : null, kTo = frogLive() ? KQUEST[G.frog].to?.() : null, rTo = rockLive() ? RQUEST[G.rock].to?.() : null, nTo = mamLive() ? NQUEST[G.mam].to?.() : null, oTo = oakLive() ? OQUEST[G.oak].to?.() : null;
+  const to = (G.region === 'mine' && mTo) || (G.region === 'marsh' && tTo) || (G.region === 'snow' && nearer(nearer(tTo, cTo), nTo)) || (G.region === 'marsh' && kTo) || (G.region === 'wood' && nearer(wTo, oTo)) || (G.region === 'giant' && nearer(gTo, rTo)) || QUEST[G.quest].to?.() || gTo || tTo || wTo || cTo || kTo || rTo || nTo || oTo || mTo || fTo;
   if (!to || !arrowEl) { if (arrowEl) arrowEl.style.opacity = 0; return; }
   const p = hero(); _a.set(p.x, p.y + 1, p.z).project(H.camera); _b.set(to.x, 1, to.z).project(H.camera);
   const ang = Math.atan2((_b.x - _a.x) * H.camera.aspect, _b.y - _a.y), d = Math.hypot(to.x - p.x, to.z - p.z);
@@ -6142,7 +6619,7 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 const save = (() => {
   let soonT = -1, tickT = 0;
   const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, crane: G.crane, chicks: [...G.chicks], scarf: G.scarf, whistle: G.whistle, toldChick: G.toldChick, frog: G.frog, swarms: [...G.swarms], lit: [...G.lit], pearl: G.pearl, ffjar: G.ffjar, toldSwarm: G.toldSwarm, rock: G.rock, tune: G.tune, roll: G.roll, bell: G.bell, toldDull: G.toldDull, mam: G.mam, sm: SM.r.slice(0, SM.n), snowbag: G.snowbag, mitts: G.mitts, toldBall: G.toldBall, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, crane: G.crane, chicks: [...G.chicks], scarf: G.scarf, whistle: G.whistle, toldChick: G.toldChick, frog: G.frog, swarms: [...G.swarms], lit: [...G.lit], pearl: G.pearl, ffjar: G.ffjar, toldSwarm: G.toldSwarm, rock: G.rock, tune: G.tune, roll: G.roll, bell: G.bell, toldDull: G.toldDull, mam: G.mam, sm: SM.r.slice(0, SM.n), snowbag: G.snowbag, mitts: G.mitts, toldBall: G.toldBall, oak: G.oak, acorns: G.acorns, shell: G.shell, necklace: G.necklace, toldJay: G.toldJay, toldFar: G.toldFar, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
@@ -6175,6 +6652,8 @@ function applySave(d) {
   G.mam = NQUEST[d.mam] ? d.mam : 'none'; if (G.mam === 'mamFight') G.mam = 'stomp';
   G.sm = Array.isArray(d.sm) ? d.sm.slice(0, 3).map((r, i) => Math.max([1.15, 0.8, 0.4][i], Math.min([BALL_MAX, 1.14, 0.79][i], +r || SNOWMAN_R[i]))) : [];
   G.snowbag = !!d.snowbag || mamAt('back'); G.mitts = !!d.mitts || G.mam === 'done'; G.toldBall = !!d.toldBall; G.throwT = 0;
+  G.oak = OQUEST[d.oak] ? d.oak : 'none'; if (G.oak === 'beetleFight') G.oak = 'stash'; G.acorns = oakAt('stash') ? ACORN_NEED : G.oak === 'acorns' ? Math.max(0, Math.min(ACORN_NEED, d.acorns | 0)) : 0;
+  G.shell = !!d.shell || oakAt('back'); G.necklace = !!d.necklace || G.oak === 'done'; G.toldJay = !!d.toldJay; G.toldFar = !!d.toldFar;
   applyGiantStage(); applyLegendStage();
   ui();
 }
@@ -6283,7 +6762,7 @@ function releaseCamera() {
 const CS = { on: false, k: 0, want: 0, kind: null, who: null, t: 0, hold: 0, push: 0, anchor: new V3(), goal: { pos: new V3(), look: new V3() }, cur: { pos: new V3(), look: new V3() }, fresh: true };
 const _wp = new V3(), _wl = new V3(), _pp = new V3(), _pl = new V3(), _cb = new THREE.Box3(), _cr = new THREE.Raycaster();
 const DEG = Math.PI / 180;
-const npcBody = (o) => (o === kidNpc ? hareH?.group : o === mamNpc ? mamRig?.root : o === goatNpc ? goatH?.group : o === pangoNpc ? pangoRig?.root : o === toadNpc ? toadH?.group : o === fishNpc ? fishRig?.root : o === craneNpc ? craneH?.group : o === owlNpc ? owlRig?.root : o === gobNpc ? gobH?.group : o === eagleNpc ? eagleRig?.root : o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
+const npcBody = (o) => (o === toriNpc ? toriH?.group : o === beetleNpc ? beetleRig?.root : o === kidNpc ? hareH?.group : o === mamNpc ? mamRig?.root : o === goatNpc ? goatH?.group : o === pangoNpc ? pangoRig?.root : o === toadNpc ? toadH?.group : o === fishNpc ? fishRig?.root : o === craneNpc ? craneH?.group : o === owlNpc ? owlRig?.root : o === gobNpc ? gobH?.group : o === eagleNpc ? eagleRig?.root : o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
 function lensAt(out, look, yawD, pitD, dist) { const a = yawD * DEG, b = pitD * DEG; return out.set(look.x + Math.sin(a) * Math.cos(b) * dist, look.y + Math.sin(b) * dist, look.z + Math.cos(a) * Math.cos(b) * dist); }
 function shotCards(look, r, skip) {   // the standing cards near enough to the shot to get in its way
   return H.hinges.filter((h) => !skip.includes(h.group) && h.group.visible && Math.hypot(h.group.position.x - look.x, h.group.position.z - look.z) < r).map((h) => h.group);
@@ -6555,7 +7034,7 @@ if (capture || Q.has('play') || flags.TEST) {
   if (goNew) setMode('story'); else setMode('title');
 }
 window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, hurtHero, QUEST, act2, look, rebuildHero, save, applySave, readSave,
-  OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers, FS, KQUEST, setFrog, swarms, lanterns, frogs, applyMarshStage, strikeMarsh, MM, SM, BALLS, SHOTS, NQUEST, setMam, applySnowmanStage, strikeSnow, throwSnow, kickBall, YARD, SITE, kidNpc: () => kidNpc, mamNpc: () => mamNpc, mamRig: () => mamRig, hareH: () => hareH, snowman: () => snowman, PS, SONG, RQUEST, setRock, ringStones, applyRockStage, strikeRock, tapStone, heroRoll, RING, STONES, goatNpc: () => goatNpc, pangoNpc: () => pangoNpc, pangoRig: () => pangoRig, goatH: () => goatH, toadNpc: () => toadNpc, fishNpc: () => fishNpc, fishRig: () => fishRig, POOL, LANTERN_A, poolAt,
+  OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers, FS, KQUEST, setFrog, swarms, lanterns, frogs, applyMarshStage, strikeMarsh, BK, JAY, ACORNS, OAKS, SPRINGS, LOGB, OAK, OQUEST, setOak, applyOakStage, strikeOak, shakeOak, fellTree, toriNpc: () => toriNpc, beetleNpc: () => beetleNpc, beetleRig: () => beetleRig, MM, SM, BALLS, SHOTS, NQUEST, setMam, applySnowmanStage, strikeSnow, throwSnow, kickBall, YARD, SITE, kidNpc: () => kidNpc, mamNpc: () => mamNpc, mamRig: () => mamRig, hareH: () => hareH, snowman: () => snowman, PS, SONG, RQUEST, setRock, ringStones, applyRockStage, strikeRock, tapStone, heroRoll, RING, STONES, goatNpc: () => goatNpc, pangoNpc: () => pangoNpc, pangoRig: () => pangoRig, goatH: () => goatH, toadNpc: () => toadNpc, fishNpc: () => fishNpc, fishRig: () => fishRig, POOL, LANTERN_A, poolAt,
   CB, ES, WQUEST, setGob, checkGob, applyWoodStage, WAKE_AT, saveNow: () => save.now(), eagleFly, gobLurkers, gobCrew, gobStumps, gobNpc: () => gobNpc, eagleNpc: () => eagleNpc, gobH: () => gobH, eagleRig: () => eagleRig, campEgg: () => campEgg, nestEgg: () => nestEgg,
   MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
 
