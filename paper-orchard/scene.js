@@ -6209,7 +6209,7 @@ function win() {
   G.quest = 'done'; G.ended = true; ui(); save.now(); G.won = true; G.wonT = 0; dispatchEvent(new Event('blur'));
   const secs = Math.round(G.playT), hh = Math.floor(secs / 3600), mm = Math.floor(secs / 60) % 60, nm = saga.S.name || '빈이';
   burst(npc.x, 3, npc.z, [C.apricot, C.plum, C.pear, C.cream], 40, 1.4); sound(0.9, true); AU.jingle('win'); AU.sfx('crowd_cheer', { vol: 0.8 });
-  showSheet(`<h2>종이 과수원, 끝</h2>${NM()}와 ${nm}, 그리고 열 친구의 이야기가 한 권의 책이 되었어요.<br>난이도 ${DF().name} · 걸린 시간 <b>${hh ? `${hh}시간 ` : ''}${mm}분</b> · 딴 열매 <b>${G.picked}</b>개 · 다친 횟수 <b>${G.taken}</b><br>“비어 있다는 건, 뭐든 그릴 수 있다는 뜻이니까.”<small>스페이스: 계속 둘러보기 · R: 표지로</small>`);
+  showSheet(`<h2>종이 과수원, 끝</h2>${NM()}${/[가-힣]$/.test(NM()) && (NM().charCodeAt(NM().length - 1) - 0xAC00) % 28 ? '과' : '와'} ${nm}, 그리고 열 친구의 이야기가 한 권의 책이 되었어요.<br>난이도 ${DF().name} · 걸린 시간 <b>${hh ? `${hh}시간 ` : ''}${mm}분</b> · 딴 열매 <b>${G.picked}</b>개 · 다친 횟수 <b>${G.taken}</b><br>“비어 있다는 건, 뭐든 그릴 수 있다는 뜻이니까.”<small>스페이스: 계속 둘러보기 · R: 표지로</small>`);
 }
 // after the ending she may keep wandering among her friends
 function roamOn() {

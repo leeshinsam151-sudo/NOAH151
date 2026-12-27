@@ -432,6 +432,7 @@ export function createSaga(E) {
   let shyT = 0, staged = false;
   function onStageNow(p) {
     const s = cur(), st = S.st, by = (q, r) => !!q && dist(p, q) < r;
+    if ((s.ch === 'N' || s.k === 'end') && dist(p, { x: 2, z: -9 }) < 30) return true;   // no wolves at the feast
     switch (s.k) {
       case 'defend': return by(st.o, 16);
       case 'hunt': return by(pt(val(s.at)), (s.r || 6) + 13);
