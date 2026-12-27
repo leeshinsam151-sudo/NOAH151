@@ -78,7 +78,8 @@ export function bosses({ X, S, H, THREE, K, prop, kill, moveTo, ringAt, inSwing,
     function newArms(p) { const n = B.hp < B.max * 0.5 ? 4 : 3; arms.forEach((a, i) => { a.on = i < n; a.t = -i * 0.38; a.hp = 1; a.hitH = false; a.x = B.cx + (i === 0 ? THREE.MathUtils.clamp(p.x - B.cx, -9, 9) : ((i * 5.3 + B.n * 3.1) % 18) - 9); if (i && Math.abs(a.x - arms[0].x) < 2.4) a.x += 4.4; }); B.n++; }
     return {
       start(s, again) {
-        B.R ??= rig(['octoHead', 'octoCalm'], 26); while (arms.length < 4) { const m = X.mk(K.octoArm(), 1360 + arms.length, 30), g = new THREE.Group(); m.scale.setScalar(1.65); g.add(m); g.visible = false; H.scene.add(g); arms.push({ g, w: line('#2c3350', 0.35) }); }
+        B.R ??= rig(['octoHead', 'octoCalm'], 26); while (arms.length < 4) { const g = new THREE.Group(); for (const q of [0, 1]) { const m = X.mk(K.octoArm(), 1360 + arms.length, 30); m.scale.setScalar(1.65); m.rotation.y = q * Math.PI; m.position.z = q * -0.14; g.add(m); }   // printed on both sides: one shows as it stands, the other once it lies
+         g.visible = false; H.scene.add(g); arms.push({ g, w: line('#2c3350', 0.35) }); }
         B.cx = s.at[0]; B.sh = s.shore; B.x = B.cx; B.z = B.sh - 4.6; B.max = maxHp(20); B.hp = B.max; B.n = 0; B.R.show('octoHead'); B.R.root.visible = true; for (const a of arms) a.on = false; set('rise');
         X.AU.jingle('wake'); X.sfxAt('ink_gurgle', B, { vol: 1 }); X.note('<small>부글부글…</small>먹물 문어가 솟아올랐다!', 4); if (!again) intro(go(B.x, B.z), 4.4, 21, 5, B.R.root, 2.6);
       },

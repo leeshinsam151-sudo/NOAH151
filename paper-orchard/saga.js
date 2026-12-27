@@ -39,7 +39,7 @@ export function createSaga(E) {
 
   // ---- the world's part: called while the page is built (its beasts come last in the list, a save keeps the order) ----
   function buildWorld() {
-    for (const [x, z, r] of [[4, -8, 6.5], [84, -74, 9], [13, -77, 8]]) mark(x, z, r);          // the arenas on the old pages
+    for (const [x, z, r] of [[4, -8, 6.5], [84, -74, 9], [13, -77, 9], [-10, -32, 5], [79, -118, 4]]) mark(x, z, r);          // the arenas on the old pages
     for (const [kind, n] of Object.entries(POOL)) for (let i = 0; i < n; i++) { beast(kind, 176 + i * 4, 2); const b = beasts[beasts.length - 1]; b.dormant = true; b.saga = true; }
     // the white land: pencil trees, houses, crumpled balls, crayons that have lost their colour, a far line of hills
     const r = P2.rng(5150), clear = [[176, 0, 6], [184, -11, 5], [200, -5, 5], [214, -33, 10.5], [179, -33, 9.5], [197, -24, 10.5], [197, -41, 6], [190, -2, 3], [206, -14, 3]];
@@ -200,7 +200,7 @@ export function createSaga(E) {
     race: {
       start(s, st) { st.list = val(s.pts).map(([x, z]) => sp(x, z)); st.k = 0; st.left = s.secs; st.run = false; S.n = 0; this.put(s, st); },
       put(s, st) { kill(st.p); const [x, z] = st.list[st.k]; st.o = { x, z }; st.p = prop('flagGoal', x, z, { scale: 1.1 }); },
-      step(s, st, t, dt, p, alive) { settle(Object.assign(st.o, { p: st.p }), p); ringAt(st.o.x, st.o.z, 2.2 + Math.sin(t * 5) * 0.15, '#c8432f'); if (st.run && alive) { st.left -= dt * (0.5 + 0.5 * X.DF().speed); timer(st.left); if (st.left <= 0) return fail(s, s.late || '늦었다! 첫 깃발부터 다시'); } if (alive && dist(p, st.o) < 2.7) { if (!st.run) { st.run = true; st.left = s.secs; X.note(`<small>출발!</small>${s.secs}초 안에 깃발을 모두 지나자`, 2.2); } X.burst(st.o.x, 1.6, st.o.z, ['#c8432f', '#f3e7cb'], 10, 0.9); X.AU.sfx('catch', { vol: 0.8, rate: 1 + st.k * 0.05 }); st.k++; S.n = st.k; X.ui('qprog'); if (st.k >= st.list.length) return done(); this.put(s, st); } },
+      step(s, st, t, dt, p, alive) { settle(Object.assign(st.o, { p: st.p }), p); ringAt(st.o.x, st.o.z, 2.2 + Math.sin(t * 5) * 0.15, '#c8432f'); if (st.run && alive) { st.left -= dt * (0.5 + 0.5 * X.DF().speed); timer(st.left); if (st.left <= 0) return fail(s, s.late || '늦었다! 첫 깃발부터 다시'); } if (alive && dist(p, st.o) < 2.7) { if (!st.run) { st.run = true; st.left = s.secs; X.note(`<small>출발!</small>${Math.ceil(s.secs)}초 안에 깃발을 모두 지나자`, 2.2); } X.burst(st.o.x, 1.6, st.o.z, ['#c8432f', '#f3e7cb'], 10, 0.9); X.AU.sfx('catch', { vol: 0.8, rate: 1 + st.k * 0.05 }); st.k++; S.n = st.k; X.ui('qprog'); if (st.k >= st.list.length) return done(); this.put(s, st); } },
       prog: (s, st) => (st.run ? `깃발 ${st.k}/${st.list.length}` : '첫 깃발에 닿으면 시작'), to: (s, st) => st.o, reset(s, st) { restart(); },
     },
     // walk someone home: they follow the path while she stays close
@@ -343,12 +343,14 @@ export function createSaga(E) {
     for (const [c, o] of onStage) if (!want.has(c)) { const i = npcs.indexOf(o); if (i >= 0) npcs.splice(i, 1); o.p.keep = false; kill(o.p); onStage.delete(c); }
     for (const c of want) if (!onStage.has(c)) {
       const [x, z] = c.fix ? c.at : sp(...c.at), p = prop(c.piece, x, z, { scale: c.scale || 1.1 }); p.keep = true;
-      const o = { id: c.id, p, h: p.h, x, z, r: c.r || 4.6, face: -1, flipS: -1, bob: Math.random() * 6, y0: p.h.group.position.y + (c.y || 0), get who() { return val(c.who); }, idle: c.idle, turns: !['bed', 'table', 'garland', 'lampOn', 'mirror', 'octoCalm'].includes(c.piece), can: () => !!c.idle, pitch: c.pitch }; o.sagaBody = p.h.group; onStage.set(c, o); npcs.push(o);
+      const o = { id: c.id, p, h: p.h, x, z, r: c.r || 4.6, rig: true, face: -1, flipS: -1, bob: Math.random() * 6, y0: p.h.group.position.y + (c.y || 0), get who() { return val(c.who); }, idle: c.idle, turns: !['bed', 'table', 'garland', 'lampOn', 'mirror', 'octoCalm'].includes(c.piece), can: () => !!c.idle, pitch: c.pitch }; o.sagaBody = p.h.group; onStage.set(c, o); npcs.push(o);
     }
   }
   // the blank patches: white torn paper laid over the page, more of them as the story goes, gone when it is drawn again
-  const patchMeshes = new Map(); let patchTex = null;
-  function patchMaterial() {
+  const patchMeshes = new Map(); let patchTex = null, patchSnow = null;
+  function softTex() { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), r = P2.rng(9); for (let i = 0; i < 26; i++) { const a = r() * 6.283, d = r() * 70, R1 = 26 + r() * 30; g.fillStyle = '#fbfcff'; g.beginPath(); g.ellipse(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, R1, R1 * 0.8, a, 0, 7); g.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+  function patchMaterial(snow) {
+    if (snow) return patchSnow ??= new THREE.MeshLambertMaterial({ map: softTex(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
     if (patchTex) return patchTex;
     const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), r = P2.rng(77), pts = [];
     for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, q = 200 * (1 + 0.13 * Math.sin(a * 3) + 0.08 * Math.sin(a * 7 + 1)) + (r() - 0.5) * 16; pts.push([256 + Math.cos(a) * q, 256 + Math.sin(a) * q]); }
@@ -360,8 +362,8 @@ export function createSaga(E) {
   }
   function syncPatches() {
     PATCHES.forEach((q, i) => {
-      const [x, z, r, a, b] = q, on = S.i >= IDX[a] && S.i < IDX[b]; let m = patchMeshes.get(i);
-      if (on && !m) { m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.5), patchMaterial()); m.rotation.set(-Math.PI / 2, 0, i * 1.3); m.position.set(x, 0.045 + (i % 7) * 0.0012, z); m.scale.set(r, r * 0.86, 1); m.renderOrder = 2; m.receiveShadow = true; H.scene.add(m); patchMeshes.set(i, m); }
+      const [x, z, r, a, b, snow] = q, on = S.i >= IDX[a] && S.i < (IDX[b] ?? 1e9); let m = patchMeshes.get(i);
+      if (on && !m) { m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.5), patchMaterial(snow)); m.rotation.set(-Math.PI / 2, 0, i * 1.3); m.position.set(x, 0.045 + (i % 7) * 0.0012, z); m.scale.set(r, r * 0.86, 1); m.renderOrder = 2; m.receiveShadow = true; H.scene.add(m); patchMeshes.set(i, m); }
       if (m) m.visible = on;
     });
   }
@@ -373,10 +375,10 @@ export function createSaga(E) {
     if (!on) { if (gal) gal.h.group.visible = false; return; }
     if (!gal) { gal = prop('galpi', p.x - 2, p.z, { scale: 0.62 }); gal.keep = true; G2.sagaBody = gal.h.group; GV.x = p.x - 2; GV.z = p.z; }
     gal.h.group.visible = true;
-    const to = target(), talking = X.G.talk; let ax = -1.7, az = 0.5; GV.look += dt; const lead = GV.look % 9 > 6 && to && !talking;
+    const to = target(), talking = X.G.talk; let ax = -1.7, az = 0.5, ay = 3.9; if (talking) { const w = X.partner(), own = !w || w === G2; ax = own ? -2.5 : (p.x >= w.x ? 2.4 : -2.4); az = own ? 0.4 : -0.6; ay = own ? 2.3 : 3.0; } GV.look += dt; const lead = GV.look % 9 > 6 && to && !talking;
     if (lead) { const dx = to.x - p.x, dz = to.z - p.z, d = Math.hypot(dx, dz) || 1; if (d > 8) { ax = dx / d * 4.6; az = dz / d * 4.6; } }
     if (Math.hypot(p.x - GV.x, p.z - GV.z) > 26) { GV.x = p.x; GV.z = p.z; }
-    const k = 1 - Math.exp(-dt * 3.2), ox = GV.x; GV.x += (p.x + ax - GV.x) * k; GV.z += (p.z + az - GV.z) * k; GV.y += ((talking ? 3.1 : 3.9) + Math.sin(t * 2.2) * 0.25 - GV.y) * k;
+    const k = 1 - Math.exp(-dt * 3.2), ox = GV.x; GV.x += (p.x + ax - GV.x) * k; GV.z += (p.z + az - GV.z) * k; GV.y += (ay + Math.sin(t * 2.2) * 0.25 - GV.y) * k;
     const vx = (GV.x - ox) / Math.max(dt, 1e-3), want = Math.abs(vx) > 0.6 ? Math.sign(vx) : Math.sign(p.x - GV.x) || 1; GV.flip += (want - GV.flip) * (1 - Math.exp(-dt * 9));
     const g = gal.h.group; g.position.set(GV.x, GV.y, GV.z); gal.h.pivot.scale.set(Math.abs(GV.flip) < 0.3 ? 0.3 * Math.sign(want) : GV.flip, 1 + Math.sin(t * 13) * 0.14, 1); face(gal.h, GV.x, GV.z); G2.x = GV.x; G2.z = GV.z;
   }
@@ -406,6 +408,22 @@ export function createSaga(E) {
   const inWhite = (p = X.hero()) => inWhiteBox(p.x, p.z);
   const cutMood = () => { S.mood.k = 1; S.mood.name = inWhite() ? 'white' : S.mood.name === 'white' ? 'pale' : S.mood.name; S.mood.was = -1; if (!inWhite() && S.mood.name === 'pale') S.mood.k = CH.pale(S.i); };
 
+  // beyond the blank page there is only more blank page: a white sheet laid over the pages next door while she is there
+  let sheet = null;
+  function laySheet() {
+    const sh = new THREE.Shape([[40, -230], [330, -230], [330, 120], [40, 120]].map(([x, z]) => new THREE.Vector2(x, -z))), hole = new THREE.Path([[143.5, -49.2], [143.5, 32.4], [251, 32.4], [251, -49.2]].map(([x, z]) => new THREE.Vector2(x, -z)));
+    sh.holes.push(hole); sheet = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshLambertMaterial({ color: '#efeade' })); sheet.rotation.x = -Math.PI / 2; sheet.position.y = 0.03; sheet.visible = false; H.scene.add(sheet);
+  }
+  // the last chapter's snow: flakes round her, drifting down
+  let flakes = null; const FL = [], _m = new THREE.Matrix4(), _e = new THREE.Euler(), _qq = new THREE.Quaternion(), _v = new THREE.Vector3(), _s1 = new THREE.Vector3();
+  function snowStep(t, dt, p) {
+    const on = cur().ch === 'N'; if (!on) { if (flakes) flakes.visible = false; return; }
+    if (!flakes) { const N = 110; flakes = new THREE.InstancedMesh(new THREE.CircleGeometry(0.12, 6), new THREE.MeshBasicMaterial({ color: '#ffffff', side: THREE.DoubleSide }), N); flakes.frustumCulled = false; for (let i = 0; i < N; i++) FL.push({ x: Math.random() * 44 - 22, y: Math.random() * 16, z: Math.random() * 36 - 22, v: 0.9 + Math.random(), a: Math.random() * 6, s: 0.6 + Math.random() * 0.9 }); H.scene.add(flakes); }
+    flakes.visible = true;
+    FL.forEach((f, i) => { f.y -= f.v * dt; if (f.y < 0.05) { f.y = 15 + Math.random(); } const x = p.x + ((f.x + Math.sin(t * 0.7 + f.a) * 0.8 - p.x) % 44 + 66) % 44 - 22, z = p.z + ((f.z - p.z) % 36 + 58) % 36 - 22; _m.compose(_v.set(x, f.y, z), _qq.setFromEuler(_e.set(t * f.v + f.a, f.a, t * 0.8)), _s1.setScalar(f.s)); flakes.setMatrixAt(i, _m); });
+    flakes.instanceMatrix.needsUpdate = true;
+  }
+
   // ---- each frame -------------------------------------------------------------------------------------------------------------------
   let uiT = 0;
   function step(t, dt, p, alive, cave) {
@@ -413,7 +431,9 @@ export function createSaga(E) {
     if (cardT > 0 && (cardT -= dt) <= 0) cardEl.classList.remove('on');
     if (timeT > 0 && (timeT -= dt) <= 0) timerEl.classList.remove('on');
     if (!S.ready || X.G.mode === 'title') return;
-    const w = inWhite(p); if (w !== S.w) { S.w = w; document.body.toggleAttribute('data-white', w); if (S.w !== undefined) cutMood(); }
+    for (const b of beasts) if (b.saga) b.h.group.visible = !!b.out;      // the pool lies hidden until an errand calls it
+    snowStep(t, dt, p);
+    const w = inWhite(p); if (sheet) sheet.visible = w; if (w !== S.w) { S.w = w; document.body.toggleAttribute('data-white', w); if (S.w !== undefined) cutMood(); }
     moodStep(dt, cave); galpiStep(t, dt, p); castStep(t, dt, p); BOSS.fx?.(t, dt, p, alive);
     // a new coloured paper: Galpi reads its back
     if (alive && pending() && !X.G.talk && X.G.atk < 0 && (S.wait += dt) > 3.2 && noFight()) { S.wait = 0; const tl = papers().find((q) => !S.seen.includes(q.id)); X.talkWith(G2, { lines: CH.paper(tl, S.seen.length + 1), then: () => { S.seen.push(tl.id); X.ui('qprog'); X.AU.jingle('win'); X.burst(p.x, 3, p.z, [tl.col, '#f3e7cb'], 30, 1.3); X.note(`<small>색종이 ${S.seen.length}/10</small>${tl.colName} 색종이 · 뒷면의 글자 ‘${tl.char}’`, 4.4); X.save.now(); } }); return; }
@@ -430,7 +450,7 @@ export function createSaga(E) {
     X = x; BOSS = bosses({ X, S, H, THREE, K, P2, prop, kill, moveTo, ringAt, inSwing, spawn, loose, sp, dist, face, done, jump, circle, walk, props });
     const d = story({ X, S, WHITE, sp, circle, jump, done, at });
     ({ CAST, PATCHES, CH } = d); X.biniLine = (c) => CH.bini[c - 1]; SEQ = d.steps; SEQ.forEach((s, i) => { IDX[s.id] = i; });
-    S.i = 0; S.st = {}; S.ready = true;
+    S.i = 0; S.st = {}; S.ready = true; laySheet();
   }
   const ledger = () => { const s = cur(); return s.k === 'legacy' ? { tag: `${CH.acts[s.act].slice(0, 3)}`, title: X.QUEST[X.G.quest].title, prog: X.QUEST[X.G.quest].prog() } : { tag: CH.acts[s.act].slice(0, 3), title: val(s.t), prog: KIND[s.k]?.prog?.(s, S.st) || '' }; };
   function load(d) {
@@ -449,6 +469,7 @@ export function createSaga(E) {
   // where she wakes: by the errand's own place when it has one
   const wakes = () => { const s = cur(), p = X.hero(); if (!S.ready) return null; const at0 = inWhite(p) ? s.wake || WHITE.at : s.wake && dist(p, s.wake) < 60 ? s.wake : null; return at0 && [...sp(...at0), at('C7') ? '갈피' : '할머니']; };
   const progress = () => ({ i: S.i, of: SEQ.length, id: cur().id, ch: cur().ch, act: cur().act });
-  const chapters = () => { const out = []; for (const s of SEQ) if (s.ch && !out.some((c) => c.ch === s.ch)) { const l = SEQ.filter((q) => q.ch === s.ch), a = IDX[l[0].id], b = IDX[l[l.length - 1].id]; out.push({ ch: s.ch, act: s.act, name: CH.names[s.ch], state: S.i > b ? 'past' : S.i >= a ? 'now' : 'far' }); } return out; };
-  return { hot, leads, buildWorld, bind, step, strike, load, snapshot, talkOf, wants, target, ledger, revived, battle, inWhite, wakes, progress, chapters, papers, papersNow: () => papers(), S, enter, get SEQ() { return SEQ; }, get IDX() { return IDX; }, get CH() { return CH; }, KIND, cur, done, at, props, jump, get BOSS() { return BOSS; }, titleOf: (id) => { const s = SEQ[IDX[id]]; return s && s.k !== 'legacy' ? val(s.t) : null; }, whoVoice: (w) => CH.voice?.[w] };
+  // where she is in the book, for the rest menu: the act, the chapter, how many chapters are behind her
+  const chapterOf = () => { const s = cur(), l = [...new Set(SEQ.map((q) => q.ch))].filter((c) => c !== 'O'), k = l.indexOf(s.ch); return `${CH.acts[s.act]}<br>${k < 0 ? CH.names[s.ch] : `${k + 1}장 ‘${CH.names[s.ch]}’`} · 이야기 ${Math.round(S.i / (SEQ.length - 1) * 100)}%`; };
+  return { hot, leads, buildWorld, bind, step, strike, load, snapshot, talkOf, wants, target, ledger, revived, battle, inWhite, wakes, progress, chapterOf, papers, papersNow: () => papers(), S, enter, get SEQ() { return SEQ; }, get IDX() { return IDX; }, get CH() { return CH; }, KIND, cur, done, at, props, jump, get BOSS() { return BOSS; }, titleOf: (id) => { const s = SEQ[IDX[id]]; return s && s.k !== 'legacy' ? val(s.t) : null; }, whoVoice: (w) => CH.voice?.[w] };
 }

@@ -7005,7 +7005,7 @@ function startNew() {
   if (G.started) { try { sessionStorage.setItem('paper-orchard/new', '1'); } catch { /* no storage: the title shows again */ } location.reload(); return; }
   turn(() => setMode('story'));
 }
-function pause() { if (G.won || G.dead) return; const ok = save.now(); front.querySelector('#saved').textContent = ok ? '여기까지 저장했어요' : '이 브라우저에서는 저장할 수 없어요'; syncPanels(); setMode('pause'); }
+function pause() { if (G.won || G.dead) return; const ok = save.now(); front.querySelector('#saved').innerHTML = `${saga.chapterOf()}<br>${ok ? '여기까지 저장했어요' : '이 브라우저에서는 저장할 수 없어요'}`; syncPanels(); setMode('pause'); }
 function menuEscape() {
   if (G.mode === 'play') pause();
   else if (G.mode === 'pause') setMode('play');
@@ -7062,7 +7062,7 @@ const TALES = [
 const QORD = Object.keys(QUEST);
 saga.bind({
   G, H, AU, QUEST, NAME, TALES, NM, DF, note, burst, sfxAt, shake, sound, ui, save, hero, heading, beastMax, talkWith, fruitTo, legendBattle, decal, SHADOW_GEO, hurtHero, closeShot, bossShot, win, look, makeDoll: heroDoll,
-  stream: (all) => { if (lazy) stream(all); }, questAt: (id) => QORD.indexOf(G.quest) >= QORD.indexOf(id), granny: () => npc, curtain,
+  stream: (all) => { if (lazy) stream(all); }, questAt: (id) => QORD.indexOf(G.quest) >= QORD.indexOf(id), granny: () => npc, partner: () => talkWho, curtain,
   mk: ([pts, paint], seed, ppu = 40) => { const m = makeCard(pts, { paint, paper: H.paper, thickness: 0.08, edgeWidth: 0.05, pxPerUnit: ppu, folds: [], back: 'mirror', seed }); m.castShadow = true; return m; },
   pieces: { fTori: squirrelPiece, fFarmer: farmerPiece, fToad: toadPiece, fGob: gobChiefPiece, fSpirit: () => spiritPiece('calm', true), fGiant: () => giantHead('kind'), fCrane: cranePiece, fGoat: goatPiece, fRanger: rangerPiece, fHare: hareKidPiece, fWitch: witchPiece },
 });
