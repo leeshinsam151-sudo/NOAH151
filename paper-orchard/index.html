@@ -87,6 +87,16 @@
           font: 600 17px/1.35 'Gowun Batang', Georgia, 'Nanum Myeongjo', 'Batang', serif; color: rgba(60,36,18,.95); letter-spacing: .06em;
           background-color: #f6edd6; background-image: var(--fibre); clip-path: var(--torn2); filter: drop-shadow(0 5px 4px rgba(80,48,20,.38));
           transform: translate(-50%, -180%) rotate(-1deg); transition: transform .6s cubic-bezier(.25,1.4,.4,1); }
+  /* the long story: a chapter's title card, an errand's clock, the storyteller's lines */
+  .chcard { position: fixed; left: 50%; top: 38%; z-index: 6; padding: 24px 64px 26px; text-align: center; pointer-events: none; opacity: 0; color: #4a2e1a; background: var(--fibre), #f3e7cb; clip-path: var(--torn2); transform: translate(-50%, -42%) rotate(-1.6deg) scale(.94); transition: opacity .5s, transform .6s cubic-bezier(.2,.9,.3,1.2); font-family: 'Gowun Batang', Georgia, serif; }
+  .chcard.on { opacity: 1; transform: translate(-50%, -50%) rotate(-.8deg); }
+  .chcard small { display: block; font-size: 13px; letter-spacing: .24em; opacity: .72; margin-bottom: 8px; }
+  .chcard b { font-size: 38px; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+  .stimer { position: fixed; left: 50%; top: 86px; transform: translateX(-50%); padding: 6px 20px 7px; pointer-events: none; opacity: 0; transition: opacity .2s; font: 700 20px/1.2 'Gowun Batang', Georgia, serif; font-variant-numeric: tabular-nums; color: #4a2e1a; background: var(--fibre), #f3e7cb; clip-path: var(--torn); }
+  .stimer.on { opacity: 1; }
+  .stimer.hurry { color: #b8432e; }
+  body:not([data-mode=play]) .stimer, body:not([data-mode=play]) .chcard { opacity: 0; }
+  @media (max-width: 700px) { .chcard { padding: 18px 30px 20px; } .chcard b { font-size: 26px; } }
   .note.on { transform: translate(-50%, 0) rotate(-.8deg); }
   .note small { display: block; font-size: 11px; font-weight: 500; letter-spacing: .2em; opacity: .7; margin-bottom: 2px; }
 
@@ -101,6 +111,7 @@
   .minimap[data-size=large] canvas { aspect-ratio: 266 / 165; }
   .minimap[data-size=hidden] { opacity: 0; pointer-events: none; }
   body:not([data-mode=play]) .minimap { opacity: 0; pointer-events: none; }
+  body[data-white] .minimap { opacity: 0; pointer-events: none; }   /* nothing is drawn on the blank page yet */
   body[data-cave] .minimap { opacity: 0; pointer-events: none; }   /* the mine is dark: no map down there */
   @media (max-aspect-ratio: 11/10) { .minimap { width: 160px; } }
 

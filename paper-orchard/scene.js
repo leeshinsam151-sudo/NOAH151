@@ -36,6 +36,8 @@ import { makeCard, boxFold, crossCard } from 'papercraft/lib/paperkit-3d.js';
 import { createLife } from 'papercraft/lib/paper-life.js';
 import { createHarness, MOODS } from './harness.js';
 import { createAudio } from './audio.js';
+import { sagaPieces, PAPER_COL } from './saga-pieces.js';
+import { createSaga, printWhite, inWhiteBox, SAGA_BEASTS, SAGA_VOICE } from './saga.js';
 
 const { shade, mix, rgba } = P2;
 const D = P2.draw2;
@@ -90,13 +92,13 @@ const HUT = { x: 18.5, z: -3.5, yaw: -0.32 };
 const MILL = { x: -54.5, z: -0.5, yaw: 0.28 };      // the fisher's hut on the far bank
 const WALK = { x0: -150, x1: 110, z0: -150, z1: 9 };
 const REGION = (x, z) => {
-  if (x > 150) return 'mine';
+  if (x > 150) return z > -52 ? 'white' : 'mine';
   if (x > 30) return z < -119 ? 'giant' : z < -48 ? 'lake' : 'farm';
   if (z < -70) return x < -64 ? 'snow' : 'wood';
   if (x < -66) return z < -62 ? 'snow' : 'marsh';
   return x < -38.5 + (z > -6 ? -1.5 : 0) ? 'brook' : z < -38 ? 'ridge' : 'orchard';
 };
-const REGION_NAME = { orchard: '할머니의 과수원', brook: '서쪽 갈대 개울', ridge: '북쪽 솔바람 능선', farm: '동쪽 햇살 당근밭', lake: '거울 호수', wood: '버섯 숲', snow: '눈꽃 고원', marsh: '안개 늪', giant: '거인의 골짜기', mine: '바우의 수정 광산' };
+const REGION_NAME = { orchard: '할머니의 과수원', brook: '서쪽 갈대 개울', ridge: '북쪽 솔바람 능선', farm: '동쪽 햇살 당근밭', lake: '거울 호수', wood: '버섯 숲', snow: '눈꽃 고원', marsh: '안개 늪', giant: '거인의 골짜기', mine: '바우의 수정 광산', white: '빈 페이지' };
 // the far country's places
 const FARM = { x: 76, z: -1.5, yaw: -0.12 }, FARMER_AT = [70.5, 3], HENYARD = { x: 55, z: 1.5, w: 11, d: 7 }, HENHOUSE = { x: 55, z: -3.4, yaw: 0.05 };
 const CARROTS = { x0: 83, x1: 101, z0: -27, z1: -15 }, WHEAT = { x0: 38, x1: 58, z0: -38, z1: -24 };
@@ -210,15 +212,22 @@ const inPond = (x, z, m = 0) => PONDS.some(([cx, cz, rx, rz]) => inEll(x, z, cx,
 // the mine's light: a faint violet key, deep haze; only the lamps (her lantern, the shaft, the hall) light it properly
 const CAVE_MOOD = { key: '#9a90c8', ki: 0.32, fill: '#4a4470', fi: 0.3, sky: '#2a2440', skyG: '#100c16', si: 0.22, leak: '#1a1428', wrap: 0.4, glow: 1.6, lamp: 1,
   post: { exposure: 1.0, tint: [0.98, 0.97, 1.03], saturation: 1.05, haze: '#0c0a12', hazeStart: 16, hazeEnd: 46, hazeAmount: 0.9, vignette: 0.42, vignetteColor: '#05040a', shadowTint: '#120e20' } };
+// the long story's lights: the page as its colour drains, the blank page itself, an old photograph, the winter feast
+const SAGA_MOODS = {
+  pale: { key: '#f4f0ea', ki: 2.7, fill: '#d8dce2', fi: 1.0, sky: '#eef0f2', skyG: '#a8a6a2', si: 0.75, leak: '#b8b0a4', post: { exposure: 0.98, tint: [1, 1, 1.01], saturation: 0.3, haze: '#e6e3da', hazeAmount: 0.5 } },
+  white: { key: '#fffaf0', ki: 2.5, fill: '#e2e8f0', fi: 1.0, sky: '#f6f7f8', skyG: '#d8d4ca', si: 0.8, leak: '#d8d0c0', post: { exposure: 0.94, tint: [1, 1, 1.01], saturation: 1.0, haze: '#f3efe4', hazeStart: 26, hazeEnd: 62, hazeAmount: 0.95, vignette: 0.04, vignetteColor: '#c8c0b0', shadowTint: '#6a7080' } },
+  sepia: { key: '#ffd8a0', ki: 2.9, fill: '#d8b888', fi: 0.9, sky: '#ffe2b4', skyG: '#8a6a48', si: 0.6, leak: '#a8703a', post: { exposure: 0.92, tint: [1.1, 0.99, 0.82], saturation: 0.22, haze: '#e8c898', hazeStart: 18, hazeEnd: 60, hazeAmount: 0.7, vignette: 0.4, vignetteColor: '#3a2412' } },
+  winter: { key: '#fff2e0', ki: 2.8, fill: '#bcd0ec', fi: 1.0, sky: '#dfeaf8', skyG: '#9aa6b8', si: 0.7, leak: '#7a90b8', post: { exposure: 0.98, tint: [0.98, 1, 1.05], saturation: 1.02, haze: '#dce6f0', hazeAmount: 0.5 } },
+};
 const H = createHarness({
   ground: C.ground, stock: '#f7f1e0', play: true, autoOpen: false,
-  bounds: { x0: -198, x1: 240, z0: -188, z1: 32 }, moods: { ...MOODS, cave: CAVE_MOOD },
+  bounds: { x0: -198, x1: 240, z0: -188, z1: 32 }, moods: { ...MOODS, cave: CAVE_MOOD, ...SAGA_MOODS },
   view: { pitch: 34, dist: 40, target: [9.6, 1.5, -3.4], follow: [-1, -7], pitchMin: 24, pitchMax: 44 },
   walkArea: { ...WALK, x1: MINE.x1 + 2 }, subject: HERO_AT,
   light: { leak: C.leak }, lens: { haze: C.haze },
 });
 const { walk, flags } = H;
-walk.block((x, z) => x > WALK.x1 + 0.5 && !inMineBox(x, z));   // the mine is reached only down Bau's shaft
+walk.block((x, z) => x > WALK.x1 + 0.5 && !inMineBox(x, z) && !inWhiteBox(x, z));   // the mine is reached only down Bau's shaft, the blank page only through the hole in the book
 const Q = new URLSearchParams(location.search);
 // ---- storage: one viewer's save slot, settings and look (localStorage may be missing or refuse: the game runs without)
 const store = {
@@ -356,6 +365,8 @@ H.printGround(({ g, ppu, X, Z, rnd, washes, torn, bandOf, line, drifts, water, v
     // the rails: from the chamber's foot up through the maze's door
     for (let z = MINE_ANTE.z1 - 1; z > MINE.z1 - 7; z -= 0.8) { g.fillStyle = rgba('#5a3c24', 0.9); g.fillRect(X(196.4), Z(z - 0.16), 3.2 * ppu, 0.32 * ppu); }
     for (const x of [196.9, 199.1]) line([[x, MINE_ANTE.z1 - 1], [x, MINE.z1 - 7]], 0.12, rgba('#8a8296', 0.95)); }
+  // the blank page, south of the mine: white torn paper with a pencil grid and a child's doodles
+  printWhite({ torn, line, X, Z, g, ppu, rnd: P2.rng(5151), vis, rgba });
   // a beaten earth yard before the hut, another before the fisher's
   torn(blob(HUT.x - 4, HUT.z + 3.5, 5.5, 3.2), rgba(C.track, 0.85));
   torn(blob(MILL.x + 3.5, MILL.z + 3.2, 4.8, 3), rgba(C.track, 0.8));
@@ -1730,6 +1741,7 @@ const logDeckPiece = () => P2.drawnPiece((g, ink) => {   // seen from above: the
   g.fillStyle = ink('#94785a', 'print'); for (const [y, a] of [[0.7, 0.05], [1.05, -0.06], [1.45, 0.05], [1.85, -0.04]]) P2.fillLimb(g, -4.7, y, 0, y + a * 3, 4.7, y, 0.05, 0.04);
   D.ell(g, -2.4, 1.24, 0.24, 0.13); D.ell(g, 1.8, 1.0, 0.2, 0.11); g.fillStyle = ink('#7f9c48', 'print'); D.ell(g, -4.1, 0.34, 0.6, 0.14); D.ell(g, 3.4, 2.24, 0.8, 0.14);
 }, { w: 10.4, h: 2.6, name: 'logDeck' });
+Object.assign(K, sagaPieces({ P2, D, curve, beastEye, band, C }));   // the long story's pieces (saga-pieces.js)
 const stamps = new Map();
 function stamp(key, n, make, opts = {}) {
   if (!stamps.has(key)) { const save = rnd; rnd = P2.rng(key.length * 977 + n * 31 + key.charCodeAt(0)); const list = []; for (let i = 0; i < n; i++) { const [pts, paint] = make(i); const mat = H.printed(pts, paint, opts); for (const m of mat) m.userData.shared = true; list.push({ pts, mat }); } stamps.set(key, list); rnd = save; }
@@ -1790,11 +1802,11 @@ function stream(all = false) {
   if (!chunks.size) return;
   const t = H.target, t0 = performance.now(), cam = H.camera.position;
   if (Math.hypot(cam.x - t.x, cam.z - t.z) > H.view.dist * 1.6) return;   // the camera has not caught up with a jump yet: cards face it
-  const need = [];
-  for (const c of chunks.values()) { if (!c.built && chunkGap(c, t) === 0) need.push(c); }
+  const need = [], hp = H.hero ? H.hero.group.position : t, here = hp.x < 150 ? 0 : hp.z > -52 ? 2 : 1, zone = (c) => (c.x0 < 144 ? 0 : c.z0 >= -48 ? 2 : 1);   // three pages lie side by side: only the one she is on stands
+  for (const c of chunks.values()) { if (!c.built && zone(c) === here && chunkGap(c, t) === 0) need.push(c); }
   need.sort((a, b) => Math.hypot(a.x0 + 8 - t.x, a.z0 + 8 - t.z) - Math.hypot(b.x0 + 8 - t.x, b.z0 + 8 - t.z));
   for (const c of need) { buildChunk(c); if (!all && performance.now() - t0 > 5) break; }
-  for (const c of chunks.values()) if (c.built && chunkGap(c, t, DROP) > 0) { dropChunk(c); if (!all) break; }
+  for (const c of chunks.values()) if (c.built && (zone(c) !== here || chunkGap(c, t, DROP) > 0)) { dropChunk(c); if (!all) break; }
 }
 
 // ---- 5. fruit: small printed cards that hang on the crown plane and pluck off ------------------------------------------
@@ -2357,6 +2369,7 @@ const BEAST = {
   goblin: { piece: () => goblinPiece(), hp: 4, speed: 5.4, aggro: 10, reach: 2.3, windup: 0.26, cool: 1.0, scale: 1.18, steals: true, colors: ['#7fa64a', '#4f6d2a', '#c9a876'] },
   cavebat: { piece: batPiece, hp: 2, speed: 6.0, aggro: 11, reach: 2.4, windup: 0.24, cool: 1.1, scale: 0.95, fly: true, colors: ['#4a3a4e', '#6a5670', '#e9c34a'] },
 };
+for (const k of Object.keys(SAGA_BEASTS)) BEAST[k] = { piece: K[k], ...SAGA_BEASTS[k] };
 const beastMat = {};
 const beasts = [];
 function beast(kind, x, z) {
@@ -2903,6 +2916,9 @@ function buildOakTale() {
   logDeck = new H.THREE.Group(); const deck = mk(logDeckPiece(), 1231, 40); deck.rotation.x = -Math.PI / 2; logDeck.add(deck); logDeck.position.set((LOGB.x + LOGB.x1) / 2, 0.08, LOGB.dz + 1.3); logDeck.visible = false; H.scene.add(logDeck);
 }
 
+// the long story (saga.js): its engine is made here, given the rest of the game (bind) once everything exists
+const saga = createSaga({ H, P2, K, walk, card, later, mark, beast, beasts, npcs, THREE: H.THREE });
+
 // ---- 11. the world: the hut and its yard, groves, dens, then the fill ---------------------------------------------
 function buildWorld() {
   // the hut, a door scene, a fence run along the yard
@@ -2986,7 +3002,7 @@ function buildWorld() {
   fisher = placeNpc('fisher', fisherPiece, FISHER_AT[0], FISHER_AT[1], 1.1);
   buildFarCountry();
   buildGiantHollow();
-  buildMine(); buildWitch(); buildSpirit(); buildWoodTale(); buildSnowTale(); buildMarshTale(); buildRockTale(); buildSnowmanTale(); buildOakTale();   // the legends' beasts come last (a save keeps its order)
+  buildMine(); buildWitch(); buildSpirit(); buildWoodTale(); buildSnowTale(); buildMarshTale(); buildRockTale(); buildSnowmanTale(); buildOakTale(); saga.buildWorld();   // the legends' beasts come last, the long story's after them (a save keeps its order)
 
   // the fill: a slow noise decides wild trees (high), groups (middle) and clearings (low), only where the walking
   // camera can show it. Every cell draws from its own seed, so the same pieces stand at the same places.
@@ -3123,7 +3139,7 @@ addEventListener('keydown', () => AU.boot()); addEventListener('pointerdown', ()
 const BEAST_VOICE = { goblin: ['goblin_giggle', 'goblin_hurt', 1.05], boar: ['boar_alert', 'boar_hurt', 1], wolf: ['wolf_alert', 'wolf_hurt', 1], chief: ['wolf_alert', 'wolf_hurt', 0.72],
   fox: ['fox_alert', 'fox_hurt', 1], badger: ['badger_alert', 'badger_hurt', 1], bear: ['bear_roar', 'bear_hurt', 1],
   snowwolf: ['wolf_alert', 'wolf_hurt', 0.86], tusker: ['boar_alert', 'boar_hurt', 0.8], silverfox: ['fox_alert', 'fox_hurt', 1.1], bat: ['bat_screech', 'bat_hurt', 1],
-  spider: ['spider_hiss', 'spider_hurt', 1], spiderking: ['spider_hiss', 'spider_hurt', 0.7], cavebat: ['bat_screech', 'bat_hurt', 1.12] };
+  spider: ['spider_hiss', 'spider_hurt', 1], spiderking: ['spider_hiss', 'spider_hurt', 0.7], cavebat: ['bat_screech', 'bat_hurt', 1.12], ...SAGA_VOICE };
 function sfxAt(name, q, { vol = 1, rate = 1 } = {}) {
   const p = hero(), qx = q.x ?? q[0], qz = q.z ?? q[1], d = Math.hypot(qx - p.x, qz - p.z);   // a point or an [x, z]
   AU.sfx(name, { vol: vol * Math.max(0.12, 1 - d / 28), rate, pan: Math.max(-0.7, Math.min(0.7, (qx - p.x) / 14)) });
@@ -3208,7 +3224,7 @@ function ui(bump = null) {
   if (hearts.children.length !== G.maxHp) hearts.innerHTML = heartSVG.repeat(G.maxHp);
   hearts.querySelectorAll('svg').forEach((s, i) => s.classList.toggle('lost', i >= G.hp));
   for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', (G.quest === 'fruit' && NEED[k] > G.bag[k]) || (G.quest === 'apple' && k === 'apple' && G.bag.apple < NEED_APPLE)); }
-  const q = QUEST[G.quest]; $('qtitle').textContent = q.title; $('qprog').textContent = q.prog();
+  const q = saga.S.ready ? saga.ledger() : { title: QUEST[G.quest].title, prog: QUEST[G.quest].prog() }; $('qtitle').textContent = q.title; $('qprog').innerHTML = q.prog;
   $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리', G.pearl && '늪 진주', G.ffjar && '반딧불이 병', G.roll && '데굴 구르기', G.bell && '산양 방울', G.snowbag && '눈 주머니', G.mitts && '털장갑', G.shell && '등딱지 방패', G.necklace && '도토리 목걸이'].filter(Boolean).join(' · ');
   { const mq = MQUEST[G.mine] || MQUEST.none, el = $('side3'); el.style.display = mineLive() ? '' : 'none'; $('stitle3').textContent = mq.title; $('sprog3').textContent = mq.prog(); }
   { const wq = WQUEST[G.gob] || WQUEST.none, el = $('side5'); el.style.display = gobLive() ? '' : 'none'; $('stitle5').textContent = wq.title; $('sprog5').textContent = wq.prog(); }
@@ -3219,7 +3235,7 @@ function ui(bump = null) {
   { const rq = RQUEST[G.rock] || RQUEST.none, el = $('side8'); el.style.display = rockLive() ? '' : 'none'; $('stitle8').textContent = rq.title; $('sprog8').textContent = rq.prog(); }
   { const cq = CQUEST[G.crane] || CQUEST.none, el = $('side6'); el.style.display = craneLive() ? '' : 'none'; $('stitle6').textContent = cq.title; $('sprog6').textContent = cq.prog(); }
   { const tq = TQUEST[G.tale] || TQUEST.none, el = $('side4'); el.style.display = taleLive() ? '' : 'none'; $('stitle4').textContent = tq.title; $('sprog4').textContent = tq.prog(); }
-  $('region').textContent = REGION_NAME[G.region] || '';
+  $('region').textContent = (saga.S.ready ? `${saga.ledger().tag} · ` : '') + (REGION_NAME[G.region] || '');
   { const gq = GQUEST[G.giant], el = $('side2'); el.style.display = giantLive() ? '' : 'none'; $('stitle2').textContent = gq.title; $('sprog2').textContent = gq.prog(); }
   { const fq = FQUEST[G.farm], el = $('side'); el.style.display = G.farm === 'done' || !G.seen?.farm ? 'none' : ''; $('stitle').textContent = fq.title; $('sprog').textContent = fq.prog(); }
   for (const k of FARM_ITEMS) $('n-' + k).parentElement.style.display = G.farm === 'meet' && !G.bag[k] ? 'none' : '';
@@ -3272,7 +3288,7 @@ const SAY = {
   chief: () => ({ lines: ['우두머리는 북서쪽 언덕 아래 굴에 산단다. 덩치가 크고 한 번 물면 마음 두 개가 날아가.', '움츠렸다 덤빌 때 피하고, 그 틈에 때리렴. 산딸기도 넉넉히 챙기고!'] }),
   home: () => ({ lines: ['해냈구나! 우두머리가 사라지니 과수원이 다시 숨을 쉬는구나.', `네 덕에 잼 항아리가 가득하겠어. 정말 고맙다, ${NM()}.`,
     '그런데 걱정이 하나 남았단다. 서쪽 개울가에 사는 <b>어부 할아버지</b>가 한참 소식이 없어.', '갈림길에서 <b>서쪽 길</b>로 가서 나무다리를 건너면 그 집이 보일 게다. 한번 들여다봐 주렴.'],
-    then: () => { G.hp = G.maxHp; ui('hearts'); setQuest('fisher'); } }),
+    then: () => { G.hp = G.maxHp; ui('hearts'); setQuest('fisher', false); } }),
   fisher: () => ({ lines: ['어부 할아버지는 서쪽 개울 건너에 산단다. 개울엔 다리가 하나뿐이니 길을 따라가렴.'] }),
   fox: () => ({ lines: ['여우라니, 고약한 녀석들! 가방을 꼭 여미렴.'] }),
   foxBack: () => ({ lines: ['어부 할아버지에게 먼저 알려 드리렴. 기다리고 계실 게다.'] }),
@@ -3280,7 +3296,7 @@ const SAY = {
   bear: () => ({ lines: ['큰곰이라니! 몸집이 커서 한 번 덮치면 마음 두 개가 날아가. 일어서는 틈을 노리렴.', '산딸기를 넉넉히 챙겨 가거라.'] }),
   apple: () => (G.bag.apple >= NEED_APPLE
     ? { lines: ['세상에, 능선의 돌사과로구나! 이 향을 얼마 만에 맡아 보는지.', '오늘 밤엔 사과 파이를 굽자꾸나. 어부 영감도 불러야지.', `과수원도, 개울도, 능선도 네가 다 지켜 냈구나. 정말 고맙다, ${NM()}.`],
-      then: () => { G.bag.apple -= NEED_APPLE; win(); } }
+      then: () => { G.bag.apple -= NEED_APPLE; G.ended = true; setQuest('done', false); } }
     : { lines: [`돌사과는 능선 사과나무에 달려 있단다. ${QUEST.apple.prog()}`] }),
   done: () => ({ lines: [G.farm === 'done' ? '당근밭 일까지 거들었다며? 온 동네가 네 얘기뿐이란다.' : '실컷 둘러보고 오렴. 동쪽 당근밭 농부도 일손이 모자란다더구나.'] }),
 };
@@ -6163,38 +6179,42 @@ const legendBattle = () => {
 function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, dt, p, alive); spiritStep(t, dt, p, alive); gobStep(t, dt, p, alive); eagleStep(t, dt, p, alive); craneStep(t, dt, p, alive); owlStep(t, dt, p, alive); whistleStep(t, dt, p); marshStep(t, dt, p, alive); rockStep(t, dt, p, alive); snowTaleStep(t, dt, p, alive); oakStep(t, dt, p, alive); }
 
 let talkWho = null;
+// a talk of the long story: words with someone, or on their own (Galpi's, the page's)
+function talkWith(who, o) { talkWho = who; G.talk = { ...o, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who)); }
 function startTalk(who = nearestNpc()) {
   if (!who) return;
+  const sg = saga.talkOf(who); if (sg === 'said') return; if (sg) { talkWith(who, sg); return; }
   const s = who === toriNpc ? (SAY_TORI[G.oak] || SAY_TORI.done)() : who === beetleNpc ? (SAY_BEETLE[G.oak] || SAY_BEETLE.done)() : who === kidNpc ? (SAY_KID[G.mam] || SAY_KID.done)() : who === mamNpc ? (SAY_MAM[G.mam] || SAY_MAM.done)() : who === goatNpc ? (SAY_GOAT[G.rock] || SAY_GOAT.done)() : who === pangoNpc ? (SAY_PANGO[G.rock] || SAY_PANGO.done)() : who === toadNpc ? (SAY_TOAD[G.frog] || SAY_TOAD.done)() : who === fishNpc ? (SAY_FISH[G.frog] || SAY_FISH.done)() : who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who; if (who === giantNpc) who.who = GNAME();
   G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who));
 }
-const VOICE = (who) => (who === toriNpc ? 98 : who === beetleNpc ? 38 : who === kidNpc ? 96 : who === mamNpc ? 34 : who === goatNpc ? 60 : who === pangoNpc ? 50 : who === toadNpc ? 46 : who === fishNpc ? 34 : who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
+const VOICE = (who) => (who?.id === 'galpi' || who?.id === 'galpiC' ? 95 : who?.p ? 76 : who === toriNpc ? 98 : who === beetleNpc ? 38 : who === kidNpc ? 96 : who === mamNpc ? 34 : who === goatNpc ? 60 : who === pangoNpc ? 50 : who === toadNpc ? 46 : who === fishNpc ? 34 : who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
 const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
 function showTalk() {
   const ch = choosing() ? `<div class="choices">${G.talk.choices.map((c, i) => `<div class="ch${i === G.talk.sel ? ' on' : ''}">${c}</div>`).join('')}</div>` : '';
-  talkEl.innerHTML = `<div class="who">${talkWho?.who || '과수원 할머니'}</div><div class="say">${G.talk.lines[G.talk.i]}</div>${ch}<div class="more">${choosing() ? '↑↓ 고르기 · 스페이스' : G.talk.i < G.talk.lines.length - 1 ? '스페이스 ▸' : '스페이스 ✕'}</div>`; talkEl.classList.add('on'); }
+  const ln = G.talk.lines[G.talk.i], bar = /^([^|<]{1,12})\|/.exec(ln);   // '이름|말': someone else speaks this line
+  talkEl.classList.toggle('told', bar?.[1] === '이야기');
+  talkEl.innerHTML = `<div class="who">${bar ? bar[1] : talkWho?.who || '과수원 할머니'}</div><div class="say">${bar ? ln.slice(bar[0].length) : ln}</div>${ch}<div class="more">${choosing() ? '↑↓ 고르기 · 스페이스' : G.talk.i < G.talk.lines.length - 1 ? '스페이스 ▸' : '스페이스 ✕'}</div>`; talkEl.classList.add('on'); }
 function nextTalk() {
   G.talk.i++;
   if (G.talk.i < G.talk.lines.length) { showTalk(); AU.blips(4, VOICE(talkWho)); return; }
   const then = G.talk.then, pick = G.talk.pick, sel = G.talk.sel; G.talk = null; talkEl.classList.remove('on'); then?.(); pick?.(sel);
 }
-const nearestNpc = () => npcs.find((o) => (!o.can || o.can()) && Math.hypot(hero().x - o.x, hero().z - o.z) < (o.r || 4.6)) || null;
+const nearestNpc = () => npcs.find((o) => saga.wants(o) && Math.hypot(hero().x - o.x, hero().z - o.z) < (o.r || 4.6) + 0.6) || npcs.find((o) => (!o.can || o.can()) && Math.hypot(hero().x - o.x, hero().z - o.z) < (o.r || 4.6)) || null;
 const nearNpc = () => !!nearestNpc();
 // the fisher's reed boots: she walks a fifth quicker
 const applyBoots = () => { H.speedMul = G.boots ? 1.2 : 1; };
+// the end of the long story: the sheet with the credits; the save stays, and the orchard is hers to wander
 function win() {
-  G.quest = 'done'; G.won = true; G.wonT = 0; ui(); dispatchEvent(new Event('blur'));
-  const secs = Math.round(G.playT), mm = Math.floor(secs / 60), ss = String(secs % 60).padStart(2, '0');
-  burst(npc.x, 3, npc.z, [C.apricot, C.plum, C.pear, C.cream], 40, 1.4); sound(0.9, true); AU.jingle('win');
-  store.del(SAVE_KEY);
-  G.ended = false;
-  showSheet(`<h2>과수원에 평화가</h2>${NM()}, 과수원과 개울과 능선의 부탁을 모두 들어주었어요.<br>난이도 ${DF().name} · 걸린 시간 <b>${mm}:${ss}</b> · 딴 열매 <b>${G.picked}</b>개 · 다친 횟수 <b>${G.taken}</b><small>스페이스: 계속 둘러보기 · R: 표지로</small>`);
+  G.quest = 'done'; G.ended = true; ui(); save.now(); G.won = true; G.wonT = 0; dispatchEvent(new Event('blur'));
+  const secs = Math.round(G.playT), hh = Math.floor(secs / 3600), mm = Math.floor(secs / 60) % 60, nm = saga.S.name || '빈이';
+  burst(npc.x, 3, npc.z, [C.apricot, C.plum, C.pear, C.cream], 40, 1.4); sound(0.9, true); AU.jingle('win'); AU.sfx('crowd_cheer', { vol: 0.8 });
+  showSheet(`<h2>종이 과수원, 끝</h2>${NM()}와 ${nm}, 그리고 열 친구의 이야기가 한 권의 책이 되었어요.<br>난이도 ${DF().name} · 걸린 시간 <b>${hh ? `${hh}시간 ` : ''}${mm}분</b> · 딴 열매 <b>${G.picked}</b>개 · 다친 횟수 <b>${G.taken}</b><br>“비어 있다는 건, 뭐든 그릴 수 있다는 뜻이니까.”<small>스페이스: 계속 둘러보기 · R: 표지로</small>`);
 }
-// after the ending she may keep wandering: the farm's errands and the far country stay open
+// after the ending she may keep wandering among her friends
 function roamOn() {
   G.won = false; G.ended = true; hideSheet(); ui(); save.now();
-  note(`<small>계속 둘러보기</small>${G.farm === 'done' ? '마음껏 돌아다녀 보세요' : '동쪽 당근밭에 일거리가 남아 있어요'}`, 3.4);
+  note('<small>계속 둘러보기</small>잔치에 온 친구들에게 말을 걸어 보세요', 3.4);
 }
 ui();
 
@@ -6310,7 +6330,7 @@ function drawMap(t) {
   // the keepers: a cream dot with a ring
   for (const o of npcs) { if (o.rig || !G.seen[REGION(o.x, o.z)]) continue; g.fillStyle = '#f3e7cb'; g.strokeStyle = '#4a2e1a'; g.lineWidth = 1.5; g.beginPath(); g.arc(MX(o.x), MZ(o.z), big ? 5.5 : 4.2, 0, 7); g.fill(); g.stroke(); }
   // the errand's mark: a pulsing ring (at the sheet's edge, pointing, when it lies outside the small view)
-  const to = QUEST[G.quest]?.to?.();
+  const to = saga.target();
   if (to) {
     let tx = MX(to.x), tz = MZ(to.z); const out = tx < 8 || tz < 8 || tx > cw - 8 || tz > ch - 8;
     tx = Math.max(8, Math.min(cw - 8, tx)); tz = Math.max(8, Math.min(ch - 8, tz));
@@ -6351,7 +6371,7 @@ setMapSize(0);
 if (window.ResizeObserver) new ResizeObserver(() => { if (mapSize !== 2 && H.hero) { if (mapDirty) drawMapBase(); drawMap(G.t); } }).observe(mapCv);
 mapEl.addEventListener('click', () => { if (G.mode === 'play') setMapSize(mapSize === 1 ? 0 : 1); });
 function mapStep(t, dt) {
-  if (mapSize === 2 || !H.hero) return;
+  if (mapSize === 2 || !H.hero || saga.S.w) return;
   const r = G.region; if (!G.seen[r]) { G.seen[r] = true; mapDirty = true; save.soon(); }
   if (mapDirty) drawMapBase();
   mapT -= dt; if (mapT <= 0) { mapT = 0.08; drawMap(t); }
@@ -6377,13 +6397,13 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyQ' && !e.repeat) blowWhistle();
   else if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat) heroRoll();
   else if (e.code === 'KeyF' && !e.repeat) throwSnow();
-  else if (e.code === 'KeyR' && !e.repeat && G.won) { store.del(SAVE_KEY); location.href = location.pathname; }
+  else if (e.code === 'KeyR' && !e.repeat && G.won) location.href = location.pathname;
 });
 function space() {
   if (G.talk) return nextTalk();
-  if (G.won && !G.ended && G.wonT > 1.2) return roamOn();
+  if (G.won && G.wonT > 1.2) return roamOn();
   if (G.dead || G.won || G.busy || G.cine || G.t < 1.6) return;
-  if (nearNpc() && G.atk < 0 && !beasts.some((b) => !b.dead && !b.dormant && Math.hypot(b.h.group.position.x - hero().x, b.h.group.position.z - hero().z) < 4)) return startTalk();
+  if (nearNpc() && !saga.hot() && G.atk < 0 && !beasts.some((b) => !b.dead && !b.dormant && Math.hypot(b.h.group.position.x - hero().x, b.h.group.position.z - hero().z) < 4)) return startTalk();
   if (G.atk < 0 && mineAct()) return;
   if (G.atk < 0 && giantAct()) return;
   if (G.atk < 0 && farmAct()) return;
@@ -6410,7 +6430,7 @@ function strike() {
     sound(0.3, false); AU.sfx('hit', { vol: 0.9 }); const [, ouch, r] = BEAST_VOICE[b.kind]; sfxAt(ouch, q, { vol: b.hp <= 0 ? 0.9 : 0.7, rate: r });
     if (b.hp <= 0) defeat(b);
   }
-  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p) + strikeMarsh(p) + strikeRock(p) + strikeSnow(p) + strikeOak(p);
+  hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p) + strikeMarsh(p) + strikeRock(p) + strikeSnow(p) + strikeOak(p) + saga.strike(p);
   if (hit && (G.quest === 'chief' || G.quest === 'bear')) ui();
   if (!hit) pickFrom(p);
 }
@@ -6472,6 +6492,7 @@ function faint() {
 }
 // she wakes beside the nearer keeper: the granny's yard, or the fisher's once she has met him
 const WAKE_AT = () => { const p = hero(); if (inMine(p)) return [MINE_DOOR[0], MINE_DOOR[1], '광산 입구'];
+  const own = saga.wakes(); if (own) return own;
   const spots = [[...HERO_AT, '할머니'], ...(taleAt('spirit') ? [[WITCH.x - 3.2, WITCH.z + 4, '늪 마녀']] : []), ...(gobAt('egg') ? [[GOB_CAMP.x, GOB_CAMP.z + 7, '도깨비 소굴']] : []), ...(craneAt('chicks') ? [[CRANE_AT[0] + 2.4, CRANE_AT[1] + 4.2, '두루미 둥지']] : []), ...(frogAt('lights') ? [[TOAD_AT[0] + 2.6, TOAD_AT[1] + 2.2, '두꺼비 영감']] : []), ...(mamAt('build') ? [[HARE_AT[0] + 1.5, HARE_AT[1] + 3, '눈토끼 집']] : []), ...(oakAt('acorns') ? [[TORI_AT[0] + 2.2, TORI_AT[1] + 3.4, '다람쥐 토리']] : []), ...(rockAt('song') ? [[GOAT_AT[0] - 2.4, GOAT_AT[1] + 2.6, '산양 할아버지']] : []), ...(fisher && !['meet', 'fruit', 'boar', 'boarBack', 'wolf', 'chief', 'home', 'fisher'].includes(G.quest) ? [[FISHER_AT[0] + 2.4, FISHER_AT[1] + 0.8, '어부 할아버지']] : []),
     ...(farmer && G.farm !== 'meet' ? [[FARMER_AT[0] + 2.4, FARMER_AT[1] + 0.8, '농부 아저씨']] : []), ...(ranger && !['none', 'rumor'].includes(G.giant) ? [[RANGER_AT[0] + 2.2, RANGER_AT[1] + 1.6, '산지기 아주머니']] : [])];
   return spots.reduce((a, c) => (Math.hypot(c[0] - p.x, c[1] - p.z) < Math.hypot(a[0] - p.x, a[1] - p.z) ? c : a)); };
@@ -6480,7 +6501,7 @@ function revive() {
   const at = WAKE_AT(); window.__papercraft.place(at[0], at[1]); if (lazy) stream(true);
   H.fold(H.hero, true, 0);
   for (const b of beasts) if (!b.dead && !b.dormant) { b.h.group.position.x = b.home[0]; b.h.group.position.z = b.home[1]; b.wind = -1; b.cool = 1; b.flee = 0; b.hp = beastMax(b); }
-  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight(); resetOwlFight(); resetFishFight(); resetPangoFight(); resetMamFight(); resetBeetleFight();
+  resetGiantFight(); resetWitchFight(); resetSpiritFight(); resetGobFight(); resetEagleFight(); resetOwlFight(); resetFishFight(); resetPangoFight(); resetMamFight(); resetBeetleFight(); saga.revived();
   ui();
 }
 const moveBeast = (b, dx, dz) => {
@@ -6493,7 +6514,8 @@ const nearer = (a, b) => { if (!a || !b) return a || b; const p = hero(); return
 function pointArrow() {
   const gTo = giantLive() ? GQUEST[G.giant].to?.() : null, fTo = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
   const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, cTo = craneLive() ? CQUEST[G.crane].to?.() : null, kTo = frogLive() ? KQUEST[G.frog].to?.() : null, rTo = rockLive() ? RQUEST[G.rock].to?.() : null, nTo = mamLive() ? NQUEST[G.mam].to?.() : null, oTo = oakLive() ? OQUEST[G.oak].to?.() : null;
-  const to = (G.region === 'mine' && mTo) || (G.region === 'marsh' && tTo) || (G.region === 'snow' && nearer(nearer(tTo, cTo), nTo)) || (G.region === 'marsh' && kTo) || (G.region === 'wood' && nearer(wTo, oTo)) || (G.region === 'giant' && nearer(gTo, rTo)) || QUEST[G.quest].to?.() || gTo || tTo || wTo || cTo || kTo || rTo || nTo || oTo || mTo || fTo;
+  const sTo = saga.target(), own = saga.leads();   // the long story's own errand leads, unless it waits on the tales
+  const to = (G.region === 'mine' && mTo) || (own && sTo) || (G.region === 'marsh' && tTo) || (G.region === 'snow' && nearer(nearer(tTo, cTo), nTo)) || (G.region === 'marsh' && kTo) || (G.region === 'wood' && nearer(wTo, oTo)) || (G.region === 'giant' && nearer(gTo, rTo)) || sTo || gTo || tTo || wTo || cTo || kTo || rTo || nTo || oTo || mTo || fTo;
   if (!to || !arrowEl) { if (arrowEl) arrowEl.style.opacity = 0; return; }
   const p = hero(); _a.set(p.x, p.y + 1, p.z).project(H.camera); _b.set(to.x, 1, to.z).project(H.camera);
   const ang = Math.atan2((_b.x - _a.x) * H.camera.aspect, _b.y - _a.y), d = Math.hypot(to.x - p.x, to.z - p.z);
@@ -6504,7 +6526,7 @@ H.onStep((t, dt) => {
   G.t = t;
   if (lazy) { stream(); warmTextures(); }
   { const front = G.mode !== 'play' && G.mode !== 'pause', out = !front;
-    AU.music(front ? 'title' : G.won ? 'end' : ((G.quest === 'chief' || G.quest === 'bear') || (G.giant === 'fight' && GS.mode !== 'sleep' && Math.hypot(hero().x - GIANT_HOME[0], hero().z - GIANT_HOME[1]) < 40) || legendBattle()) && !G.dead ? 'battle' : inMine() ? 'cave' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won, inMine() ? 'cave' : 'field'); }
+    AU.music(front ? 'title' : G.won ? 'end' : ((G.quest === 'chief' || G.quest === 'bear') || (G.giant === 'fight' && GS.mode !== 'sleep' && Math.hypot(hero().x - GIANT_HOME[0], hero().z - GIANT_HOME[1]) < 40) || legendBattle() || saga.battle()) && !G.dead ? 'battle' : inMine() ? 'cave' : saga.S.w ? 'title' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won && !saga.S.w, inMine() ? 'cave' : 'field'); }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.classList.remove('on'); }
   mapStep(t, dt);
   if (!H.hero) return;
@@ -6588,6 +6610,7 @@ H.onStep((t, dt) => {
   critterStep(t, dt, p, alive);
   giantStep(t, dt, p, alive);
   legendStep(t, dt, p, alive);
+  saga.step(t, dt, p, alive, MS.k);
   // fruit in flight: a hop, a flight to just above her head, a spin, shrink away at the end
   for (let i = G.flights.length - 1; i >= 0; i--) {
     const f = G.flights[i]; f.t += dt; const u = Math.min(1, f.t / 0.7);
@@ -6619,11 +6642,11 @@ H.onRestart(() => { G.t = 0; for (const b of beasts) { b.h.group.position.x = b.
 const save = (() => {
   let soonT = -1, tickT = 0;
   const snapshot = () => ({ v: 1, quest: G.quest, bag: { ...G.bag }, hp: G.hp, bonusHp: G.bonusHp, power: G.power, boots: G.boots, picked: G.picked, taken: G.taken, playT: G.playT,
-    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, crane: G.crane, chicks: [...G.chicks], scarf: G.scarf, whistle: G.whistle, toldChick: G.toldChick, frog: G.frog, swarms: [...G.swarms], lit: [...G.lit], pearl: G.pearl, ffjar: G.ffjar, toldSwarm: G.toldSwarm, rock: G.rock, tune: G.tune, roll: G.roll, bell: G.bell, toldDull: G.toldDull, mam: G.mam, sm: SM.r.slice(0, SM.n), snowbag: G.snowbag, mitts: G.mitts, toldBall: G.toldBall, oak: G.oak, acorns: G.acorns, shell: G.shell, necklace: G.necklace, toldJay: G.toldJay, toldFar: G.toldFar, dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
+    toldFruit: !!G.toldFruit, farm: G.farm, fed: rabbits().map((r) => (r.fed ? 1 : 0)), toldRabbit: !!G.toldRabbit, toldEgg: !!G.toldEgg, ended: !!G.ended, giant: G.giant, toldFeast: !!G.toldFeast, mine: G.mine, tale: G.tale, lantern: G.lantern, charm: G.charm, heart: G.heart, light: G.light, chests: [...G.chests], gob: G.gob, egg: G.egg, pouch: G.pouch, ride: G.ride, toldGob: G.toldGob, crane: G.crane, chicks: [...G.chicks], scarf: G.scarf, whistle: G.whistle, toldChick: G.toldChick, frog: G.frog, swarms: [...G.swarms], lit: [...G.lit], pearl: G.pearl, ffjar: G.ffjar, toldSwarm: G.toldSwarm, rock: G.rock, tune: G.tune, roll: G.roll, bell: G.bell, toldDull: G.toldDull, mam: G.mam, sm: SM.r.slice(0, SM.n), snowbag: G.snowbag, mitts: G.mitts, toldBall: G.toldBall, oak: G.oak, acorns: G.acorns, shell: G.shell, necklace: G.necklace, toldJay: G.toldJay, toldFar: G.toldFar, saga: saga.snapshot(), dead: beasts.map((b) => (b.dead ? 1 : 0)), chiefHp: chief()?.hp ?? 0, bearHp: bear()?.hp ?? 0, seen: { ...G.seen }, pos: [+hero().x.toFixed(2), +hero().z.toFixed(2)], name: G.name, at: Date.now() });
   const now = () => (G.started && !G.won && !G.dead ? store.set(SAVE_KEY, snapshot()) : false);
   return { now, soon() { soonT = 1.2; }, tick(dt) { tickT += dt; if (soonT > 0 && (soonT -= dt) <= 0) now(); if (tickT > 12) { tickT = 0; now(); } } };
 })();
-const readSave = () => { const d = store.get(SAVE_KEY, null); return d && d.v === 1 && QUEST[d.quest] && (d.quest !== 'done' || d.ended) ? d : null; };
+const readSave = () => { const d = store.get(SAVE_KEY, null); return d && d.v === 1 && QUEST[d.quest] && (d.quest !== 'done' || d.ended || d.saga) ? d : null; };
 function applySave(d) {
   const n0 = (v, hi) => Math.max(0, Math.min(hi, Math.floor(+v) || 0));   // a hand-edited or damaged save: counts stay small whole numbers
   G.quest = d.quest; for (const k of Object.keys(G.bag)) G.bag[k] = n0(d.bag?.[k], 999); G.bonusHp = n0(d.bonusHp, 20); G.power = Math.max(1, n0(d.power, 4)); G.picked = d.picked | 0; G.taken = d.taken | 0;
@@ -6654,7 +6677,7 @@ function applySave(d) {
   G.snowbag = !!d.snowbag || mamAt('back'); G.mitts = !!d.mitts || G.mam === 'done'; G.toldBall = !!d.toldBall; G.throwT = 0;
   G.oak = OQUEST[d.oak] ? d.oak : 'none'; if (G.oak === 'beetleFight') G.oak = 'stash'; G.acorns = oakAt('stash') ? ACORN_NEED : G.oak === 'acorns' ? Math.max(0, Math.min(ACORN_NEED, d.acorns | 0)) : 0;
   G.shell = !!d.shell || oakAt('back'); G.necklace = !!d.necklace || G.oak === 'done'; G.toldJay = !!d.toldJay; G.toldFar = !!d.toldFar;
-  applyGiantStage(); applyLegendStage();
+  applyGiantStage(); applyLegendStage(); saga.load(d);
   ui();
 }
 
@@ -6762,7 +6785,7 @@ function releaseCamera() {
 const CS = { on: false, k: 0, want: 0, kind: null, who: null, t: 0, hold: 0, push: 0, anchor: new V3(), goal: { pos: new V3(), look: new V3() }, cur: { pos: new V3(), look: new V3() }, fresh: true };
 const _wp = new V3(), _wl = new V3(), _pp = new V3(), _pl = new V3(), _cb = new THREE.Box3(), _cr = new THREE.Raycaster();
 const DEG = Math.PI / 180;
-const npcBody = (o) => (o === toriNpc ? toriH?.group : o === beetleNpc ? beetleRig?.root : o === kidNpc ? hareH?.group : o === mamNpc ? mamRig?.root : o === goatNpc ? goatH?.group : o === pangoNpc ? pangoRig?.root : o === toadNpc ? toadH?.group : o === fishNpc ? fishRig?.root : o === craneNpc ? craneH?.group : o === owlNpc ? owlRig?.root : o === gobNpc ? gobH?.group : o === eagleNpc ? eagleRig?.root : o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
+const npcBody = (o) => (o?.sagaBody ? o.sagaBody : o === toriNpc ? toriH?.group : o === beetleNpc ? beetleRig?.root : o === kidNpc ? hareH?.group : o === mamNpc ? mamRig?.root : o === goatNpc ? goatH?.group : o === pangoNpc ? pangoRig?.root : o === toadNpc ? toadH?.group : o === fishNpc ? fishRig?.root : o === craneNpc ? craneH?.group : o === owlNpc ? owlRig?.root : o === gobNpc ? gobH?.group : o === eagleNpc ? eagleRig?.root : o === giantNpc ? rig?.root : o === witchNpc ? witchH?.group : o === spiritNpc ? spiritRig?.root : o?.h?.group);
 function lensAt(out, look, yawD, pitD, dist) { const a = yawD * DEG, b = pitD * DEG; return out.set(look.x + Math.sin(a) * Math.cos(b) * dist, look.y + Math.sin(b) * dist, look.z + Math.cos(a) * Math.cos(b) * dist); }
 function shotCards(look, r, skip) {   // the standing cards near enough to the shot to get in its way
   return H.hinges.filter((h) => !skip.includes(h.group) && h.group.visible && Math.hypot(h.group.position.x - look.x, h.group.position.z - look.z) < r).map((h) => h.group);
@@ -6939,7 +6962,7 @@ function turn(fn) {   // a page turns: the paper curtain covers the change
 function syncPanels() {
   const d = readSave(), c = front.querySelector('[data-act=continue]');
   c.disabled = !d && !G.started;
-  const info = G.started ? QUEST[G.quest].title : d ? `${QUEST[d.quest].title} · ${Math.floor((d.playT || 0) / 60)}분` : '기록 없음';
+  const info = G.started ? saga.ledger().title : d ? `${saga.titleOf(d.saga?.id) || QUEST[d.quest].title} · ${Math.floor((d.playT || 0) / 60)}분` : '기록 없음';
   front.querySelector('#saveinfo').textContent = info;
   front.querySelectorAll('.seg').forEach((sg) => { const k = sg.dataset.key, v = k === 'tab' ? dressTab : k in look ? look[k] : String(S[k]); sg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === v)); });
   front.querySelectorAll('.swatches').forEach((sw) => sw.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.v === look[sw.dataset.key])));
@@ -6964,7 +6987,7 @@ function act2(a) {
   else if (a === 'new-yes') startNew();
   else if (a === 'continue') {
     if (G.started) turn(() => { releaseCamera(); setMode('play'); });
-    else { const d = readSave(); if (d) turn(() => { G.started = true; releaseCamera(); applySave(d); setMode('play'); note(`<small>이어 하기</small>${esc(QUEST[G.quest].title)}`, 3.4); }); }
+    else { const d = readSave(); if (d) turn(() => { G.started = true; releaseCamera(); applySave(d); setMode('play'); note(`<small>이어 하기</small>${saga.ledger().title}`, 3.4); }); }
   }
   else if (a === 'settings') { back = G.mode === 'pause' ? 'pause' : 'title'; syncPanels(); show('settings'); }
   else if (a === 'back') { syncPanels(); show(back); }
@@ -7022,6 +7045,28 @@ addEventListener('pointermove', (e) => { if (dragSpin) { spin += (e.clientX - dr
 addEventListener('pointerup', () => { dragSpin = null; });
 
 // start: the world rises behind the title; ?play (or a capture) goes straight into the orchard
+// the ten tales of the far lands, each with its coloured paper and the letter on its back
+const orAt = (live, to, x, z) => () => (live() ? to() : { x, z });
+const TALES = [
+  { id: 'oak', char: '나', colName: '빨강', name: '도토리와 뿔대장', done: () => G.oak === 'done', live: oakLive, can: () => G.power >= 2, to: orAt(oakLive, () => OQUEST[G.oak].to?.(), TORI_AT[0], TORI_AT[1] + 3) },
+  { id: 'farm', char: '도', colName: '주황', name: '당근밭의 하루', done: () => G.farm === 'done', live: () => !['meet', 'done'].includes(G.farm), can: () => true, to: () => FQUEST[G.farm].to?.() },
+  { id: 'frog', char: '색', colName: '노랑', name: '반딧불이와 메기 대왕', done: () => G.frog === 'done', live: frogLive, can: () => G.power >= 2, to: orAt(frogLive, () => KQUEST[G.frog].to?.(), TOAD_AT[0], TOAD_AT[1] + 3) },
+  { id: 'gob', char: '칠', colName: '초록', name: '도깨비 소굴과 큰 독수리', done: () => G.gob === 'done', live: gobLive, can: () => G.power >= 2, to: orAt(gobLive, () => WQUEST[G.gob].to?.(), -12, -84) },
+  { id: 'tale', char: '해', colName: '파랑', name: '도둑맞은 겨울 심장', done: () => G.tale === 'done', live: taleLive, can: () => G.power >= 2, to: orAt(taleLive, () => TQUEST[G.tale].to?.(), -100, -24) },
+  { id: 'rock', char: '줘', colName: '남색', name: '노래하는 돌', done: () => G.rock === 'done', live: rockLive, can: () => G.power >= 2, to: orAt(rockLive, () => RQUEST[G.rock].to?.(), GOAT_AT[0], GOAT_AT[1] + 3) },
+  { id: 'mine', char: '여', colName: '보라', name: '바우의 수정 광산', done: () => G.mine === 'done', live: mineLive, can: () => G.giant === 'done', to: orAt(mineLive, () => MQUEST[G.mine].to?.(), GIANT_HOME[0], GIANT_HOME[1] + 5) },
+  { id: 'crane', char: '기', colName: '분홍', name: '길 잃은 아기 두루미', done: () => G.crane === 'done', live: craneLive, can: () => G.power >= 2, to: orAt(craneLive, () => CQUEST[G.crane].to?.(), CRANE_AT[0], CRANE_AT[1] + 3) },
+  { id: 'giant', char: '있', colName: '갈색', name: '잠 못 드는 거인', done: () => G.giant === 'done', live: giantLive, can: () => true, to: orAt(giantLive, () => GQUEST[G.giant].to?.() || rangerSpot(), RANGER_AT[0], RANGER_AT[1] + 2) },
+  { id: 'mam', char: '어', colName: '은빛', name: '솜이와 눈보라 매머드', done: () => G.mam === 'done', live: mamLive, can: () => G.power >= 2, to: orAt(mamLive, () => NQUEST[G.mam].to?.(), HARE_AT[0], HARE_AT[1] + 3) },
+].map((t) => ({ ...t, col: PAPER_COL[t.id] }));
+const QORD = Object.keys(QUEST);
+saga.bind({
+  G, H, AU, QUEST, NAME, TALES, NM, DF, note, burst, sfxAt, shake, sound, ui, save, hero, heading, beastMax, talkWith, fruitTo, legendBattle, decal, SHADOW_GEO, hurtHero, closeShot, bossShot, win, look, makeDoll: heroDoll,
+  stream: (all) => { if (lazy) stream(all); }, questAt: (id) => QORD.indexOf(G.quest) >= QORD.indexOf(id), granny: () => npc, curtain,
+  mk: ([pts, paint], seed, ppu = 40) => { const m = makeCard(pts, { paint, paper: H.paper, thickness: 0.08, edgeWidth: 0.05, pxPerUnit: ppu, folds: [], back: 'mirror', seed }); m.castShadow = true; return m; },
+  pieces: { fTori: squirrelPiece, fFarmer: farmerPiece, fToad: toadPiece, fGob: gobChiefPiece, fSpirit: () => spiritPiece('calm', true), fGiant: () => giantHead('kind'), fCrane: cranePiece, fGoat: goatPiece, fRanger: rangerPiece, fHare: hareKidPiece, fWitch: witchPiece },
+});
+ui();
 H.start();
 H.cue(0.2, () => { opened = true; H.setOpen(true); for (const c of beasts) if (c.dormant) H.fold(c.h, false, 0); applyLegendStage(); });
 applySettings();
@@ -7033,7 +7078,7 @@ if (capture || Q.has('play') || flags.TEST) {
   holdCamera(); syncPanels();
   if (goNew) setMode('story'); else setMode('title');
 }
-window.__game = { AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, hurtHero, QUEST, act2, look, rebuildHero, save, applySave, readSave,
+window.__game = { saga, TALES, H, AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, hurtHero, QUEST, act2, look, rebuildHero, save, applySave, readSave,
   OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers, FS, KQUEST, setFrog, swarms, lanterns, frogs, applyMarshStage, strikeMarsh, BK, JAY, ACORNS, OAKS, SPRINGS, LOGB, OAK, OQUEST, setOak, applyOakStage, strikeOak, shakeOak, fellTree, toriNpc: () => toriNpc, beetleNpc: () => beetleNpc, beetleRig: () => beetleRig, MM, SM, BALLS, SHOTS, NQUEST, setMam, applySnowmanStage, strikeSnow, throwSnow, kickBall, YARD, SITE, kidNpc: () => kidNpc, mamNpc: () => mamNpc, mamRig: () => mamRig, hareH: () => hareH, snowman: () => snowman, PS, SONG, RQUEST, setRock, ringStones, applyRockStage, strikeRock, tapStone, heroRoll, RING, STONES, goatNpc: () => goatNpc, pangoNpc: () => pangoNpc, pangoRig: () => pangoRig, goatH: () => goatH, toadNpc: () => toadNpc, fishNpc: () => fishNpc, fishRig: () => fishRig, POOL, LANTERN_A, poolAt,
   CB, ES, WQUEST, setGob, checkGob, applyWoodStage, WAKE_AT, saveNow: () => save.now(), eagleFly, gobLurkers, gobCrew, gobStumps, gobNpc: () => gobNpc, eagleNpc: () => eagleNpc, gobH: () => gobH, eagleRig: () => eagleRig, campEgg: () => campEgg, nestEgg: () => nestEgg,
   MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
