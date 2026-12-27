@@ -4251,7 +4251,7 @@ function gobStep(t, dt, p, alive) {
       const dl = Math.hypot(p.x - L.x, p.z - L.z);
       L.blink -= dt; if (L.blink < -0.16) L.blink = 1.4 + Math.random() * 3.2;
       L.eyes.visible = L.blink > 0;
-      if (alive && G.armed && t > 2.5 && dl < 4.4) popOut(b);
+      if (alive && G.armed && t > 2.5 && dl < 4.4 && !saga.staged()) popOut(b);
       else if (dl < 11 && L.wob <= 0 && Math.random() < dt * 0.4) { L.wob = 0.7; if (dl < 9) sfxAt('bush_rustle', L, { vol: 0.35 }); }
     } else {
       L.eyes.visible = false; const o = b.h.group.position;
@@ -7062,7 +7062,7 @@ const TALES = [
 const QORD = Object.keys(QUEST);
 saga.bind({
   G, H, AU, QUEST, NAME, TALES, NM, DF, note, burst, sfxAt, shake, sound, ui, save, hero, heading, beastMax, talkWith, fruitTo, legendBattle, decal, SHADOW_GEO, hurtHero, closeShot, bossShot, win, look, makeDoll: heroDoll,
-  stream: (all) => { if (lazy) stream(all); }, questAt: (id) => QORD.indexOf(G.quest) >= QORD.indexOf(id), granny: () => npc, partner: () => talkWho, curtain,
+  stream: (all) => { if (lazy) stream(all); }, questAt: (id) => QORD.indexOf(G.quest) >= QORD.indexOf(id), granny: () => npc, partner: () => talkWho, hideAgain, curtain,
   mk: ([pts, paint], seed, ppu = 40) => { const m = makeCard(pts, { paint, paper: H.paper, thickness: 0.08, edgeWidth: 0.05, pxPerUnit: ppu, folds: [], back: 'mirror', seed }); m.castShadow = true; return m; },
   pieces: { fTori: squirrelPiece, fFarmer: farmerPiece, fToad: toadPiece, fGob: gobChiefPiece, fSpirit: () => spiritPiece('calm', true), fGiant: () => giantHead('kind'), fCrane: cranePiece, fGoat: goatPiece, fRanger: rangerPiece, fHare: hareKidPiece, fWitch: witchPiece },
 });

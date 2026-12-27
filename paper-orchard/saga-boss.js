@@ -39,7 +39,7 @@ export function bosses({ X, S, H, THREE, K, prop, kill, moveTo, ringAt, inSwing,
     const B = { mode: 'off', hurt: 0 }; let warn = null;
     const set = (m) => { B.mode = m; B.t = 0; };
     return {
-      start(s, again) {
+      B, start(s, again) {
         B.R ??= rig(['wormQueen']); warn ??= line('#b8433a', 0.32); B.at = sp(...s.at); B.x = B.at[0]; B.z = B.at[1]; B.max = maxHp(17); B.hp = B.max; B.half = false; B.n = 0; B.cool = 1.6; B.a = 0; warn.visible = false;
         B.R.show('wormQueen'); B.R.root.visible = true; set('rise'); X.AU.jingle('wake'); setTimeout(() => X.sfxAt('queen_screech', B, { vol: 1 }), 400);
         X.note('<small>바스락… 와그작!</small>왕좀벌레가 하얀 얼룩을 뚫고 나왔다!', 4); if (!again) intro(go(B.x, B.z), 2.6, 15, 4, B.R.root);
@@ -49,9 +49,9 @@ export function bosses({ X, S, H, THREE, K, prop, kill, moveTo, ringAt, inSwing,
         const turn = (sp0) => { let q = toA - B.a; q = Math.atan2(Math.sin(q), Math.cos(q)); B.a += Math.sign(q) * Math.min(Math.abs(q), sp0 * dt); };
         const walkBy = (v) => { const nx = B.x + Math.cos(B.a) * v * dt, nz = B.z + Math.sin(B.a) * v * dt; if (Math.hypot(nx - B.at[0], nz - B.at[1]) < 13 && walk.surface(nx, nz)) { B.x = nx; B.z = nz; return true; } return false; };
         if (B.mode === 'rise') { const u = Math.min(1, B.t / 1.2); y = -4 * (1 - u); if (u >= 1) set('crawl'); }
-        else if (B.mode === 'crawl') { turn(1.25 * X.DF().speed); if (alive) walkBy(2.7); wob = 1; B.cool -= dt; if (alive && d < 2.4 && B.cool < 1) hurt(1); if (alive && B.cool <= 0) { B.n++; if (B.n % 3 === 0) { set('dig'); X.sfxAt('worm_gnaw', B, { vol: 1 }); } else { set('aim'); X.sfxAt('worm_squeak', B, { vol: 0.9, rate: 0.55 }); } } }
-        else if (B.mode === 'aim') { if (B.t < 0.5) turn(5); lay(warn, B.x, B.z, B.a, 12, 2.6); warn.material.opacity = 0.2 + 0.2 * Math.sin(B.t * 20) ** 2; sc *= 1 - 0.08 * Math.min(1, B.t * 2); if (B.t > 0.95) { warn.visible = false; set('dash'); X.sfxAt('lunge', B, { vol: 0.9, rate: 0.7 }); } }
-        else if (B.mode === 'dash') { const ok = walkBy(15); if (alive && d < 2.6) hurt(2); if (B.t > 0.75 || !ok) { set('tired'); X.sfxAt('eraser_groan', B, { vol: 0.5, rate: 1.5 }); } }
+        else if (B.mode === 'crawl') { turn(1.25 * X.DF().speed); if (alive) walkBy(2.7); wob = 1; B.cool -= dt; if (alive && d < 2.1 && B.cool < 1) hurt(1); if (alive && B.cool <= 0) { B.n++; if (B.n % 3 === 0) { set('dig'); X.sfxAt('worm_gnaw', B, { vol: 1 }); } else { set('aim'); X.sfxAt('worm_squeak', B, { vol: 0.9, rate: 0.55 }); } } }
+        else if (B.mode === 'aim') { if (B.t < 0.5) turn(5); lay(warn, B.x, B.z, B.a, 12, 2.6); warn.material.opacity = 0.2 + 0.2 * Math.sin(B.t * 20) ** 2; sc *= 1 - 0.08 * Math.min(1, B.t * 2); if (B.t > 1.1) { warn.visible = false; set('dash'); X.sfxAt('lunge', B, { vol: 0.9, rate: 0.7 }); } }
+        else if (B.mode === 'dash') { const ok = walkBy(15); if (alive && d < 2.4) hurt(1); if (B.t > 0.75 || !ok) { set('tired'); X.sfxAt('eraser_groan', B, { vol: 0.5, rate: 1.5 }); } }
         else if (B.mode === 'tired') { sc *= 1 + Math.sin(B.t * 9) * 0.02; ringAt(B.x, B.z, 3.2, '#6f9a45', 0.4); if (B.t > 2.3) { B.cool = 1.7 * X.DF().cool; set('crawl'); } }
         else if (B.mode === 'dig') { y = -4.6 * Math.min(1, B.t / 0.7); if (B.t > 0.7) { const v = 6.2 * dt; if (d > 0.4 && B.t < 2.4) { B.x += (p.x - B.x) / d * Math.min(v, d); B.z += (p.z - B.z) / d * Math.min(v, d); } ringAt(B.x, B.z, 2.7, '#4a3a4a', 0.35 + 0.2 * Math.sin(t * 18), true); if (B.t > 2.95) { set('burst'); X.shake(0.5, 0.3); X.sfxAt('rock_crash', B, { vol: 0.7 }); X.burst(B.x, 1, B.z, ['#f6f1e4', '#c9a7b4', '#7a5468'], 30, 1.5); if (alive && d < 3) hurt(2); } } }
         else if (B.mode === 'burst') { y = -4 * (1 - Math.min(1, B.t / 0.25)) + Math.sin(Math.min(1, B.t / 0.6) * Math.PI) * 1.4; if (B.t > 0.6) set('tired'); }
@@ -77,10 +77,10 @@ export function bosses({ X, S, H, THREE, K, prop, kill, moveTo, ringAt, inSwing,
     const set = (m) => { B.mode = m; B.t = 0; };
     function newArms(p) { const n = B.hp < B.max * 0.5 ? 4 : 3; arms.forEach((a, i) => { a.on = i < n; a.t = -i * 0.38; a.hp = 1; a.hitH = false; a.x = B.cx + (i === 0 ? THREE.MathUtils.clamp(p.x - B.cx, -9, 9) : ((i * 5.3 + B.n * 3.1) % 18) - 9); if (i && Math.abs(a.x - arms[0].x) < 2.4) a.x += 4.4; }); B.n++; }
     return {
-      start(s, again) {
+      B, start(s, again) {
         B.R ??= rig(['octoHead', 'octoCalm'], 26); while (arms.length < 4) { const g = new THREE.Group(); for (const q of [0, 1]) { const m = X.mk(K.octoArm(), 1360 + arms.length, 30); m.scale.setScalar(1.65); m.rotation.y = q * Math.PI; m.position.z = q * -0.14; g.add(m); }   // printed on both sides: one shows as it stands, the other once it lies
          g.visible = false; H.scene.add(g); arms.push({ g, w: line('#2c3350', 0.35) }); }
-        B.cx = s.at[0]; B.sh = s.shore; B.x = B.cx; B.z = B.sh - 4.6; B.max = maxHp(20); B.hp = B.max; B.n = 0; B.R.show('octoHead'); B.R.root.visible = true; for (const a of arms) a.on = false; set('rise');
+        B.cx = s.at[0]; B.sh = s.shore; B.x = B.cx; B.z = B.sh - 4.6; B.max = maxHp(20); B.hp = B.max; B.n = 0; B.R.show('octoHead'); B.R.root.visible = true; for (const a of arms) a.on = false; B.arms = arms; set('rise');
         X.AU.jingle('wake'); X.sfxAt('ink_gurgle', B, { vol: 1 }); X.note('<small>부글부글…</small>먹물 문어가 솟아올랐다!', 4); if (!again) intro(go(B.x, B.z), 4.4, 21, 5, B.R.root, 2.6);
       },
       step(t, dt, p, alive) {
@@ -118,7 +118,7 @@ export function bosses({ X, S, H, THREE, K, prop, kill, moveTo, ringAt, inSwing,
     const B = { mode: 'off', hurt: 0 }; let warn = null, stumps = [];
     const set = (m) => { B.mode = m; B.t = 0; };
     return {
-      start(s, again) {
+      B, start(s, again) {
         B.R ??= rig(['snipsOpen', 'snipsShut', 'snipsCalm'], 28); warn ??= line('#6a4a30', 0.4); B.at = sp(...s.at); B.x = B.at[0]; B.z = B.at[1] - 5; B.max = maxHp(20); B.hp = B.max; B.cool = 1.8; B.row = 0; B.R.show('snipsShut'); B.R.root.visible = true; set('rise');
         for (const q of stumps) kill(q); stumps = [[-6.4, -2.4], [6.4, -2.4], [-4.6, 5], [4.6, 5]].map(([a, b]) => { const [x, z] = sp(B.at[0] + a, B.at[1] + b); return prop('stake', x, z, { scale: 1.25 }); });
         X.AU.jingle('wake'); X.sfxAt('scissors_scrape', B, { vol: 1 }); X.note('<small>철컥… 싹둑!</small>녹슨 가위가 나타났다!', 4); if (!again) intro(go(B.x, B.z), 4, 18, 4.6, B.R.root);
@@ -153,7 +153,7 @@ export function bosses({ X, S, H, THREE, K, prop, kill, moveTo, ringAt, inSwing,
     const B = { mode: 'off', hurt: 0 }; let warn = null, stones = [];
     const set = (m) => { B.mode = m; B.t = 0; };
     return {
-      start(s, again) {
+      B, start(s, again) {
         B.R ??= rig(['eraserGolem', 'eraserPup'], 40); warn ??= line('#c97f7a', 0.4); B.at = sp(...s.at); B.x = B.at[0]; B.z = B.at[1] - 4; B.max = 7; B.hp = 7; B.cool = 1.6; B.n = 0; B.s = 3.1; B.R.show('eraserGolem'); B.R.root.visible = true; set('rise');
         for (const q of stones) kill(q.p); stones = [[-6.2, 0.5], [6, -1.2], [0.4, 6]].map(([a, b]) => { const [x, z] = sp(B.at[0] + a, B.at[1] + b); return { x, z, rest: 0, p: prop('sand', x, z, { scale: 1.05 }) }; });
         X.AU.jingle('wake'); X.sfxAt('eraser_groan', B, { vol: 1, rate: 0.7 }); X.note('<small>뽀드득… 쿵!</small>지우개 거인이 길을 막았다!', 4); if (!again) intro(go(B.x, B.z), 4, 18, 4.6, B.R.root);
@@ -188,9 +188,9 @@ export function bosses({ X, S, H, THREE, K, prop, kill, moveTo, ringAt, inSwing,
     const spot = (k) => [[-5.4, -3.2], [-3.2, 4.6], [-7, 1.2]][k];
     function cords() { for (const q of sets) { const m = mirror(q.x, q.z); if (q.cord) kill(q.cord); const [x, z] = sp(m.x, m.z); q.cx = x; q.cz = z; q.cord = prop('bell', x, z, { scale: 1.0 }); } }
     return {
-      start(s, again) {
+      B, start(s, again) {
         if (!holder) { holder = new THREE.Group(); holder.scale.setScalar(1.25); H.scene.add(holder); } B.at = [...s.at]; B.hp = 6; B.max = 6; B.x = B.at[0] - 4; B.z = B.at[1] - 3; B.shot = 2.4; B.ang = 0; holder.visible = true; dress(); B.mode = 'rise'; B.t = 0;
-        for (const q of sets) { kill(q.b); kill(q.cord); } sets = [0, 1, 2].map((k) => { const [a, b] = spot(k), x = B.at[0] + a, z = B.at[1] + b; return { k, x, z, rest: 0, b: prop(PIECE[k], x, z, { scale: 1.1 }), cord: null }; }); cords();
+        for (const q of sets) { kill(q.b); kill(q.cord); } sets = [0, 1, 2].map((k) => { const [a, b] = spot(k), x = B.at[0] + a, z = B.at[1] + b; return { k, x, z, rest: 0, b: prop(PIECE[k], x, z, { scale: 1.1 }), cord: null }; }); B.sets = sets; cords();
         X.AU.jingle('wake'); X.AU.sfx('mirror_chime', { vol: 1 }); X.note('<small>거울이 일렁인다…</small>거꾸로 채집꾼이 걸어 나왔다!', 4); if (!again) intro(go(B.x, B.z), 2.4, 14, 4, holder);
       },
       step(t, dt, p, alive) {
@@ -220,9 +220,9 @@ export function bosses({ X, S, H, THREE, K, prop, kill, moveTo, ringAt, inSwing,
   const bini = (() => {
     const B = { mode: 'off', hurt: 0 }; let spokes = [], storm = [], it = null;
     const NAMES = ['빨강', '주황', '노랑', '초록', '파랑', '남색', '보라', '분홍', '갈색', '은빛'], set = (m) => { B.mode = m; B.t = 0; };
-    function next() { kill(it?.p); it = null; if (B.c >= 10) return; const a = -1.57 + B.c * 0.628 * 3, t = X.TALES[B.c], [x, z] = sp(B.at[0] + Math.cos(a) * 9.4, B.at[1] + Math.sin(a) * 8.4); it = { x, z, home: [x, z], col: t.col, has: false, p: prop('crayon_' + t.id, x, z, { scale: 0.5 }) }; }
+    function next() { kill(it?.p); it = null; if (B.c >= 10) return; const a = -1.57 + B.c * 0.628 * 3, t = X.TALES[B.c], [x, z] = sp(B.at[0] + Math.cos(a) * 9.4, B.at[1] + Math.sin(a) * 8.4); B.it = it = { x, z, home: [x, z], col: t.col, has: false, p: prop('crayon_' + t.id, x, z, { scale: 0.5 }) }; }
     return {
-      start(s, again) {
+      B, start(s, again) {
         B.R ??= rig(['bini0sad', 'bini3', 'bini6', 'bini10'], 60); while (spokes.length < 5) spokes.push(line('#8fa0b0', 0.3));
         if (!storm.length) for (let i = 0; i < 22; i++) { const m = X.mk(K[i % 3 ? 'scrap' : 'page'](), 1400 + i % 3, 40); m.scale.setScalar(0.8 + (i % 4) * 0.12); H.scene.add(m); storm.push({ m, a: i * 1.7, r: 3.4 + (i % 6) * 1.0, y: 0.6 + (i % 7) * 0.9, v: 1.3 + (i % 5) * 0.22 }); }
         B.at = [...s.at]; B.x = B.at[0]; B.z = B.at[1]; B.c = again ? Math.max(0, (B.c || 0) - 2) : 0; B.cool = 2.5; B.n = 0; B.s = 2.3; B.R.root.visible = true; set('rise'); next(); X.AU.jingle('wake'); X.AU.sfx('wind_white', { vol: 1 }); X.sfxAt('child_sniffle', B, { vol: 0.9 });

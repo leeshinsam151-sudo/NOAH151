@@ -107,6 +107,8 @@ export function createSaga(E) {
   const lay = (s) => (s.pts ? val(s.pts) : circle(...s.ring)).map(([x, z]) => sp(x, z));
   const settle = (o, p) => { if (!o.set && dist(p, o) < 24) { o.set = true; if (!okSpot(o.x, o.z)) { const q = sp(o.x, o.z); o.x = q[0]; o.z = q[1]; if (o.p) moveTo(o.p, ...q); } } };
   const nearestOf = (list) => { const p = X.hero(); let b = null, d = 1e9; for (const o of list) { const q = dist(p, o); if (q < d) { d = q; b = o; } } return b; };
+  // each try that ran out of time (or lost what she kept) makes the next a little kinder
+  const kind = () => 1 + 0.15 * Math.min(S.tries || 0, 5), secsOf = (s) => (s.secs ? s.secs * kind() : s.secs);
   const KIND = {
     // words: beside someone (npc), or by themselves once she stands at a place, or anywhere (auto)
     talk: {
@@ -117,7 +119,7 @@ export function createSaga(E) {
     go: { step(s, st, t, dt, p, alive) { const o = pt(val(s.at)); ringAt(o.x, o.z, 1.6 + Math.sin(t * 3) * 0.15, '#c8632f'); if (alive && dist(p, o) < (s.r || 4)) done(); }, prog: (s) => s.hint || '표시된 곳으로', to: (s) => pt(val(s.at)) },
     // pick things up by walking over them; fly: they flutter off from her and tire
     gather: {
-      start(s, st) { st.list = lay(s).map(([x, z], i) => ({ x, z, i, got: i < S.n, run: 0, rest: 0 })); for (const o of st.list) if (!o.got) o.p = prop(s.item, o.x, o.z, { scale: s.scale || 1.1 }); st.left = s.secs; },
+      start(s, st) { st.list = lay(s).map(([x, z], i) => ({ x, z, i, got: i < S.n, run: 0, rest: 0 })); for (const o of st.list) if (!o.got) o.p = prop(s.item, o.x, o.z, { scale: s.scale || 1.1 }); st.left = secsOf(s); },
       step(s, st, t, dt, p, alive) {
         if (s.secs && alive) { timer(st.left -= dt); if (st.left <= 0) { fail(s, s.late || '시간이 다 됐다! 처음부터 다시'); return; } }
         for (const o of st.list) {
@@ -141,11 +143,11 @@ export function createSaga(E) {
     },
     // keep the pests off something: they come from all round and nibble; a blow sends each one off
     defend: {
-      start(s, st) { const [x, z] = val(s.at); st.o = { x, z }; if (s.item) st.p = prop(s.item, x, z, { scale: s.scale || 1.2 }); st.hp = st.max = s.hp || 10; st.left = s.total; st.beat = 0; st.list = []; st.t = 1.5; st.go = false; },
+      start(s, st) { const [x, z] = val(s.at); st.o = { x, z }; if (s.item) st.p = prop(s.item, x, z, { scale: s.scale || 1.2 }); st.hp = st.max = Math.round((s.hp || 10) * kind()); st.left = s.total; st.beat = 0; st.list = []; st.t = 1.5; st.go = false; },
       step(s, st, t, dt, p, alive) {
         ringAt(st.o.x, st.o.z, 2.6, st.hp < st.max * 0.4 ? '#b8433a' : '#6f9a45', 0.6);
         if (!st.go) { if (alive && dist(p, st.o) < 11) { st.go = true; X.note(`<small>지키자!</small>${s.warn || '지팡이로 쳐서 쫓아내자'}`, 2.6); } return; }
-        if (alive && st.left > 0 && (st.t -= dt) <= 0) { st.t = (s.every || 1.7) * X.DF().cool; st.left--; const a = Math.random() * 6.283, x = st.o.x + Math.cos(a) * 13, z = st.o.z + Math.sin(a) * 11; st.list.push({ p: prop(s.pest || 'moth', x, z, { scale: 0.85 }), x, z, hp: 1, bite: 0, fly: (s.pest || 'moth') === 'moth' }); }
+        if (alive && st.left > 0 && (st.t -= dt) <= 0) { st.t = (s.every || 1.7) * X.DF().cool * kind(); st.left--; const a = Math.random() * 6.283, x = st.o.x + Math.cos(a) * 13, z = st.o.z + Math.sin(a) * 11; st.list.push({ p: prop(s.pest || 'moth', x, z, { scale: 0.85 }), x, z, hp: 1, bite: 0, fly: (s.pest || 'moth') === 'moth' }); }
         for (const o of [...st.list]) {
           const dx = st.o.x - o.x, dz = st.o.z - o.z, d = Math.hypot(dx, dz) || 1, v = (o.fly ? 3.7 : 3.0) * X.DF().speed * (s.fast || 1);
           if (alive) { if (d > 1.7) moveTo(o.p, o.x += dx / d * v * dt, o.z += dz / d * v * dt); else if ((o.bite += dt) > 1.1) { o.bite = 0; st.hp--; X.ui('qprog'); X.sfxAt('worm_gnaw', o, { vol: 0.6 }); X.burst(st.o.x, 1.4, st.o.z, ['#f6f1e4', '#d9d2c0'], 6, 0.6); if (st.hp <= 0) { fail(s, s.lost || '다 갉아 먹혔다… 다시 해 보자'); return; } } }
@@ -159,7 +161,7 @@ export function createSaga(E) {
     },
     // strike things: all of them, or in the right order, or find the one that hides something
     smash: {
-      start(s, st) { st.list = lay(s).map(([x, z], i) => ({ x, z, i, hp: s.hp || 1, down: s.one == null && s.order == null && i < S.n, p: null })); st.k = 0; st.one = s.one == null ? -1 : Math.floor(Math.random() * st.list.length); for (const o of st.list) this.put(s, o, o.down); st.left = s.secs; },
+      start(s, st) { st.list = lay(s).map(([x, z], i) => ({ x, z, i, hp: s.hp || 1, down: s.one == null && s.order == null && i < S.n, p: null })); st.k = 0; st.one = s.one == null ? -1 : Math.floor(Math.random() * st.list.length); for (const o of st.list) this.put(s, o, o.down); st.left = secsOf(s); },
       put(s, o, down) { kill(o.p); o.p = null; const it = down ? s.after : Array.isArray(s.item) ? s.item[o.i % s.item.length] : s.item; if (it) o.p = prop(it, o.x, o.z, { scale: s.scale || 1.2 }); },
       step(s, st, t, dt, p, alive) { if (s.secs && alive) { timer(st.left -= dt); if (st.left <= 0) { fail(s, s.late || '시간이 다 됐다! 다시'); return; } } for (const o of st.list) { settle(o, p); if (!o.down && s.order == null && dist(p, o) < 24) ringAt(o.x, o.z, 1.3 + Math.sin(t * 3 + o.i) * 0.1, s.col || '#c8632f', 0.5); if (o.wob > 0 && o.p) { o.wob = Math.max(0, o.wob - dt * 2.4); o.p.h.group.rotation.z = Math.sin(o.wob * 18) * 0.16 * o.wob; } } },
       strike(s, st, p) {
@@ -198,9 +200,9 @@ export function createSaga(E) {
     },
     // through the flags in time
     race: {
-      start(s, st) { st.list = val(s.pts).map(([x, z]) => sp(x, z)); st.k = 0; st.left = s.secs; st.run = false; S.n = 0; this.put(s, st); },
+      start(s, st) { st.list = val(s.pts).map(([x, z]) => sp(x, z)); st.k = 0; st.left = secsOf(s); st.run = false; S.n = 0; this.put(s, st); },
       put(s, st) { kill(st.p); const [x, z] = st.list[st.k]; st.o = { x, z }; st.p = prop('flagGoal', x, z, { scale: 1.1 }); },
-      step(s, st, t, dt, p, alive) { settle(Object.assign(st.o, { p: st.p }), p); ringAt(st.o.x, st.o.z, 2.2 + Math.sin(t * 5) * 0.15, '#c8432f'); if (st.run && alive) { st.left -= dt * (0.5 + 0.5 * X.DF().speed); timer(st.left); if (st.left <= 0) return fail(s, s.late || '늦었다! 첫 깃발부터 다시'); } if (alive && dist(p, st.o) < 2.7) { if (!st.run) { st.run = true; st.left = s.secs; X.note(`<small>출발!</small>${Math.ceil(s.secs)}초 안에 깃발을 모두 지나자`, 2.2); } X.burst(st.o.x, 1.6, st.o.z, ['#c8432f', '#f3e7cb'], 10, 0.9); X.AU.sfx('catch', { vol: 0.8, rate: 1 + st.k * 0.05 }); st.k++; S.n = st.k; X.ui('qprog'); if (st.k >= st.list.length) return done(); this.put(s, st); } },
+      step(s, st, t, dt, p, alive) { settle(Object.assign(st.o, { p: st.p }), p); ringAt(st.o.x, st.o.z, 2.2 + Math.sin(t * 5) * 0.15, '#c8432f'); if (st.run && alive) { st.left -= dt * (0.5 + 0.5 * X.DF().speed); timer(st.left); if (st.left <= 0) return fail(s, s.late || '늦었다! 첫 깃발부터 다시'); } if (alive && dist(p, st.o) < 2.7) { if (!st.run) { st.run = true; st.left = secsOf(s); X.note(`<small>출발!</small>${Math.ceil(secsOf(s))}초 안에 깃발을 모두 지나자`, 2.2); } X.burst(st.o.x, 1.6, st.o.z, ['#c8432f', '#f3e7cb'], 10, 0.9); X.AU.sfx('catch', { vol: 0.8, rate: 1 + st.k * 0.05 }); st.k++; S.n = st.k; X.ui('qprog'); if (st.k >= st.list.length) return done(); this.put(s, st); } },
       prog: (s, st) => (st.run ? `깃발 ${st.k}/${st.list.length}` : '첫 깃발에 닿으면 시작'), to: (s, st) => st.o, reset(s, st) { restart(); },
     },
     // walk someone home: they follow the path while she stays close
@@ -274,7 +276,7 @@ export function createSaga(E) {
   const jump = (x, z) => { const q = sp(x, z); window.__papercraft.place(q[0], q[1]); X.stream(true); };
   const flash = () => { X.curtain?.classList.add('on'); X.AU.sfx('paper_tear', { vol: 0.8 }); setTimeout(() => X.curtain?.classList.remove('on'), 420); };
   function restart() { const s = cur(); KIND[s.k].end?.(s, S.st); clear(); S.n = 0; S.st = {}; KIND[s.k].start?.(s, S.st); X.ui(); }
-  function fail(s, msg) { X.note(`<small>다시 한번</small>${msg}`, 3); X.AU.sfx('stone_buzz', { vol: 0.5 }); restart(); }
+  function fail(s, msg) { S.tries++; X.note(`<small>다시 한번</small>${msg}`, 3); X.AU.sfx('stone_buzz', { vol: 0.5 }); restart(); }
   function clear() { for (const q of [...props]) if (!q.keep) kill(q); recall(); }
 
   // ---- the ten coloured papers: one for each tale of the far lands -----------------------------------------------------------
@@ -322,6 +324,8 @@ export function createSaga(E) {
     if (S.i + 1 < SEQ.length) enter(S.i + 1); X.save.now();
   }
   function enter(i, n = 0, announce = true) {
+    if (S.boss) { S.boss.end(); S.boss = null; }
+    S.tries = 0;
     const was = SEQ[S.i], s = SEQ[i]; S.i = i; S.n = n; S.st = {}; S.ready = true;
     S.tough = 1 + Math.max(0, (s.act || 1) - 1) * 0.35;
     { const far = 'HIJKL'.includes(s.ch); if (s.place || far !== inWhite()) { if (announce) flash(); jump(...(s.place || (far ? WHITE.at : [6, 0]))); } }
@@ -424,6 +428,36 @@ export function createSaga(E) {
     flakes.instanceMatrix.needsUpdate = true;
   }
 
+  // while one of the story's scenes is being played, the wild beasts nearby fold themselves into the page (and come back after)
+  let shyT = 0, staged = false;
+  function onStageNow(p) {
+    const s = cur(), st = S.st, by = (q, r) => !!q && dist(p, q) < r;
+    switch (s.k) {
+      case 'defend': return by(st.o, 16);
+      case 'hunt': return by(pt(val(s.at)), (s.r || 6) + 13);
+      case 'boss': return true;
+      case 'paint': return !!st.list?.some((o) => !o.ok && by(o, 9));
+      case 'race': return !!st.run;
+      case 'stealth': return !!st.eyes?.some((e) => by(e, 14));
+      case 'escort': return by(st.o, 10);
+      case 'carry': return !!st.has;
+      case 'chase': return by(st.o, 14);
+      case 'smash': case 'gather': return !!st.list?.some((o) => !o.down && !o.got && by(o, 9));
+      case 'talk': case 'give': return !!s.npc && by(KIND.talk.to(s), 9);
+      default: return false;
+    }
+  }
+  function shyStep(dt, p, alive) {
+    if ((shyT -= dt) > 0) return; shyT = 0.25; const on = staged = alive && onStageNow(p);
+    for (const b of beasts) {
+      if (b.lurk && on && !b.dead && !b.dormant && dist(p, b.h.group.position) < 17) { X.hideAgain(b); continue; }
+      if (b.saga || b.lurk || b.dead || ['chief', 'bear', 'spiderking'].includes(b.kind)) { if (b.away && b.dead) b.away = false; continue; }
+      const q = b.h.group.position;
+      if (on && !b.dormant && dist(p, q) < 17) { b.away = b.dormant = true; b.alert = false; b.wind = -1; b.flee = 0; H.fold(b.h, false, 0); }
+      else if (b.away && !(on && dist(p, q) < 22) && dist(p, { x: b.home[0], z: b.home[1] }) > 7) { b.away = b.dormant = false; b.cool = 1; q.x = b.home[0]; q.z = b.home[1]; H.fold(b.h, true, 0); }
+    }
+  }
+
   // ---- each frame -------------------------------------------------------------------------------------------------------------------
   let uiT = 0;
   function step(t, dt, p, alive, cave) {
@@ -432,7 +466,7 @@ export function createSaga(E) {
     if (timeT > 0 && (timeT -= dt) <= 0) timerEl.classList.remove('on');
     if (!S.ready || X.G.mode === 'title') return;
     for (const b of beasts) if (b.saga) b.h.group.visible = !!b.out;      // the pool lies hidden until an errand calls it
-    snowStep(t, dt, p);
+    snowStep(t, dt, p); shyStep(dt, p, alive);
     const w = inWhite(p); if (sheet) sheet.visible = w; if (w !== S.w) { S.w = w; document.body.toggleAttribute('data-white', w); if (S.w !== undefined) cutMood(); }
     moodStep(dt, cave); galpiStep(t, dt, p); castStep(t, dt, p); BOSS.fx?.(t, dt, p, alive);
     // a new coloured paper: Galpi reads its back
@@ -471,5 +505,5 @@ export function createSaga(E) {
   const progress = () => ({ i: S.i, of: SEQ.length, id: cur().id, ch: cur().ch, act: cur().act });
   // where she is in the book, for the rest menu: the act, the chapter, how many chapters are behind her
   const chapterOf = () => { const s = cur(), l = [...new Set(SEQ.map((q) => q.ch))].filter((c) => c !== 'O'), k = l.indexOf(s.ch); return `${CH.acts[s.act]}<br>${k < 0 ? CH.names[s.ch] : `${k + 1}장 ‘${CH.names[s.ch]}’`} · 이야기 ${Math.round(S.i / (SEQ.length - 1) * 100)}%`; };
-  return { hot, leads, buildWorld, bind, step, strike, load, snapshot, talkOf, wants, target, ledger, revived, battle, inWhite, wakes, progress, chapterOf, papers, papersNow: () => papers(), S, enter, get SEQ() { return SEQ; }, get IDX() { return IDX; }, get CH() { return CH; }, KIND, cur, done, at, props, jump, get BOSS() { return BOSS; }, titleOf: (id) => { const s = SEQ[IDX[id]]; return s && s.k !== 'legacy' ? val(s.t) : null; }, whoVoice: (w) => CH.voice?.[w] };
+  return { hot, staged: () => staged, leads, buildWorld, bind, step, strike, load, snapshot, talkOf, wants, target, ledger, revived, battle, inWhite, wakes, progress, chapterOf, papers, papersNow: () => papers(), S, enter, get SEQ() { return SEQ; }, get IDX() { return IDX; }, get CH() { return CH; }, KIND, cur, done, at, props, jump, get BOSS() { return BOSS; }, titleOf: (id) => { const s = SEQ[IDX[id]]; return s && s.k !== 'legacy' ? val(s.t) : null; }, whoVoice: (w) => CH.voice?.[w] };
 }
