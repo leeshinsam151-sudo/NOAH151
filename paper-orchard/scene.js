@@ -3126,7 +3126,7 @@ const DF = () => DIFF[S.diff] || DIFF.normal;
 const beastMax = (b) => Math.ceil(b.B.hp * DF().beastHp);
 const fitHp = () => { const m = Math.max(3, 5 + G.bonusHp + DF().hp); G.hp = Math.max(1, Math.min(m, G.hp + (m - G.maxHp))); G.maxHp = m; };
 const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const NM = () => esc(G.name || '채집꾼');
+const NM = () => esc((G.name || '채집꾼').replace(/\|/g, '¦'));   // the bar is what marks a speaker's name in a line
 const hero = () => H.hero.group.position;
 const heading = () => H.hero.group.rotation.y;
 const THREE = H.THREE;
@@ -6182,7 +6182,7 @@ let talkWho = null;
 // a talk of the long story: words with someone, or on their own (Galpi's, the page's)
 function talkWith(who, o) { talkWho = who; G.talk = { ...o, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who)); }
 function startTalk(who = nearestNpc()) {
-  if (!who) return;
+  if (!who || G.mode !== 'play') return;   // a talk due a moment after a fight waits if she has opened the menu: a step closer and the space bar start it
   const sg = saga.talkOf(who); if (sg === 'said') return; if (sg) { talkWith(who, sg); return; }
   const s = who === toriNpc ? (SAY_TORI[G.oak] || SAY_TORI.done)() : who === beetleNpc ? (SAY_BEETLE[G.oak] || SAY_BEETLE.done)() : who === kidNpc ? (SAY_KID[G.mam] || SAY_KID.done)() : who === mamNpc ? (SAY_MAM[G.mam] || SAY_MAM.done)() : who === goatNpc ? (SAY_GOAT[G.rock] || SAY_GOAT.done)() : who === pangoNpc ? (SAY_PANGO[G.rock] || SAY_PANGO.done)() : who === toadNpc ? (SAY_TOAD[G.frog] || SAY_TOAD.done)() : who === fishNpc ? (SAY_FISH[G.frog] || SAY_FISH.done)() : who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who; if (who === giantNpc) who.who = GNAME();
@@ -6192,7 +6192,7 @@ const VOICE = (who) => (who?.id === 'galpi' || who?.id === 'galpiC' ? 95 : who?.
 const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
 function showTalk() {
   const ch = choosing() ? `<div class="choices">${G.talk.choices.map((c, i) => `<div class="ch${i === G.talk.sel ? ' on' : ''}">${c}</div>`).join('')}</div>` : '';
-  const ln = G.talk.lines[G.talk.i], bar = /^([^|<]{1,12})\|/.exec(ln);   // '이름|말': someone else speaks this line
+  const ln = G.talk.lines[G.talk.i], bar = /^([^|<]{1,60})\|/.exec(ln);   // '이름|말': someone else speaks this line
   talkEl.classList.toggle('told', bar?.[1] === '이야기');
   talkEl.innerHTML = `<div class="who">${bar ? bar[1] : talkWho?.who || '과수원 할머니'}</div><div class="say">${bar ? ln.slice(bar[0].length) : ln}</div>${ch}<div class="more">${choosing() ? '↑↓ 고르기 · 스페이스' : G.talk.i < G.talk.lines.length - 1 ? '스페이스 ▸' : '스페이스 ✕'}</div>`; talkEl.classList.add('on'); }
 function nextTalk() {
@@ -7081,5 +7081,5 @@ if (capture || Q.has('play') || flags.TEST) {
 window.__game = { saga, TALES, H, AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, hurtHero, QUEST, act2, look, rebuildHero, save, applySave, readSave,
   OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers, FS, KQUEST, setFrog, swarms, lanterns, frogs, applyMarshStage, strikeMarsh, BK, JAY, ACORNS, OAKS, SPRINGS, LOGB, OAK, OQUEST, setOak, applyOakStage, strikeOak, shakeOak, fellTree, toriNpc: () => toriNpc, beetleNpc: () => beetleNpc, beetleRig: () => beetleRig, MM, SM, BALLS, SHOTS, NQUEST, setMam, applySnowmanStage, strikeSnow, throwSnow, kickBall, YARD, SITE, kidNpc: () => kidNpc, mamNpc: () => mamNpc, mamRig: () => mamRig, hareH: () => hareH, snowman: () => snowman, PS, SONG, RQUEST, setRock, ringStones, applyRockStage, strikeRock, tapStone, heroRoll, RING, STONES, goatNpc: () => goatNpc, pangoNpc: () => pangoNpc, pangoRig: () => pangoRig, goatH: () => goatH, toadNpc: () => toadNpc, fishNpc: () => fishNpc, fishRig: () => fishRig, POOL, LANTERN_A, poolAt,
   CB, ES, WQUEST, setGob, checkGob, applyWoodStage, WAKE_AT, saveNow: () => save.now(), eagleFly, gobLurkers, gobCrew, gobStumps, gobNpc: () => gobNpc, eagleNpc: () => eagleNpc, gobH: () => gobH, eagleRig: () => eagleRig, campEgg: () => campEgg, nestEgg: () => nestEgg,
-  MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
+  showLine: (o) => { G.talk = o; showTalk(); }, MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
 

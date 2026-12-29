@@ -112,6 +112,8 @@
   .minimap[data-size=hidden] { opacity: 0; pointer-events: none; }
   body:not([data-mode=play]) .minimap { opacity: 0; pointer-events: none; }
   body[data-white] .minimap { opacity: 0; pointer-events: none; }   /* nothing is drawn on the blank page yet */
+  @media (max-width: 1160px) { body:has(.talk.on) .minimap { opacity: 0; pointer-events: none; } }   /* a narrow window: the map makes room for the words */
+  @media (max-height: 460px) { body:has(.talk.on) .ledger { opacity: 0; } }
   body[data-cave] .minimap { opacity: 0; pointer-events: none; }   /* the mine is dark: no map down there */
   @media (max-aspect-ratio: 11/10) { .minimap { width: 160px; } }
 

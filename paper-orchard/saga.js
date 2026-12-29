@@ -469,6 +469,8 @@ export function createSaga(E) {
     for (const b of beasts) if (b.saga) b.h.group.visible = !!b.out;      // the pool lies hidden until an errand calls it
     snowStep(t, dt, p); shyStep(dt, p, alive);
     const w = inWhite(p); if (sheet) sheet.visible = w; if (w !== S.w) { S.w = w; document.body.toggleAttribute('data-white', w); if (S.w !== undefined) cutMood(); }
+    // whatever carried her off, the story's chapter says which side of the book she is on
+    if (alive && !(cave > 0)) { const far = 'HIJKL'.includes(cur().ch); if (far !== w && (S.lost = (S.lost || 0) + dt) > 0.5) { S.lost = 0; jump(...(far ? WHITE.at : [6, 0])); return; } if (far === w) S.lost = 0; }
     moodStep(dt, cave); galpiStep(t, dt, p); castStep(t, dt, p); BOSS.fx?.(t, dt, p, alive);
     // a new coloured paper: Galpi reads its back
     if (alive && pending() && !X.G.talk && X.G.atk < 0 && (S.wait += dt) > 3.2 && noFight()) { S.wait = 0; const tl = papers().find((q) => !S.seen.includes(q.id)); X.talkWith(G2, { lines: CH.paper(tl, S.seen.length + 1), then: () => { S.seen.push(tl.id); X.ui('qprog'); X.AU.jingle('win'); X.burst(p.x, 3, p.z, [tl.col, '#f3e7cb'], 30, 1.3); X.note(`<small>색종이 ${S.seen.length}/10</small>${tl.colName} 색종이 · 뒷면의 글자 ‘${tl.char}’`, 4.4); X.save.now(); } }); return; }
@@ -489,7 +491,7 @@ export function createSaga(E) {
   }
   const ledger = () => { const s = cur(); return s.k === 'legacy' ? { tag: `${CH.acts[s.act].slice(0, 3)}`, title: X.QUEST[X.G.quest].title, prog: X.QUEST[X.G.quest].prog() } : { tag: CH.acts[s.act].slice(0, 3), title: val(s.t), prog: KIND[s.k]?.prog?.(s, S.st) || '' }; };
   function load(d) {
-    recall(); clear(); S.boss?.end?.(); S.boss = null; const q = d.saga || null; S.seen = Array.isArray(q?.seen) ? X.TALES.map((t) => t.id).filter((id) => q.seen.includes(id)) : []; S.name = typeof q?.name === 'string' && q.name ? q.name.slice(0, 8) : null; S.over = !!q?.over;
+    recall(); clear(); S.boss?.end?.(); S.boss = null; const q = d.saga || null; S.seen = Array.isArray(q?.seen) ? X.TALES.map((t) => t.id).filter((id) => q.seen.includes(id)) : []; S.name = ['봄이', '별이', '하루', '빈이'].includes(q?.name) ? q.name : null; S.over = !!q?.over;
     let i = q && IDX[q.id] != null ? IDX[q.id] : -1;
     if (i < 0) { i = SEQ.findIndex((s) => s.k === 'legacy' && !X.questAt(s.next)); if (i < 0) i = IDX.B1; }   // a save from before the long story
     const s = SEQ[i], keep = ['gather', 'smash', 'paint', 'trail', 'escort', 'hunt', 'chase'].includes(s.k) && !s.secs && !s.order && s.one == null;
