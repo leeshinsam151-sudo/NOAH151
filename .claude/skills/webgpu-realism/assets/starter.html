@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>잠든 얼굴</title>
+<!--
+  webgpu-realism 시작 템플릿. 파일 하나, 라이브러리와 이미지 없음. 단위: mm, +y 위, +z 카메라 쪽.
+  피부색 표, 다각형 빛, 톤 곡선은 github.com/EddizEge/nobody (MIT, © 2026 Ediz Ege Mercan)에서 옮겨 정리했다.
+  다각형 빛의 edgeK 는 Heitz 외 LTC 참조 구현(BSD)을 따른다. 고지 전문: 스킬의 NOTICE.md. 배포할 때 함께 남길 것.
+  주소 매개변수: ?still=1 (정지·고품질) &t=2 &yaw=30 &pitch=5 &h=330 (화면에 담기는 높이 mm) &mel=1 &blood=1 &press=1
+-->
+<style>
+  html,body{margin:0;height:100%;background:#141517;overflow:hidden}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:grab}
+  #msg{position:fixed;inset:0;display:none;place-items:center;padding:24px;text-align:center;color:#d8d5d0;font:16px/1.6 system-ui,sans-serif}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="눌러 볼 수 있는 잠든 얼굴"></canvas>
+<div id="msg" role="alert"></div>
+<script type="module">
+// ───────────────────────── 1. 피부색: 멜라닌·혈액·산소 → 색 (2층 Kubelka-Munk, 31파장)
+const HBO2=[266232,466840,480360,246072,102580,62816,44480,33209.2,26629.2,23684.4,20932.8,20035.2,24202.4,39956.8,53236,43016,32613.2,44496,50104,14400.8,3200,1506,942,610,442,368,319.6,294,277.6,276,290];
+const HB=[223296,303956,407560,528600,413280,103292,23388.8,16156.4,14550,16684,20862,25773.6,31589.6,39036.4,46592,53412,53788,45072,37020,28324.4,14677.2,9443.6,6509.6,5148.8,4345.2,3750.12,3226.56,2795.12,2407.92,2051.96,1794.28];
+const X=[.01431,.04351,.13438,.2839,.34828,.3362,.2908,.19536,.09564,.03201,.0049,.0093,.06327,.1655,.2904,.43345,.5945,.7621,.9163,1.0263,1.0622,1.0026,.85445,.6424,.4479,.2835,.1649,.0874,.04677,.0227,.01136];
+const Y=[.000396,.00121,.004,.0116,.023,.038,.06,.09098,.13902,.20802,.323,.503,.71,.862,.954,.99495,.995,.952,.87,.757,.631,.503,.381,.265,.175,.107,.061,.032,.017,.00821,.0041];
+const Z=[.06785,.2074,.6456,1.3856,1.74706,1.77211,1.6692,1.28764,.81295,.46518,.272,.1582,.07825,.04216,.0203,.00875,.0039,.0021,.00165,.0011,.0008,.00034,.00019,.00005,.00002,0,0,0,0,0,0];
+const D65=[82.7549,91.486,93.4318,86.6823,104.865,117.008,117.812,114.861,115.923,108.811,109.354,107.802,104.79,107.689,104.405,104.046,100,96.3342,95.788,88.6856,90.0062,89.5991,87.6987,83.2886,83.6992,80.0268,80.2146,82.2778,78.2842,69.7213,71.6091];
+const NM=Array.from({length:31},(_,i)=>400+10*i);
+const toRgb=([x,y,z])=>[3.2404542*x-1.5371385*y-.4985314*z,-.969266*x+1.8760108*y+.041556*z,.0556434*x-.2040259*y+1.0572252*z];
+const toXyz=(s,w)=>{let x=0,y=0,z=0,k=0;for(let i=0;i<31;i++){const v=s(i)*w[i];x+=v*X[i];y+=v*Y[i];z+=v*Z[i];k+=w[i]*Y[i]}return[x/k,y/k,z/k]};
+const WHITE=toRgb(toXyz(()=>1,D65));
+const OPT=NM.map(l=>({mel:6.6e10*l**-3.33,base:7.84e7*l**-3.255,S:2.3*(l/500)**-1.421}));
+/** mel, blood: 부피 비율, oxy: 0–1 → 선형 sRGB 반사율 */
+function skinColor(mel,blood,oxy){
+  const c=toRgb(toXyz(i=>{const o=OPT[i],S=o.S,Ke=1.6*(mel*o.mel+(1-mel)*o.base),Kd=1.6*(blood*5.356e-4*(oxy*HBO2[i]+(1-oxy)*HB[i])+(1-blood)*o.base);
+    const f=1+Kd/S,Rs=f-Math.sqrt(f*f-1),a=1+Ke/S,q=Math.sqrt(a*a-1),x=q*S*.06,p=a*Math.sinh(x)+q*Math.cosh(x),R1=Math.sinh(x)/p,T1=q/p,R=R1+T1*T1*Rs/(1-R1*Rs);
+    return .47*R/(1-.53*R)},D65));
+  return c.map((v,i)=>Math.max(0,v/WHITE[i]));
+}
+/** 흑체색, 5300 K 화이트밸런스, 휘도 1 */
+function lightColor(T,white=5300){const p=t=>{let x=0,y=0,z=0;NM.forEach((l,i)=>{const s=(l/560)**-5*(Math.exp(1.4388e7/(560*t))-1)/(Math.exp(1.4388e7/(l*t))-1);x+=s*X[i];y+=s*Y[i];z+=s*Z[i]});return toRgb([x/y,1,z/y])};
+  const a=p(T),b=p(white),c=a.map((v,i)=>v/b[i]),y=.2126*c[0]+.7152*c[1]+.0722*c[2];return c.map(v=>v/y)}
+const half=v=>{const f=new Float32Array([v]),u=new Uint32Array(f.buffer)[0],e=(u>>>23&255)-112;return e<=0?0:e>30?0x7bff:e<<10|(u>>>13&1023)};
+const LUT={n:64,o:4};
+function skinTable(){const{n,o}=LUT,t=new Uint16Array(n*n*o*4);let p=0;for(let k=0;k<o;k++)for(let j=0;j<n;j++)for(let i=0;i<n;i++,p+=4){const c=skinColor(.005*30**(i/(n-1)),.001*150**(j/(n-1)),.3+.65*k/(o-1));t.set([half(c[0]),half(c[1]),half(c[2]),half(1)],p)}return t}
+
+// ───────────────────────── 2. 스튜디오: 직사각형 빛 셋. 세기는 "얼굴 정면이 받는 조도"로 정한다
+const AIM=[0,-10,50],rad=Math.PI/180;
+function box(w,h,dist,yaw,pitch,E,T){
+  const a=yaw*rad,b=pitch*rad,d=[Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)],l=Math.hypot(d[2],d[0]),u=[d[2]/l,0,-d[0]/l],v=[d[1]*u[2],d[2]*u[0]-d[0]*u[2],-d[1]*u[0]];
+  const x=w/2/dist,y=h/2/dist,p=Math.hypot(1,x),q=Math.hypot(1,y),F=2*(x/p*Math.atan(y/p)+y/q*Math.atan(x/q)),c=lightColor(T);
+  return[...AIM.map((m,i)=>m+d[i]*dist),0,...u.map(k=>k*w/2),0,...v.map(k=>k*h/2),0,...c.map(k=>k*E/F),0];
+}
+/** 스튜디오는 카메라를 어느 정도 따라 돈다(인물이 의자에서 도는 셈): 고정해 두면 뒤에서 볼 때 정수리가 하얗게 탄다 */
+const studio=(yaw=0)=>[
+  box(1250,2100,1300,-44+.8*yaw,43,Math.PI,5600),        // 주광: 크고 가깝게
+  box(3600,2400,1700,87+.85*yaw,15,Math.PI*.13,5600),     // 보조광: 낮고 넓게, 주광의 1/8
+  box(300,1400,1400,129+.82*yaw,27,Math.PI*.14,5450)];    // 뒤쪽 테두리광: 좁고 길게
+
+// ───────────────────────── 3. 셰이더
+const WGSL=/* wgsl */`
+struct Light{m:vec4f,u:vec4f,v:vec4f,L:vec4f}
+struct U{eye:vec4f,right:vec4f,up:vec4f,fwd:vec4f,res:vec4f, /* w,h,tan,AA */ touch:vec4f, /* 접촉점, 반경 */ pull:vec4f, /* 변위, 혈액 배율 */ look:vec4f, /* 노출, 멜라닌, 혈액, 산소 */ life:vec4f, /* 호흡 0–1, 시간, 압력 0–1, 0 */ ray:vec4f,light:array<Light,3>}
+@group(0) @binding(0) var<uniform> S:U;
+@group(0) @binding(1) var lut:texture_3d<f32>;
+@group(0) @binding(2) var smp:sampler;
+const PI=3.14159265;
+
+// — 형태(SDF, mm). 자기 형태로 바꿀 곳. 돌려주는 값은 거리 하나뿐이고 재질은 material()이 따로 정한다
+fn smin(a:f32,b:f32,k:f32)->f32{let h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+fn smax(a:f32,b:f32,k:f32)->f32{return -smin(-a,-b,k);}
+fn ell(p:vec3f,r:vec3f)->f32{let k=length(p/r);let g=length(p/(r*r));return select(k*(k-1.)/max(g,1e-6),-min(r.x,min(r.y,r.z)),k<1e-4);}
+fn cap(p:vec3f,a:vec3f,b:vec3f,ra:f32,rb:f32)->f32{let d=b-a;let t=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-t*d)-mix(ra,rb,t);}
+fn groove(d:f32,w:f32)->f32{return exp(-d*d/(w*w));}
+/** 숨과 손에 밀린 자리: 공간을 거꾸로 옮긴다. 형태와 재질이 같은 함수를 써야 무늬가 살을 따라간다 */
+fn warp(p0:vec3f)->vec3f{var p=p0;p.z-=2.*S.life.x*smoothstep(-90.,-150.,p.y);let e=p-S.touch.xyz-.5*S.pull.xyz;return p-S.pull.xyz*exp(-dot(e,e)/(2.*S.touch.w*S.touch.w));}
+fn map(p0:vec3f)->f32{
+  let p=warp(p0); let q=vec3f(abs(p.x),p.yz);
+  var d=ell(p-vec3f(0.,34.,-10.),vec3f(74.,86.,92.));
+  d=smin(d,ell(p-vec3f(0.,-22.,14.),vec3f(59.,70.,70.)),34.);
+  d=smin(d,ell(p-vec3f(0.,-80.,62.),vec3f(20.,13.,17.)),30.);
+  d=smin(d,length(q-vec3f(36.,-10.,56.))-24.,26.);
+  d=smin(d,cap(q,vec3f(10.,34.,80.),vec3f(46.,31.,58.),8.,6.),18.);
+  d=smax(d,-(length(q-vec3f(33.,13.,99.))-19.),18.);
+  let e=q-vec3f(32.,13.,67.); d=smin(d,length(e)-14.8,5.); d=smin(d,length(q-vec3f(17.,12.,73.))-7.,9.);
+  if(dot(e,e)<700.){let ly=e.y+5.2-.016*e.x*e.x;let f=smoothstep(17.,12.,abs(e.x))*smoothstep(2.,9.,e.z);d+=f*(1.1*groove(ly,.8)+.7*groove(e.y-7.5+.014*e.x*e.x,1.1));}
+  var n=cap(p,vec3f(0.,30.,81.),vec3f(0.,-13.,102.),8.,9.);
+  n=smin(n,length(p-vec3f(0.,-17.,105.))-10.,8.); n=smin(n,ell(q-vec3f(12.5,-21.5,94.),vec3f(6.5,7.,10.)),6.);
+  d=smin(d,n,15.); d=smax(d,-ell(q-vec3f(6.2,-29.,99.),vec3f(3.2,4.5,5.5)),3.);
+  d=smin(d,ell(p-vec3f(0.,-48.,56.),vec3f(33.,30.,32.)),22.);
+  var l=smin(ell(q-vec3f(6.,-45.,81.),vec3f(16.,5.8,12.)),ell(p-vec3f(0.,-55.5,81.),vec3f(19.,6.8,12.)),3.5);
+  d=smin(d,l,9.); d+=smoothstep(27.,20.,q.x)*smoothstep(66.,80.,p.z)*(1.1*groove(p.y+50.2-.006*q.x*q.x,1.)+.7*groove(p.x,3.)*smoothstep(-43.,-38.,p.y)*smoothstep(-29.,-33.,p.y));
+  let k=q-vec3f(75.,2.,-12.); let r=vec3f(k.x*.92+k.z*.39,k.y-.12*k.z,-k.x*.39+k.z*.92);
+  var ear=ell(r,vec3f(4.4,29.-.25*clamp(r.z,-20.,20.),17.+.16*clamp(r.y,-30.,30.))); ear=smax(ear,-ell(r-vec3f(4.6,3.,2.),vec3f(4.4,20.,10.)),4.); d=smin(d,ear,7.);
+  d=smin(d,cap(p,vec3f(0.,-60.,-16.),vec3f(0.,-190.,-28.),47.,54.),24.);
+  return min(d,ell(p-vec3f(0.,-248.,-26.),vec3f(215.,112.,92.)));
+}
+/** 간격 e(mm)로 잰 기울기. e가 크면 잔주름이 지워진 넓은 법선이 된다 */
+fn nrm(p:vec3f,e:f32)->vec3f{let k=vec2f(1.,-1.);return normalize(k.xyy*map(p+k.xyy*e)+k.yyx*map(p+k.yyx*e)+k.yxy*map(p+k.yxy*e)+k.xxx*map(p+k.xxx*e));}
+fn march(o:vec3f,d:vec3f,t0:f32,t1:f32)->f32{var t=t0;for(var i=0;i<110;i++){let h=map(o+t*d);if(h<.04){return t;}t+=.8*h;if(t>t1){break;}}return -1.;}
+
+// — 잡음
+fn h3(q:vec3i)->vec3f{var v=bitcast<vec3u>(q)*1664525u+1013904223u;v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;v^=v>>vec3u(16u);v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;return vec3f(v>>vec3u(8u))/16777216.;}
+fn noise(p:vec3f)->f32{let i=vec3i(floor(p));let f=fract(p);let u=f*f*(3.-2.*f);var r=0.;for(var k=0;k<8;k++){let c=vec3i(k&1,(k>>1)&1,k>>2);let w=mix(1.-u,u,vec3f(c));r+=w.x*w.y*w.z*h3(i+c).x;}return r;}
+/** 피부결: 실제 mm 공간의 3D 세포를 표면이 자른 무늬. 부드럽게 이어지는 둥근 봉우리라 도마뱀 가죽처럼 보이지 않는다. xyz 기울기, w 높이 */
+fn cells(p:vec3f,s:f32)->vec4f{let x=p/s;let i=vec3i(floor(x));let f=fract(x);var sw=1e-9;var sg=vec3f(0.);
+  for(var k=0;k<27;k++){let c=vec3i(k%3,k/3%3,k/9)-1;let q=vec3f(c)+.08+.84*h3(i+c)-f;let w=exp(-9.*dot(q,q));sw+=w;sg+=w*q;}
+  return vec4f(2.*sg/sw/s,log(sw)/9.);}
+
+// — 직사각형 빛의 확산광(LTC 참조 구현의 변 적분). 지평선 아래는 부드럽게 잘린 근사
+fn edgeK(x:f32)->f32{let y=abs(x);let p=(.8543985+(.4965155+.0145206*y)*y)/(3.417594+(4.1616724+y)*y);return select(.5*inverseSqrt(max(1.-x*x,1e-7))-p,p,x>0.);}
+fn edge(a:vec3f,b:vec3f)->vec3f{return cross(a,b)*edgeK(dot(a,b));}
+/** 빛의 형태 벡터 F: |F|는 정면 조도, 방향은 평균 방향. 점마다 한 번만 구해 여러 법선에 다시 쓴다 */
+fn form(l:Light,P:vec3f)->vec3f{let m=l.m.xyz-P;let a=normalize(m-l.u.xyz-l.v.xyz);let b=normalize(m+l.u.xyz-l.v.xyz);let c=normalize(m+l.u.xyz+l.v.xyz);let d=normalize(m-l.u.xyz+l.v.xyz);let F=edge(a,b)+edge(b,c)+edge(c,d)+edge(d,a);return F*sign(dot(F,m));}
+fn lit(F:vec3f,n:vec3f)->f32{let l=length(F);let c=dot(F,n)/max(l,1e-6);let s=sqrt(l);return l*select(max(c,0.),(c+s)*(c+s)/(4.*s),abs(c)<s);}
+
+fn ggx(nl:f32,nv:f32,nh:f32,a:f32)->f32{let a2=a*a;let d=nh*nh*(a2-1.)+1.;let g=.5/(nl*sqrt(a2+(1.-a2)*nv*nv)+nv*sqrt(a2+(1.-a2)*nl*nl));return a2/(PI*d*d)*g*nl;}
+/** 넓은 빛의 반사: 반사선에 가장 가까운 점 + 거칠기 보정. 최종 품질이 필요하면 LTC 표로 바꾼다 */
+fn spec(l:Light,P:vec3f,n:vec3f,V:vec3f,a:f32)->f32{let R=reflect(-V,n);let N=normalize(cross(l.u.xyz,l.v.xyz));let m=l.m.xyz-P;let den=dot(R,N);var h=m;
+  if(abs(den)>1e-4){let t=dot(m,N)/den;if(t>0.){h=R*t;}else{h=m+R*length(m);}}
+  let q=h-m;let uu=dot(l.u.xyz,l.u.xyz);let vv=dot(l.v.xyz,l.v.xyz);let c=m+clamp(dot(q,l.u.xyz)/uu,-1.,1.)*l.u.xyz+clamp(dot(q,l.v.xyz)/vv,-1.,1.)*l.v.xyz;
+  let L=normalize(c);let nl=dot(n,L);if(nl<=0.){return 0.;}let H=normalize(L+V);let r2=dot(c,c);let sz=sqrt(uu*vv)/r2;let aw=min(1.,a+.35*sqrt(sz)/(1.+sqrt(sz)));let k=a/aw;
+  let F=.028+.972*pow(1.-max(dot(V,H),0.),5.);return F*ggx(nl,max(dot(n,V),.05),max(dot(n,H),0.),a)*k*k*4.*sqrt(uu*vv)*abs(dot(L,N))/r2;}
+fn shadow(P:vec3f,L:vec3f,k:f32,j:f32)->f32{var t=1.5+1.5*j;var r=1.;for(var i=0;i<44;i++){let h=map(P+t*L);r=min(r,.5+.5*k*h/t);if(r<0.||t>220.){break;}t+=clamp(.6*h,.9+.03*t,12.);}r=clamp(r,0.,1.);return r*r*(3.-2.*r);}
+/** 빛 쪽으로 살 속을 지나는 길이, mm */
+fn thick(P:vec3f,L:vec3f)->f32{var s=0.;for(var i=0;i<9;i++){let t=.6+1.5*f32(i);s+=1.5*step(map(P+t*L),0.);}return s;}
+
+struct Mat{mel:f32,blood:f32,oxy:f32,rough:vec2f,mix_:f32,cloth:f32,shave:f32,hair:f32}
+/** 부위별 멜라닌·혈액·산소·유분. 붉은 코끝과 볼, 푸른 눈밑은 색칠이 아니라 이 숫자에서 나온다 */
+fn material(p0:vec3f)->Mat{let p=warp(p0);let q=vec3f(abs(p.x),p.yz);var m=Mat(.021,.027,.72,vec2f(.29,.49),.24,0.,0.,0.);
+  let g=noise(p/23.)-.5;let f=noise(p/6.+7.)-.5;
+  let nose=exp(-dot(q-vec3f(4.,-18.,100.),q-vec3f(4.,-18.,100.))/260.);let chk=exp(-dot(q-vec3f(38.,-14.,68.),q-vec3f(38.,-14.,68.))/620.);let ear=smoothstep(70.,77.,q.x)*smoothstep(60.,40.,abs(p.y));
+  let brow=smoothstep(30.,55.,p.y);let under=exp(-dot(q-vec3f(30.,-3.,78.),q-vec3f(30.,-3.,78.))/110.);
+  let lipY=abs(p.y+50.5+.012*q.x*q.x);let lip=smoothstep(1.3,-1.3,length(vec2f(q.x/23.,(p.y+50.8-.8*smoothstep(4.,12.,q.x))/11.2))*11.2-11.2)*smoothstep(74.,82.,p.z);
+  m.blood+=.022*nose+.013*chk+.022*ear+.010*under;m.oxy-=.22*under;m.mel+=.006*brow-.005*nose-.008*ear;
+  m.blood*=1.+.55*g+.45*f;m.mel*=1.+(.35*(noise(p/3.1+31.)-.5)+.3*g)/max(1.,S.look.y); // 얼룩의 절대량을 유지한다. 비율로 키우면 어두운 피부가 얼룩덜룩해진다
+  m.blood=mix(m.blood,.055,lip);m.rough=mix(mix(m.rough,vec2f(.21,.41),max(nose,.7*brow)),vec2f(.24,.46),lip);m.mix_=mix(.24,.38,max(nose,.7*brow));
+  m.shave=.16*smoothstep(52.,78.,p.y-.38*(p.z-40.))+.13*smoothstep(-30.,-46.,p.y)*smoothstep(-108.,-88.,p.y)*(1.-lip)*smoothstep(0.,30.,p.z);
+  let b=q.y-(41.+.11*(q.x-12.)-.0085*(q.x-30.)*(q.x-30.));let hair=noise(vec3f((q.x*.55-q.y*.85)*1.9,(q.y*.55+q.x*.85)*.28,q.z*.28));
+  m.hair=step(0.,p.z)*smoothstep(11.,18.,q.x)*smoothstep(56.,42.,q.x)*smoothstep(5.6-.05*q.x,.8,abs(b))*smoothstep(.18,.62,hair);
+  let e2=q-vec3f(32.,13.,67.);m.hair=max(m.hair,.8*smoothstep(1.2,.2,abs(e2.y+5.6-.016*e2.x*e2.x))*smoothstep(15.,11.,abs(e2.x))*smoothstep(2.,9.,e2.z));
+  m.cloth=smoothstep(.6,-.6,ell(p-vec3f(0.,-248.,-26.),vec3f(215.,112.,92.))-.8);
+  let e=p0-S.touch.xyz-S.pull.xyz;m.blood*=mix(1.,S.pull.w,exp(-dot(e,e)/(1.3*S.touch.w*S.touch.w)));
+  m.mel=clamp(m.mel*S.look.y,.005,.15);m.blood=clamp(m.blood*S.look.z,.001,.15);m.oxy=clamp(m.oxy+S.look.w,.3,.95);return m;}
+fn skin(m:Mat)->vec3f{let t=vec3f(log(m.mel/.005)/log(30.),log(m.blood/.001)/log(150.),(m.oxy-.3)/.65);let n=vec3f(64.,64.,4.);let c=textureSampleLevel(lut,smp,(t*(n-1.)+.5)/n,0.).rgb;return mix(mix(c,vec3f(.05,.055,.065),m.shave),vec3f(.022,.016,.013),.88*m.hair);}
+
+fn backdrop(uv:vec2f)->vec3f{let r=(uv-vec2f(.44,-.14))/vec2f(.74,.5);return vec3f(.974,1.,1.091)*(.0164+.0309*exp(-dot(r,r)))*.62;}
+fn shade(P:vec3f,V:vec3f,px:f32)->vec3f{
+  let m=material(P);let N=nrm(P,1.6);
+  // 산란: 빛의 색마다 퍼지는 거리가 달라 빨강은 넓은 법선, 파랑은 좁은 법선을 본다
+  let n0=nrm(P,.35);let n2=nrm(P,5.5);
+  // 피부결. 픽셀보다 작아진 요철은 지우지 말고 거칠기로 넘긴다
+  let q=warp(P);var g=vec3f(0.);var lost=0.;for(var i=0;i<2;i++){let s=select(1.15,.55,i==1);let w=1.-smoothstep(.22,.75,px/s);if(w>.01){g+=w*.075*s*cells(q+f32(i)*17.,s).xyz*(.7+.6*noise(q/9.));}lost+=.0035*(1.-w*w);}
+  g*=1.-m.cloth;let nb=normalize(n0-(g-dot(g,n0)*n0));let nd=normalize(mix(n0,nb,.55));
+  let alb=mix(skin(m),vec3f(.018,.019,.022),m.cloth);var dif=vec3f(0.);var sp=vec3f(0.);var thru=vec3f(0.);
+  let sss=1.-m.cloth;let jit=h3(vec3i(P*37.)).x;
+  for(var i=0;i<3;i++){let l=S.light[i];let F=form(l,P);let L=normalize(F);let sh=shadow(P+N*1.2,L,array<f32,3>(3.2,1.6,7.)[i],jit);
+    // 그림자 경계도 빨강이 더 멀리 번진다
+    let sc=mix(vec3f(sh),vec3f(pow(sh,.62),sh,pow(sh,1.12)),sss);
+    let e=vec3f(mix(lit(F,nd),lit(F,n2),.72*sss),mix(lit(F,nd),lit(F,N),.62*sss),mix(lit(F,nd),lit(F,N),.38*sss));
+    // 얇은 곳의 넓은 법선은 엉뚱한 쪽을 본다. 빨강이 가장 멀리 번지므로 초록·파랑보다 어두워질 수 없다(그늘이 청록이 되는 것을 막음)
+    let eg=max(e.g,.95*e.b);dif+=l.L.rgb*sc*mix(e,vec3f(max(e.r,eg),eg,e.b),sss);
+    // 두 겹 반사: 좁은 유분 광택 + 넓은 광택. 넓은 쪽은 피부결을 덜 본다
+    let a=sqrt(m.rough*m.rough+lost);let s1=spec(l,P,nb,V,mix(a.x,.8,m.cloth));let s2=spec(l,P,normalize(mix(n0,nb,.35)),V,mix(a.y,.9,m.cloth));sp+=l.L.rgb*mix(sh,sh*sh,.5)*mix(s2,s1,m.mix_)*mix(1.,.25,m.cloth);
+    // 얇은 귀: 뒤에서 온 빛이 살을 지나 붉게 나온다
+    let back=smoothstep(.1,-.5,dot(L,V))*smoothstep(.1,-.4,dot(N,L)); // 정면광에서도 켜면 귀와 코가 네온처럼 빨개진다
+    if(sss>.5&&back>.01&&abs(warp(P).x)>66.){let s=max(thick(P-N*.4,L),1.5);thru+=back*l.L.rgb*length(F)*vec3f(.22,.085,.06)*exp(-vec3f(.32,.95,1.05)*s)*smoothstep(12.,7.,s);}
+  }
+  // 방 전체의 약한 빛 + 가림. 살의 골은 이웃 살이 되비춰 검정이 아니라 붉은 어둠이 된다
+  var ao=0.;for(var i=1;i<6;i++){let h=f32(i*i)*1.5;ao+=(h-map(P+N*h))/h*array<f32,6>(0.,.22,.22,.2,.18,.18)[i];}let o=clamp(1.-ao,0.,1.);
+  let oc=mix(vec3f(o),vec3f(o)/(1.-.7*alb*(1.-o)),sss);
+  dif=dif*mix(vec3f(1.),oc,.55)+vec3f(.082,.080,.077)*(.75+.25*N.y)*oc;
+  return alb*dif+thru+sp*mix(1.,o,.7)*(1.-.8*m.hair);
+}
+/** 카메라 곡선: 중간 회색 기준 대비 1.35, 반은 채널별·반은 휘도, 어깨와 발 */
+fn shoulder(x:f32)->f32{let t=(x-.45)/.55;return select(.45+.55*t*(1.+t/41.6)/(1.+t),x,x<=.45);}
+fn tone(c0:vec3f)->vec3f{let W=vec3f(.2126,.7152,.0722);let c=max(c0,vec3f(1e-6));let u=.18*pow(vec4f(c,dot(c,W))/.18,vec4f(1.35));var k=.5*u.rgb+.5*c*u.a/dot(c,W);let y=max(dot(k,W),1e-6);k=max(mix(vec3f(y),k,1.1),vec3f(0.));return y/(y+.006)*(.35*vec3f(shoulder(k.x),shoulder(k.y),shoulder(k.z))+.65*k*shoulder(y)/y);}
+fn srgb(c:vec3f)->vec3f{let k=clamp(c,vec3f(0.),vec3f(1.));return select(1.055*pow(k,vec3f(1./2.4))-.055,12.92*k,k<=vec3f(.0031308));}
+
+@vertex fn vs(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{return vec4f(f32(i&1u)*4.-1.,f32(i>>1u)*4.-1.,0.,1.);}
+@fragment fn fs(@builtin(position) f:vec4f)->@location(0) vec4f{
+  let n=i32(S.res.w);var c=vec3f(0.);
+  for(var i=0;i<n*n;i++){let j=(vec2f(f32(i%n),f32(i/n))+.5)/f32(n)-.5;let uv=vec2f(f.x+j.x-.5*S.res.x,.5*S.res.y-f.y-j.y)/(.5*S.res.y);
+    let d=normalize(S.fwd.xyz+S.res.z*(uv.x*S.right.xyz+uv.y*S.up.xyz));let D=length(S.eye.xyz);let t=march(S.eye.xyz,d,D-330.,D+260.);
+    var h=backdrop(uv);if(t>0.){h=shade(S.eye.xyz+t*d,-d,2.*S.res.z*t/S.res.y);}c+=tone(S.look.x*h);}
+  let g=(h3(vec3i(vec2i(f.xy),i32(S.life.y*24.))).x-.5)*.012;return vec4f(srgb(c/f32(n*n))+g,1.);}
+@group(0) @binding(3) var<storage,read_write> hit:array<vec4f,2>;
+/** 누른 자리: 화면과 같은 map()으로 쏘아 어긋나지 않는다 */
+@compute @workgroup_size(1) fn pick(){let D=length(S.eye.xyz);let t=march(S.eye.xyz,S.ray.xyz,D-330.,D+260.);let P=S.eye.xyz+t*S.ray.xyz;hit[0]=vec4f(P,t);hit[1]=vec4f(nrm(P,2.),0.);}
+`;
+
+// ───────────────────────── 4. 실행
+const $=id=>document.getElementById(id),cv=$('c'),P=new URLSearchParams(location.search),num=(k,d)=>P.has(k)&&Number.isFinite(+P.get(k))?+P.get(k):d;
+const say=t=>{$('msg').textContent=t;$('msg').style.display=t?'grid':'none'};
+const still=P.get('still')==='1',calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
+
+async function start(){
+  const ad=await navigator.gpu?.requestAdapter({powerPreference:'high-performance'});
+  if(!ad){say('이 브라우저에서는 WebGPU를 쓸 수 없습니다. 최신 Chrome이나 Edge에서 열어 주세요.');return}
+  const dev=await ad.requestDevice(),ctx=cv.getContext('webgpu'),format=navigator.gpu.getPreferredCanvasFormat();ctx.configure({device:dev,format,alphaMode:'opaque'});
+  let dead=false;dev.lost.then(e=>{if(e.reason!=='destroyed'){dead=true;say('그래픽카드 연결이 끊겼습니다. 새로고침해 주세요.')}});
+  dev.addEventListener('uncapturederror',e=>console.error('GPU',e.error.message));
+  const mod=dev.createShaderModule({code:WGSL}),err=(await mod.getCompilationInfo()).messages.filter(m=>m.type==='error');
+  if(err.length)throw new Error(err.map(m=>`${m.lineNum}:${m.linePos} ${m.message}`).join('\n'));
+  const vis=GPUShaderStage.FRAGMENT|GPUShaderStage.COMPUTE,base=[{binding:0,visibility:vis,buffer:{}},{binding:1,visibility:vis,texture:{viewDimension:'3d'}},{binding:2,visibility:vis,sampler:{}}];
+  const lay=dev.createBindGroupLayout({entries:base}),layP=dev.createBindGroupLayout({entries:[...base,{binding:3,visibility:GPUShaderStage.COMPUTE,buffer:{type:'storage'}}]});
+  const[draw,pick]=await Promise.all([
+    dev.createRenderPipelineAsync({layout:dev.createPipelineLayout({bindGroupLayouts:[lay]}),vertex:{module:mod},fragment:{module:mod,targets:[{format}]}}),
+    dev.createComputePipelineAsync({layout:dev.createPipelineLayout({bindGroupLayouts:[layP]}),compute:{module:mod,entryPoint:'pick'}})]);
+  const lut=dev.createTexture({size:[LUT.n,LUT.n,LUT.o],dimension:'3d',format:'rgba16float',usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST});
+  dev.queue.writeTexture({texture:lut},skinTable(),{bytesPerRow:LUT.n*8,rowsPerImage:LUT.n},[LUT.n,LUT.n,LUT.o]);
+  const F=new Float32Array(40+48),ub=dev.createBuffer({size:F.byteLength,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),hb=dev.createBuffer({size:32,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC}),rb=dev.createBuffer({size:32,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+  const res=[{binding:0,resource:{buffer:ub}},{binding:1,resource:lut.createView()},{binding:2,resource:dev.createSampler({magFilter:'linear',minFilter:'linear'})}];
+  const bg=dev.createBindGroup({layout:lay,entries:res}),bgP=dev.createBindGroup({layout:layP,entries:[...res,{binding:3,resource:{buffer:hb}}]});
+  
+  // 상태
+  const cam={yaw:num('yaw',14),pitch:num('pitch',2),h:num('h',330)};
+  const touch={c:[0,0,0],n:[0,0,1],r:20,to:[0,0,0],x:[0,0,0],v:[0,0,0],on:false,id:-1,sx:0,sy:0,blood:1,debt:0,press:0};
+  if(num('press',0)){touch.c=[-40,-22,70];touch.n=[-.55,-.1,.83];touch.x=touch.n.map(k=>-7*k);touch.blood=.5}
+  let axes,scale=1,time=num('t',0);
+  function view(){const a=cam.yaw*rad,b=cam.pitch*rad,d=[Math.sin(a)*Math.cos(b),Math.sin(b),Math.cos(a)*Math.cos(b)],D=1500,at=[0,-12,10],f=d.map(k=>-k),l=Math.hypot(f[0],f[2]),r=[-f[2]/l,0,f[0]/l],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];axes={e:d.map((k,i)=>k*D+at[i]),r,u,f,tan:cam.h/2/D}}
+  function upload(ray=[0,0,1]){view();const w=cv.width,h=cv.height,A=axes;const breath=.5-.5*Math.cos(time*2*Math.PI/4.3);
+    F.set([...A.e,0,...A.r,0,...A.u,0,...A.f,0,w,h,A.tan,still?2:1,...touch.c,touch.r,...touch.x,touch.blood,num('exp',1.85),num('mel',1),num('blood',1),num('oxy',0),breath,time,touch.press,0,...ray,0]);F.set(studio(cam.yaw).flat(),40);dev.queue.writeBuffer(ub,0,F)}
+  function render(){const e=dev.createCommandEncoder(),p=e.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store'}]});p.setPipeline(draw);p.setBindGroup(0,bg);p.draw(3);p.end();dev.queue.submit([e.finish()])}
+  function size(){const k=(still?devicePixelRatio:Math.min(devicePixelRatio,1.5)*scale),w=Math.max(1,Math.round(innerWidth*k)),h=Math.max(1,Math.round(innerHeight*k));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}
+
+  // 손: 얼굴 위는 누르고 당기기, 바깥은 카메라
+  let busy=false;
+  const rayAt=(x,y)=>{const v=(1-2*y/innerHeight)*axes.tan,u=(2*x/innerWidth-1)*axes.tan*innerWidth/innerHeight,d=axes.f.map((k,i)=>k+u*axes.r[i]+v*axes.u[i]),l=Math.hypot(...d);return d.map(k=>k/l)};
+  async function pickAt(x,y){if(busy)return null;busy=true;try{upload(rayAt(x,y));const e=dev.createCommandEncoder(),p=e.beginComputePass();p.setPipeline(pick);p.setBindGroup(0,bgP);p.dispatchWorkgroups(1);p.end();e.copyBufferToBuffer(hb,0,rb,0,32);dev.queue.submit([e.finish()]);await rb.mapAsync(GPUMapMode.READ);const a=[...new Float32Array(rb.getMappedRange())];rb.unmap();return a[3]>0?{p:a.slice(0,3),n:a.slice(4,7)}:null}finally{busy=false}}
+  let orbit=null;const down=new Set();
+  cv.addEventListener('pointerdown',async e=>{cv.setPointerCapture(e.pointerId);down.add(e.pointerId);const h=e.button===0?await pickAt(e.clientX,e.clientY):null;if(!down.has(e.pointerId))return;
+    if(h&&h.p[1]>-140){Object.assign(touch,{c:h.p,n:h.n,x:[0,0,0],v:[0,0,0],on:true,id:e.pointerId,sx:e.clientX,sy:e.clientY,to:h.n.map(k=>-5*k)});cv.style.cursor='grabbing'}else orbit={id:e.pointerId,x:e.clientX,y:e.clientY,yaw:cam.yaw,pitch:cam.pitch}});
+  cv.addEventListener('pointermove',e=>{if(touch.on&&e.pointerId===touch.id){const k=cam.h/innerHeight,x=(e.clientX-touch.sx)*k,y=(touch.sy-e.clientY)*k,l=Math.hypot(x,y),s=22*Math.tanh(l/30)/(l||1),pr=5*Math.max(0,1-l/8);touch.to=[0,1,2].map(i=>s*(x*axes.r[i]+y*axes.u[i])-pr*touch.n[i])}
+    else if(orbit?.id===e.pointerId){cam.yaw=orbit.yaw-(e.clientX-orbit.x)*.3;cam.pitch=clamp(orbit.pitch+(e.clientY-orbit.y)*.2,-25,35)}});
+  const up=e=>{down.delete(e.pointerId);if(touch.id===e.pointerId){touch.on=false;touch.id=-1;touch.to=[0,0,0];cv.style.cursor=''}if(orbit?.id===e.pointerId)orbit=null};
+  for(const k of['pointerup','pointercancel','lostpointercapture'])cv.addEventListener(k,up);
+  cv.addEventListener('wheel',e=>{e.preventDefault();cam.h=clamp(cam.h*Math.exp(e.deltaY*.001),70,480)},{passive:false});
+  addEventListener('keydown',e=>{const s={ArrowLeft:[-4,0],ArrowRight:[4,0],ArrowUp:[0,3],ArrowDown:[0,-3]}[e.key];if(s){cam.yaw+=s[0];cam.pitch=clamp(cam.pitch+s[1],-25,35)}else if(e.key==='+'||e.key==='=')cam.h=Math.max(70,cam.h*.9);else if(e.key==='-')cam.h=Math.min(480,cam.h/.9)});
+
+  /** 고정 간격 1/240초: 60Hz와 144Hz에서 같은 움직임 */
+  function step(h){
+    const w=touch.on?48:34,z=touch.on?.9:.32;for(let i=0;i<3;i++){touch.v[i]+=h*(w*w*(touch.to[i]-touch.x[i])-2*z*w*touch.v[i]);touch.x[i]+=h*touch.v[i]}
+    // 혈액: 누르면 0.12초에 하얘지고, 놓으면 0.6초에 돌아오며 눌린 시간만큼 더 붉어진다
+    const inward=-(touch.x[0]*touch.n[0]+touch.x[1]*touch.n[1]+touch.x[2]*touch.n[2]);touch.press=touch.on?clamp(inward/5,0,1):0;
+    const cap=1-.6*touch.press,H=touch.press<.1?.5*(1-Math.exp(-touch.debt/3)):0,goal=cap*(1+H);
+    touch.blood=goal+(touch.blood-goal)*Math.exp(-h/(goal<touch.blood&&touch.on?.12:.6));touch.debt=Math.max(0,touch.debt+h*((1-cap)*2-touch.debt/8));
+  }
+  /** 검사용 촬영: 화면 합성을 거치지 않고 결과를 직접 읽는다. 큰 그림도 띠로 나눠 그려 GPU를 오래 붙잡지 않는다 */
+  window.capture=async()=>{size();upload();const w=cv.width,h=cv.height,row=Math.ceil(w*4/256)*256,t=dev.createTexture({size:[w,h],format,usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC}),b=dev.createBuffer({size:row*h,usage:GPUBufferUsage.COPY_DST|GPUBufferUsage.MAP_READ});
+    for(let y=0;y<h;y+=64){const e=dev.createCommandEncoder(),p=e.beginRenderPass({colorAttachments:[{view:t.createView(),loadOp:y?'load':'clear',storeOp:'store'}]});p.setPipeline(draw);p.setBindGroup(0,bg);p.setScissorRect(0,y,w,Math.min(64,h-y));p.draw(3);p.end();dev.queue.submit([e.finish()]);await dev.queue.onSubmittedWorkDone()}
+    const e=dev.createCommandEncoder();e.copyTextureToBuffer({texture:t},{buffer:b,bytesPerRow:row},[w,h]);dev.queue.submit([e.finish()]);await b.mapAsync(GPUMapMode.READ);const a=new Uint8Array(b.getMappedRange()),o=new ImageData(w,h),sw=format==='bgra8unorm';
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*row+4*x,j=4*(y*w+x);o.data[j]=a[i+(sw?2:0)];o.data[j+1]=a[i+1];o.data[j+2]=a[i+(sw?0:2)];o.data[j+3]=255}b.destroy();t.destroy();
+    const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(o,0,0);return c.toDataURL('image/png')};
+  size();if(still){document.documentElement.dataset.ready='1';return}
+
+  // 화질 조절: 빨리 내리고 천천히 올린다
+  const T=[1,.81,.65,.5,.38];let lv=0,buf=[],sum=0,good=0,wait=0,last=performance.now(),acc=0;
+  function tune(ms){if(ms>3000)return;buf.push(ms);sum+=ms;if(buf.length<24&&!(buf.length>3&&sum>900))return;const m=buf.sort((a,b)=>a-b)[Math.floor(buf.length*.6)];buf=[];sum=0;if(m>24&&lv<T.length-1){lv=Math.min(T.length-1,lv+(m>80?2:1));good=0}else if(m<17.5){if(++good>12&&lv>0){lv--;good=0}}else good=0;scale=T[lv]}
+  /** 앞 장면이 끝나기 전에 또 보내지 않는다(최대 2장): 느린 GPU에서 밀린 일이 쌓이면 손을 대고 몇 초 뒤에야 반응한다 */
+  function frame(now){if(dead)return;requestAnimationFrame(frame);if(wait>1||busy)return;const ms=now-last;last=now;if(!document.hidden)tune(ms);acc+=Math.min(ms,100)/1000;while(acc>=1/240){step(1/240);acc-=1/240;if(!calm)time+=1/240}
+    size();upload();render();wait++;dev.queue.onSubmittedWorkDone().then(()=>{wait--;document.documentElement.dataset.ready='1'})}
+  window.state=()=>({touch:{...touch},cam:{...cam},scale,time}); // 검사용
+  requestAnimationFrame(frame);
+}
+start().catch(e=>{console.error(e);document.documentElement.dataset.ready='error';say('화면을 준비하지 못했습니다. 새로고침해도 같으면 최신 Chrome에서 열어 주세요.')});
+</script>
+</body>
+</html>
