@@ -42,7 +42,7 @@
   .sheet .neat { border: 1.5px solid rgba(90,58,34,.5); border-radius: 2px; padding: 16px 12px; outline: 1px solid rgba(90,58,34,.25); outline-offset: 4px; }
   .sheet small { display: block; margin-top: 10px; opacity: .7; letter-spacing: .14em; }
   /* the ledger's bag (four cut-paper fruit with counts) and the errand with its cut-paper arrow */
-  .ledger { min-width: 214px; max-width: 250px; padding-bottom: 24px; }
+  .ledger { min-width: 214px; max-width: 262px; padding-bottom: 24px; }
   .bag { display: flex; flex-wrap: wrap; gap: 3px 9px; }
   .quest .side { display: flex; flex-direction: column; margin-top: 7px; padding-top: 6px; border-top: 1px dashed rgba(74,46,26,.3); }
   .quest .side .stag { font-size: 10.5px; letter-spacing: .14em; color: #4f7d36; font-weight: 600; }
@@ -71,8 +71,8 @@
   .quest .qhead > span:not(.qstaff) { white-space: nowrap; }
   .quest .qstaff { margin-left: auto; font-size: 11px; letter-spacing: .06em; opacity: .7; text-align: right; line-height: 1.25; }
   #arrow { transition: transform .25s ease-out, opacity .4s; filter: drop-shadow(1px 1.5px 0 rgba(96,60,24,.35)); }
-  .quest .qtitle { font-size: 15px; letter-spacing: .06em; margin: 4px 0 2px; color: rgba(60,34,18,.95); }
-  .quest .qprog { font-weight: 500; font-size: 12px; letter-spacing: .04em; opacity: .75; }
+  .quest .qtitle { font-size: 16.5px; font-weight: 700; line-height: 1.35; letter-spacing: .03em; word-break: keep-all; margin: 4px 0 2px; color: rgba(60,34,18,.95); }
+  .quest .qprog { font-weight: 600; font-size: 13.5px; letter-spacing: .02em; opacity: .92; word-break: keep-all; }
   /* the keeper's words: a strip of cardstock along the bottom; Space turns it */
   .talk { position: fixed; left: 50%; bottom: 26px; width: min(620px, 88vw); padding: 16px 28px 14px; box-sizing: border-box;
           font: 500 16px/1.6 'Gowun Batang', Georgia, 'Nanum Myeongjo', 'Batang', serif; color: rgba(60,36,18,.95); letter-spacing: .03em;
@@ -81,6 +81,9 @@
   .talk.on { transform: translate(-50%, 0) rotate(-.4deg); }
   .talk .who { font-weight: 600; font-variant: small-caps; letter-spacing: .18em; font-size: 13px; color: #8a3a26; margin-bottom: 4px; }
   .talk small { font-size: 12px; opacity: .7; margin-left: 6px; }
+  .talk .say { min-height: 1.6em; } .talk .wd { white-space: nowrap; }
+  .talk.typing .say i { font-style: normal; opacity: 0; } .talk .say i, .talk.typing .say i.v { font-style: normal; opacity: 1; }
+  .talk.typing .choices, .talk.typing .more { visibility: hidden; }
   .talk .more { text-align: right; font-size: 12px; opacity: .6; letter-spacing: .12em; margin-top: 4px; }
   /* a slip of paper for news: a new errand, a reward */
   .note { position: fixed; left: 50%; top: 18px; padding: 10px 26px 11px; text-align: center; pointer-events: none;
@@ -114,6 +117,10 @@
   body[data-white] .minimap { opacity: 0; pointer-events: none; }   /* nothing is drawn on the blank page yet */
   @media (max-width: 1160px) { body:has(.talk.on) .minimap { opacity: 0; pointer-events: none; } }   /* a narrow window: the map makes room for the words */
   @media (max-height: 460px) { body:has(.talk.on) .ledger { opacity: 0; } }
+  body[data-weak] .hearts svg:not(.lost) { animation: beat .9s ease-in-out infinite; }
+  @keyframes beat { 0%, 60%, 100% { transform: scale(1); } 20% { transform: scale(1.22); } 40% { transform: scale(1.04); } }
+  .weakedge { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; box-shadow: inset 0 0 110px 26px rgba(168,44,28,.5); }
+  body[data-weak] .weakedge { opacity: 1; }
   body[data-cave] .minimap { opacity: 0; pointer-events: none; }   /* the mine is dark: no map down there */
   @media (max-aspect-ratio: 11/10) { .minimap { width: 160px; } }
 
@@ -147,6 +154,12 @@
     .dress-card h2 { font-size: 19px; margin-bottom: 6px; } .dress-card .row { margin: 5px 0; } .dress-card .sw { width: 30px; height: 30px; } .dress-card .keys { display: none; } .dress-card .tabpane { min-height: 0; } .dress-card .turnrow { margin-top: 6px; } .dress-card .turnrow span { flex: 1; text-align: center; } .dress-card .seg.tabs { margin: 6px 0 2px; }
     .dress-card .menu.row-menu { margin-top: 8px; } .dress-card .seg button { min-height: 34px; padding: 4px 10px; }
     .dress-card:not(.on) { transform: translate(-50%, 120%); } }
+  @media (max-height: 800px) { #p-settings { padding: 18px 30px 16px; } #p-settings h2 { margin-bottom: 6px; } #p-settings .row { margin: 3px 0; } #p-settings .seg button { min-height: 32px; padding: 3px 12px; } #p-settings .menu { margin-top: 8px; } #p-settings .keys { margin-top: 4px; } }
+  .book-card { width: min(640px, 94vw); } .bookin { max-height: min(56vh, 520px); overflow: auto; padding-right: 10px; outline: none; position: relative; }
+  .bookin h3 { margin: 16px 0 6px; font-size: 14px; letter-spacing: .12em; color: #8a3a26; } .bookin h3:first-child { margin-top: 0; }
+  .bookin .bk { padding: 7px 0 8px; border-bottom: 1px dashed rgba(74,46,26,.25); } .bookin .bk b { font-size: 18px; } .bookin .bk p { margin: 2px 0 0; font-size: 15px; line-height: 1.6; word-break: keep-all; }
+  .bookin .bk.now b { color: #b8432e; } .bookin .tip { font-size: 13px; opacity: .7; margin: 4px 0; } .bookin .own { font-size: 15px; word-break: keep-all; }
+  .pps { display: flex; flex-wrap: wrap; gap: 7px; } .pp { width: 34px; height: 40px; display: grid; place-items: center; color: #fff8e6; font-weight: 700; font-size: 18px; transform: rotate(-2deg); box-shadow: 0 2px 3px rgba(70,40,16,.3); text-shadow: 0 1px 2px rgba(40,20,8,.55); } .pp:nth-child(even) { transform: rotate(2.4deg); } .pp.no { background: none; box-shadow: none; border: 1.5px dashed rgba(74,46,26,.4); box-sizing: border-box; }
   .menu { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
   .menu.row-menu { flex-direction: row; flex-wrap: wrap; margin-top: 16px; }
   .opt { font: inherit; font-size: 20px; font-weight: 700; color: #3c2412; letter-spacing: .06em; min-height: 46px; padding: 8px 22px 9px; cursor: pointer;
@@ -192,7 +205,8 @@
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "papercraft/": "./" } }</script>
 </head>
 <body>
-<div class="hint" id="hint">방향키 이동 &nbsp;·&nbsp; 스페이스 말 걸기 · 공격 · 열매 따기 &nbsp;·&nbsp; E 산딸기 먹기 &nbsp;·&nbsp; M 지도 &nbsp;·&nbsp; 드래그로 둘러보기</div>
+<div class="weakedge"></div>
+<div class="hint" id="hint">방향키 이동 &nbsp;·&nbsp; 스페이스 말 걸기 · 공격 · 열매 따기 &nbsp;·&nbsp; Shift 비켜서기 &nbsp;·&nbsp; E 산딸기 먹기 &nbsp;·&nbsp; M 지도 &nbsp;·&nbsp; 드래그로 둘러보기</div>
 <!-- 종이 과수원: a pop-up papercraft wandering RPG (three.js). harness.js is the papercraft skill's fixed harness;
      scene.js is this world and its game. Serve this folder over http and open index.html.
      ?capture ?test ?still ?diag=key ?ss=2 -->

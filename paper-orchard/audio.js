@@ -1,5 +1,5 @@
 // Paper Orchard's music and sound effects.
-// Music: four small scores, composed here and played by WebAudio synth voices (a music box, a wooden flute, a plucked
+// Music: thirteen small scores, composed here and played by WebAudio synth voices (a music box, a wooden flute, a plucked
 // lute, pizzicato bass, a soft pad, low strings, a horn, hand drums), scheduled a little ahead of the clock so they
 // loop without a seam. Effects: short recordings in sfx/ (made for this game), decoded once the page may play sound.
 // One AudioContext, shared with the harness's paper sounds: it exists after the first key or click (browsers ask so).
@@ -104,6 +104,77 @@ function scoreCave() {
 // the end: the waltz again, slower, the box alone with the pad (after the orchard is saved)
 function scoreEnd() { const s = scoreTitle(); return { ...s, bpm: 70, ev: s.ev.filter((e) => e.inst !== 'harp') }; }
 
+// ---- a tune for each country of the book. The orchard's waltz comes back in three of them: in minor by night, bare on
+// the blank page, and danced by everyone at the winter table.
+const tune = (inst, src, v, up = 0) => line(src, v).map(([t, m, d, vel]) => ({ t, inst, m: m + up, d, v: vel }));
+const under = (ev, ch, f) => { for (const c of ch) f(c, (inst, b, m, d, v) => ev.push({ t: c.at + b, inst, m, d, v })); return ev; };
+// the wood: E dorian, a lute picking in six, the flute low and curious
+function scoreWood() {
+  const beats = 6, ch = chords('Em D Em A Em G D Em C G Am Em C D Em Em', beats);
+  const ev = tune('flute', `E4:2 G4:1 B4:3 | A4:2 F#4:1 D4:3 | E4:2 G4:1 B4:2 D5:1 | C#5:3 A4:3 | B4:2 E5:1 D5:2 B4:1 | D5:2 B4:1 G4:3 | A4:1 B4:1 A4:1 F#4:2 D4:1 | E4:4 r:2 |
+    E5:2 D5:1 C5:2 G4:1 | B4:3 G4:3 | C5:2 B4:1 A4:2 C5:1 | B4:4 r:2 | G4:1 A4:1 C5:1 E5:2 C5:1 | D5:2 A4:1 F#4:2 A4:1 | G4:2 F#4:1 E4:3 | E4:4 r:2`, 0.75);
+  under(ev, ch, (c, put) => { put('pizz', 0, near(c.root, 40), 0.8, 0.62); put('pizz', 3, near(c.tones[2], 43), 0.8, 0.42); [0, 1, 2, 1, 2, 1].forEach((k, i) => put('lute', i, near(c.tones[k], 55), 0.7, i % 3 ? 0.2 : 0.3)); put('pad', 0, near(c.tones[1], 55), c.len, 0.14); put('brush', 2, 0, 0.1, 0.2); put('brush', 5, 0, 0.1, 0.26); });
+  return { bpm: 176, len: 16 * beats, ev };
+}
+// the marsh: G minor, a slow lilt; a harp like rings on water, a far horn, a box that blinks like fireflies
+function scoreMarsh() {
+  const beats = 4, ch = chords('Gm Gm Eb F Gm Cm D Gm', beats);
+  const ev = tune('horn', `r:1 D4:1 G4:1.5 A4:.5 | Bb4:3 A4:1 | G4:2 Eb4:1 G4:1 | F4:3 r:1 | r:1 D4:1 G4:1 Bb4:1 | C5:2 Bb4:.5 A4:.5 G4:1 | A4:2 F#4:2 | G4:3 r:1`, 0.5);
+  under(ev, ch, (c, put) => { put('bass', 0, near(c.root, 36), 2.4, 0.6); [0, 1, 2, 1].forEach((k, i) => put('harp', i + 0.5, near(c.tones[k], i === 2 ? 67 : 58), 1, 0.3)); put('pad', 0, near(c.tones[1], 53), c.len, 0.2); put('pad', 0, near(c.tones[2], 56), c.len, 0.16); put('taiko', 0, 0, 0.3, 0.16); });
+  [[3.5, 'D6'], [6.5, 'G6'], [11.5, 'Bb5'], [14.5, 'C6'], [18.5, 'D6'], [23, 'Eb6'], [27.5, 'F#5'], [30.5, 'G6']].forEach(([t, n]) => ev.push({ t, inst: 'box', m: midi(n), d: 0.5, v: 0.24 }));
+  return { bpm: 72, len: 8 * beats, ev };
+}
+// the snow: D major, wide and still; the music box over a long pad, a flute that answers like a bird
+function scoreSnow() {
+  const beats = 4, ch = chords('D A Bm F#m G D Em A D A Bm G D G/A D D', beats);
+  const ev = tune('box', `F#5:2 A5:1 D6:1 | C#6:3 A5:1 | B5:2 D6:1 F#5:1 | A5:3 r:1 | B5:1 G5:1 D5:1 G5:1 | F#5:3 r:1 | G5:1 E5:1 B4:1 E5:1 | E5:3 r:1 |
+    F#5:2 A5:1 D6:1 | E6:3 C#6:1 | D6:2 B5:1 F#5:1 | G5:3 r:1 | A5:1 F#5:1 D5:1 F#5:1 | G5:1 B5:1 A5:1 C#5:1 | D5:4 | r:4`, 0.62);
+  ev.push(...tune('flute', `r:14 F#5:1 E5:1 | r:4 | r:1 A4:1 D5:2 | r:4 | r:1 A4:1 C#5:2 | r:12 | r:1 D5:.5 E5:.5 D5:1 B4:1 | r:8 | r:1 F#4:1 A4:1 D5:1 | D5:3 r:1`, 0.42));
+  under(ev, ch, (c, put) => { put('bass', 0, near(c.root, 38), c.len * 0.8, 0.45); put('pad', 0, near(c.tones[1], 57), c.len, 0.24); put('pad', 0, near(c.tones[2], 60), c.len, 0.2); for (let b = 1; b < c.len; b += 1) put('harp', b, near(c.tones[b % 3], 62), 0.8, 0.16); });
+  return { bpm: 84, len: 16 * beats, ev };
+}
+// the giant's hollow: C mixolydian, a heavy, good-natured step; the horn and the drum walk, the lute strums above
+function scoreHollow() {
+  const beats = 4, ch = chords('C C Bb F C Am Bb C', beats);
+  const ev = tune('horn', `C4:1.5 E4:.5 G4:2 | A4:1 G4:1 E4:2 | F4:1.5 D4:.5 Bb3:1 D4:1 | C4:3 r:1 | E4:1 G4:1 C5:2 | A4:1.5 G4:.5 E4:1 C4:1 | D4:1 F4:1 Bb4:1 A4:1 | G4:3 r:1`, 0.62);
+  under(ev, ch, (c, put) => { [[0, c.root, 0.8], [2, c.tones[2], 0.6]].forEach(([b, m, v]) => { put('pizz', b, near(m, 36), 0.9, v); put('taiko', b, 0, 0.3, v * 0.5); }); for (const b of [1, 2.5, 3]) c.tones.slice(0, 3).forEach((p, k) => put('lute', b + k * 0.03, near(p, 52), 0.5, 0.26)); put('pad', 0, near(c.tones[1], 52), c.len, 0.16); put('brush', 1.5, 0, 0.1, 0.24); put('brush', 3.5, 0, 0.1, 0.3); });
+  return { bpm: 92, len: 8 * beats, ev };
+}
+// by night, and when somebody is missed: the waltz in D minor, slowly, the box alone and one low voice under it
+function scoreNight() {
+  const beats = 3, ch = chords('Dm Bb Gm A Dm F Gm A Bb F Gm Dm Bb Gm/A Dm Dm', beats);
+  const ev = tune('box', `A4:2 F4:1 | F4:1.5 E4:.5 D4:1 | G4:2 Bb4:1 | A4:3 | A4:1 D5:1 F5:1 | C5:2 A4:1 | Bb4:1 G4:1 D4:1 | E4:3 |
+    F5:2 D5:1 | C5:1.5 Bb4:.5 A4:1 | Bb4:1 A4:1 G4:1 | F4:3 | D4:1 F4:1 Bb4:1 | G4:1.5 A4:.5 C#4:1 | D4:3 | r:3`, 0.7, 12);
+  under(ev, ch, (c, put) => { put('bass', 0, near(c.root, 38), c.len * 0.8, 0.4); put('pad', 0, near(c.tones[1], 53), c.len, 0.24); put('pad', 0, near(c.tones[2], 57), c.len, 0.18); if (c.len > 2) put('harp', 2, near(c.tones[2], 62), 0.8, 0.2); });
+  return { bpm: 60, len: 16 * beats, ev };
+}
+// the blank page: the waltz with most of it rubbed out, each phrase left hanging for a while
+function scoreWhite() {
+  const beats = 3, ch = chords('F F Dm Dm Bb Bb C C F F Am Am Bb C F F', beats);
+  const ev = tune('box', `C5:2 A4:1 | r:3 | D5:1.5 C5:.5 A4:1 | r:3 | Bb4:2 D5:1 | r:3 | C5:3 | r:3 | A4:1 C5:1 F5:1 | r:3 | E5:2 C5:1 | r:3 | D5:1 Bb4:1 F4:1 | G4:3 | A4:3 | r:3`, 0.6, 12);
+  under(ev, ch, (c, put) => { if ((c.at / 3) % 2 === 0) { put('pad', 0, near(c.root, 53), 6, 0.2); put('pad', 0, near(c.tones[2], 60), 6, 0.2); } else put('harp', 1, near(c.tones[1], 69), 1, 0.16); });
+  return { bpm: 66, len: 16 * beats, ev };
+}
+// the great duels: C minor, faster than the chief's, the horn calling over running strings and a box striking the off-beats
+function scoreBoss() {
+  const beats = 4, ch = chords('Cm Cm Ab Bb Cm Eb Fm G Ab Bb Cm Cm Fm Cm/G Cm G', beats);
+  const ev = tune('horn', `C5:1 G4:.5 C5:.5 Eb5:2 | D5:1 C5:1 G4:2 | C5:1 Ab4:.5 C5:.5 Eb5:2 | D5:2 F5:2 | G5:1.5 F5:.5 Eb5:1 C5:1 | Bb4:1 Eb5:1 G5:2 | Ab5:1.5 G5:.5 F5:1 C5:1 | D5:2 B4:2 |
+    Eb5:1 C5:1 Ab4:1 C5:1 | F5:1 D5:1 Bb4:1 D5:1 | G5:3 Eb5:1 | C5:2 G4:2 | F5:1 Ab5:1 C5:1 F5:1 | Eb5:1 C5:1 D5:1 B4:1 | C5:3 r:1 | r:1 G4:1 B4:1 D5:1`, 0.72, -12);
+  under(ev, ch, (c, put) => { const r = near(c.root, 36), pat = [0, 12, 0, 7, 0, 12, 7, 12]; for (let k = 0; k < c.len * 2; k++) put('strings', k * 0.5, r + pat[k % 8], 0.42, k % 4 ? 0.48 : 0.75); put('pad', 0, near(c.tones[1], 55), c.len, 0.2); for (let b = 0.5; b < c.len; b += 1) put('box', b, near(c.tones[Math.floor(b) % 3], 72), 0.3, 0.13);
+    for (const [b, kind, v] of [[0, 'taiko', 1], [0.75, 'taiko', 0.5], [1, 'snare', 0.42], [1.5, 'taiko', 0.65], [2, 'taiko', 0.9], [3, 'snare', 0.55], [3.5, 'snare', 0.3]]) if (b < c.len) put(kind, b, 0, 0.3, v); });
+  return { bpm: 150, len: 16 * beats, ev };
+}
+// the winter table: the waltz at a dancing pace, with everyone playing
+function scoreFeast() {
+  const s = scoreTitle(), ev = s.ev.filter((e) => e.inst !== 'bass'), ch = chords('F Dm Bb C F Am Bb/C F Dm Bb F C Bb C F F', 3);
+  for (const e of s.ev) if (e.inst === 'box' && e.t < 48) ev.push({ ...e, inst: e.t < 24 ? 'flute' : 'horn', m: e.m - 12, v: e.t < 24 ? 0.5 : 0.36 });
+  under(ev, ch, (c, put) => { put('pizz', 0, near(c.root, 41), 0.8, 0.75); put('taiko', 0, 0, 0.3, 0.3); for (let b = 1; b < c.len; b++) { c.tones.slice(0, 3).forEach((p, k) => put('lute', b + k * 0.02, near(p, 57), 0.4, 0.24)); put('brush', b, 0, 0.1, 0.4); } });
+  return { bpm: 132, len: 48, ev };
+}
+const SCORE = { title: scoreTitle, field: scoreField, battle: scoreBattle, cave: scoreCave, end: scoreEnd, wood: scoreWood, marsh: scoreMarsh, snow: scoreSnow, hollow: scoreHollow, night: scoreNight, white: scoreWhite, boss: scoreBoss, feast: scoreFeast };
+const LOUD = { white: 2.1, marsh: 1.35, snow: 1.3, night: 1.2, feast: 0.75 };   // measured, so that no border makes the music jump
+export const scores = () => Object.fromEntries(Object.entries(SCORE).map(([k, f]) => { const s = f(), g = LOUD[k] || 1; return [k, g === 1 ? s : { ...s, ev: s.ev.map((e) => ({ ...e, v: e.v * g })) }]; }));
+
 const JINGLES = {   // [beat, note, beats, instrument, velocity], at a fixed tempo
   quest: { bpm: 220, ev: [[0, 'G5', 1, 'box', 0.8], [1, 'B5', 1, 'box', 0.8], [2, 'D6', 1, 'box', 0.8], [3, 'G6', 3, 'box', 0.9], [3, 'G4', 3, 'pad', 0.3], [3, 'D5', 3, 'pad', 0.25]] },
   win: { bpm: 150, ev: [[0, 'C5', 0.5, 'horn', 0.8], [0.5, 'E5', 0.5, 'horn', 0.8], [1, 'G5', 0.5, 'horn', 0.85], [1.5, 'C6', 2.5, 'horn', 0.9], [1.5, 'C6', 2, 'box', 0.7], [1.5, 'G5', 2, 'box', 0.5], [1.5, 'C3', 2.5, 'pizz', 0.8], [1.5, 'E4', 2.5, 'pad', 0.3], [1.5, 'G4', 2.5, 'pad', 0.3], [0, 'C3', 0.3, 'taiko', 0.7], [1.5, 'C3', 0.3, 'taiko', 0.9]] },
@@ -199,7 +270,7 @@ export function createAudio(H) {
   };
 
   // ---- the music player: a lookahead scheduler, crossfading between scores -------------------------------------------------
-  const SCORES = { title: scoreTitle(), field: scoreField(), battle: scoreBattle(), cave: scoreCave(), end: scoreEnd() };
+  const SCORES = scores();
   let cur = null, want = null, timer = 0;
   function startScore(name) {
     const s = SCORES[name]; if (!s) return;

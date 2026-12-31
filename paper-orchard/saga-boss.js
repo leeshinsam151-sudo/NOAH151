@@ -3,7 +3,7 @@
 // slammed; then its head), the rusty scissors (run into the stumps), the eraser golem (no blow hurts it: it wears itself
 // down on the rough stones), the mirror double (led under the paint), and Bini (who is not to be beaten but coloured in).
 export function bosses({ X, S, H, THREE, K, prop, kill, moveTo, ringAt, inSwing, spawn, loose, sp, dist, face, done, walk }) {
-  const hurt = (n = 1) => X.hurtHero({ B: { dmg: n } }), blow = () => 1 + (X.G.power - 1) * 0.5, maxHp = (n) => Math.ceil(n * X.DF().beastHp);
+  const hurt = (n = 1) => X.hurtHero({ B: { dmg: n } }), blow = () => 1 + (X.G.power - 1) * 0.5 + (X.spinning() ? 0.5 : 0) + (X.G.counter > X.G.t ? 0.5 : 0), maxHp = (n) => Math.ceil(n * X.DF().beastHp);
   const go = (x, z) => ({ x, z }), bar = (hp, max, n = 8) => '■'.repeat(Math.max(0, Math.ceil(hp / max * n))) + '□'.repeat(n - Math.max(0, Math.ceil(hp / max * n)));
   // a rig: several poses of one card on one body
   function rig(names, ppu = 34) {

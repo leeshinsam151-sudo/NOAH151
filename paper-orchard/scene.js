@@ -37,6 +37,8 @@ import { createLife } from 'papercraft/lib/paper-life.js';
 import { createHarness, MOODS } from './harness.js';
 import { createAudio } from './audio.js';
 import { sagaPieces, PAPER_COL } from './saga-pieces.js';
+import { createFeel } from './feel.js';
+import { bookPage } from './book.js';
 import { createSaga, printWhite, inWhiteBox, SAGA_BEASTS, SAGA_VOICE } from './saga.js';
 
 const { shade, mix, rgba } = P2;
@@ -1747,7 +1749,37 @@ function stamp(key, n, make, opts = {}) {
   if (!stamps.has(key)) { const save = rnd; rnd = P2.rng(key.length * 977 + n * 31 + key.charCodeAt(0)); const list = []; for (let i = 0; i < n; i++) { const [pts, paint] = make(i); const mat = H.printed(pts, paint, opts); for (const m of mat) m.userData.shared = true; list.push({ pts, mat }); } stamps.set(key, list); rnd = save; }
   const list = stamps.get(key); return list[Math.floor(rnd() * list.length)];
 }
-const popup = (pts, paint, o) => H.popup(pts, paint, o);
+// a torn window in the tall cards that stand before her: when the lens cannot ease round them (deep in a wood) the near
+// trees open round her like a page torn by hand, a pale rim of core along the tear; elsewhere they stay whole
+const PEEK = { at: { value: new H.THREE.Vector4(0, 0, 0, 0) }, k: 0 };   // x, y, radius in pixels; w: her depth from the lens
+function peekable(mats) {
+  for (const m of [].concat(mats || [])) {
+    if (!m || m.userData.peek || !m.onBeforeCompile) continue; m.userData.peek = true;
+    const was = m.onBeforeCompile, key = m.customProgramCacheKey?.() || '';
+    m.onBeforeCompile = (sh, r) => {
+      was(sh, r); sh.uniforms.uPeek = PEEK.at;
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', `uniform vec4 uPeek;
+void main() {
+  float peekRim = 0.0;
+  if ( uPeek.z > 1.0 && vViewPosition.z < uPeek.w ) {
+    vec2 pq = ( gl_FragCoord.xy - uPeek.xy ) / uPeek.z; float pa = atan( pq.y, pq.x );
+    float pr = 0.93 + 0.045 * sin( pa * 5.0 + 0.7 ) + 0.03 * sin( pa * 11.0 + 2.1 ) + 0.016 * sin( pa * 27.0 );
+    float pd = length( pq * vec2( 1.12, 0.92 ) ); if ( pd < pr ) discard;
+    peekRim = 1.0 - smoothstep( pr + 0.045, pr + 0.075 + 0.02 * sin( pa * 19.0 ), pd );
+  }`).replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.86, 0.79, 0.65 ), peekRim );');
+    };
+    m.customProgramCacheKey = () => key + '-peek';
+  }
+}
+function peekStep(dt, on) {
+  PEEK.k += ((on ? 1 : 0) - PEEK.k) * (1 - Math.exp(-dt * (on ? 9 : 6))); if (!on && PEEK.k < 0.02) { PEEK.k = 0; PEEK.at.value.z = 0; return; }
+  const p = H.hero.group.position, cam = H.camera, sz = H.renderer.getDrawingBufferSize(_pk2); cam.updateMatrixWorld();
+  _pk.set(p.x, p.y + 1.7, p.z).applyMatrix4(cam.matrixWorldInverse); const depth = -_pk.z;
+  const px = sz.y / 2 / Math.tan(cam.fov * Math.PI / 360) / depth; _pk.applyMatrix4(cam.projectionMatrix);
+  PEEK.at.value.set((_pk.x * 0.5 + 0.5) * sz.x, (_pk.y * 0.5 + 0.5) * sz.y, px * 2.7 * PEEK.k, depth - 0.7);
+}
+const _pk = new H.THREE.Vector3(), _pk2 = new H.THREE.Vector2();
+const popup = (pts, paint, o) => { if (o?.sight && o.materials) peekable(o.materials); return H.popup(pts, paint, o); };
 const card = (key, n, make, x, z, o = {}) => { const s = stamp(key, n, make); return popup(s.pts, null, { materials: s.mat, x, z, ...o }); };
 
 // ---- streaming: a big page is never all standing. Scenery registers where it stands and how to make it (later); the
@@ -3119,7 +3151,7 @@ const G = { hp: 5, maxHp: 5, bonusHp: 0, power: 1, boots: false, region: 'orchar
   dead: false, deadT: 0, won: false, armed: false, flights: [], flinch: 0, t: 0, playT: 0, quest: 'meet', talk: null,
   mode: 'title', started: false, name: '채집꾼' };
 // settings: sound, the camera's height and distance, the lens, difficulty (kept between visits when storage allows)
-const SET0 = { sound: true, music: true, volume: 0.8, height: 'mid', dist: 'mid', blur: 'mid', quality: 'auto', diff: 'normal' };
+const SET0 = { sound: true, music: true, volume: 0.8, height: 'mid', dist: 'mid', blur: 'mid', quality: 'auto', diff: 'normal', text: 'mid' };
 const S = { ...SET0, ...(store.get(SET_KEY, {}) || {}) };
 const DIFF = { easy: { hp: 2, beastHp: 1, speed: 0.85, cool: 1.35, name: '쉬움' }, normal: { hp: 0, beastHp: 1, speed: 1, cool: 1, name: '보통' }, hard: { hp: -1, beastHp: 1.5, speed: 1.12, cool: 0.8, name: '어려움' } };
 const DF = () => DIFF[S.diff] || DIFF.normal;
@@ -3219,13 +3251,14 @@ const noteEl = document.createElement('div'); noteEl.className = 'note';
 if (!Q.has('capture') || Q.has('ledger')) document.body.append(ledger, sheet, talkEl, noteEl);
 const $ = (id) => ledger.querySelector('#' + id);
 const arrowEl = $('arrow');
+const owned = () => [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리', G.pearl && '늪 진주', G.ffjar && '반딧불이 병', G.roll && '데굴 구르기', G.bell && '산양 방울', G.snowbag && '눈 주머니', G.mitts && '털장갑', G.shell && '등딱지 방패', G.necklace && '도토리 목걸이'].filter(Boolean);
 function ui(bump = null) {
   const hearts = $('hearts');
   if (hearts.children.length !== G.maxHp) hearts.innerHTML = heartSVG.repeat(G.maxHp);
   hearts.querySelectorAll('svg').forEach((s, i) => s.classList.toggle('lost', i >= G.hp));
   for (const k of Object.keys(NAME)) { const el = $('n-' + k); el.textContent = G.bag[k]; el.parentElement.classList.toggle('want', (G.quest === 'fruit' && NEED[k] > G.bag[k]) || (G.quest === 'apple' && k === 'apple' && G.bag.apple < NEED_APPLE)); }
   const q = saga.S.ready ? saga.ledger() : { title: QUEST[G.quest].title, prog: QUEST[G.quest].prog() }; $('qtitle').textContent = q.title; $('qprog').innerHTML = q.prog;
-  $('qstaff').textContent = [G.power > 3 ? '수정 지팡이' : G.power > 2 ? '거인의 돌 지팡이' : G.power > 1 && '참나무 지팡이', G.boots && '갈대 장화', G.lantern && '등불', G.charm && '얼음 부적', G.pouch && '도깨비 주머니', G.ride && '독수리 깃털', G.scarf && '솜털 목도리', G.whistle && '두루미 피리', G.pearl && '늪 진주', G.ffjar && '반딧불이 병', G.roll && '데굴 구르기', G.bell && '산양 방울', G.snowbag && '눈 주머니', G.mitts && '털장갑', G.shell && '등딱지 방패', G.necklace && '도토리 목걸이'].filter(Boolean).join(' · ');
+  $('qstaff').textContent = owned()[0] || '';
   { const mq = MQUEST[G.mine] || MQUEST.none, el = $('side3'); el.style.display = mineLive() ? '' : 'none'; $('stitle3').textContent = mq.title; $('sprog3').textContent = mq.prog(); }
   { const wq = WQUEST[G.gob] || WQUEST.none, el = $('side5'); el.style.display = gobLive() ? '' : 'none'; $('stitle5').textContent = wq.title; $('sprog5').textContent = wq.prog(); }
   { const kq = KQUEST[G.frog] || KQUEST.none, el = $('side7'); el.style.display = frogLive() ? '' : 'none'; $('stitle7').textContent = kq.title; $('sprog7').textContent = kq.prog(); }
@@ -3238,7 +3271,7 @@ function ui(bump = null) {
   $('region').textContent = (saga.S.ready ? `${saga.ledger().tag} · ` : '') + (REGION_NAME[G.region] || '');
   { const gq = GQUEST[G.giant], el = $('side2'); el.style.display = giantLive() ? '' : 'none'; $('stitle2').textContent = gq.title; $('sprog2').textContent = gq.prog(); }
   { const fq = FQUEST[G.farm], el = $('side'); el.style.display = G.farm === 'done' || !G.seen?.farm ? 'none' : ''; $('stitle').textContent = fq.title; $('sprog').textContent = fq.prog(); }
-  for (const k of FARM_ITEMS) $('n-' + k).parentElement.style.display = G.farm === 'meet' && !G.bag[k] ? 'none' : '';
+  { const ask = saga.S.ready ? saga.cur().need || {} : {}; let n = 0; for (const k of Object.keys(NAME)) { const el = $('n-' + k).parentElement, want = el.classList.contains('want') || ask[k] > G.bag[k]; el.classList.toggle('want', !!want); const on = G.bag[k] > 0 || want; el.style.display = on ? '' : 'none'; n += on; } ledger.querySelector('.bag').style.display = n ? '' : 'none'; ledger.querySelector('.bag').nextElementSibling.style.display = n ? '' : 'none'; }
   if (bump) { const el = $(bump)?.closest('.item, .quest, .hearts'); if (el) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); } }
 }
 function showSheet(html) { sheet.innerHTML = `<div class="neat">${html}</div>`; sheet.classList.add('on'); }
@@ -3614,7 +3647,7 @@ function strikeGiant(p) {
   if (Math.hypot(p.x - GIANT_HOME[0], p.z - GIANT_HOME[1]) > 5.4) return 0;
   const q = rig.root.position;
   if (GS.mode === 'dizzy') {
-    GS.hp -= G.power; GS.hurt = 0.3; ui('sprog2');
+    GS.hp -= POW(); GS.hurt = 0.3; ui('sprog2');
     burst(p.x + (q.x - p.x) * 0.4, 2.2, p.z + (q.z - p.z) * 0.4, [GC.trousers, GC.skin, C.cream], 12);
     AU.sfx('hit', { vol: 0.95, rate: 0.8 }); sound(0.3, false); if (Math.random() < 0.5) sfxAt('giant_groan', q, { vol: 0.6, rate: 1.25 });
     if (GS.hp <= 0) giantFalls();
@@ -3911,7 +3944,7 @@ function witchHome() {
 function strikeWitch(p) {
   if (G.tale !== 'witchFight' || !['idle', 'cast'].includes(WS.mode)) return 0;
   const q = witchAt(); if (Math.hypot(p.x - q.x, p.z - q.z) > 3.8) return 0;
-  WS.hp -= G.power; WS.hurt = 0.3; WS.hits++; ui('sprog4'); save.soon();
+  WS.hp -= POW(); WS.hurt = 0.3; WS.hits++; ui('sprog4'); save.soon();
   burst(q.x, 2, q.z, ['#5d6b4a', '#7a5a8a', C.cream], 12); AU.sfx('hit', { vol: 0.9 }); sfxAt('witch_hurt', q, { vol: 0.8 });
   if (WS.hp <= 0) { witchFalls(); return 1; }
   if (!WS.half && WS.hp <= WITCH_MAX() / 2) {
@@ -4030,7 +4063,7 @@ function strikeSpirit(p) {
   }
   if (Math.hypot(SPIRIT.x - p.x, SPIRIT.z - p.z) > 4.3) return 0;
   if (SS.bare > 0) {
-    SS.hp -= G.power; SS.hurt = 0.3; ui('sprog4'); AU.sfx('hit', { vol: 0.9, rate: 1.15 }); burst(SPIRIT.x, 1.6, SPIRIT.z, ['#ffffff', '#9fc6dc', '#5fd0ff'], 14);
+    SS.hp -= POW(); SS.hurt = 0.3; ui('sprog4'); AU.sfx('hit', { vol: 0.9, rate: 1.15 }); burst(SPIRIT.x, 1.6, SPIRIT.z, ['#ffffff', '#9fc6dc', '#5fd0ff'], 14);
     if (Math.random() < 0.5) sfxAt('spirit_wail', SPIRIT, { vol: 0.5, rate: 1.5 });
     if (SS.hp <= 0) spiritCalms();
   } else {
@@ -4224,7 +4257,7 @@ function gobFalls() {
 function strikeChief(p) {
   if (G.gob !== 'gobFight' || CB.mode !== 'up') return 0;
   const q = chiefAt(); if (Math.hypot(p.x - q.x, p.z - q.z) > 3.9) return 0;
-  CB.hp -= G.power; CB.hurt = 0.3; CB.popHits++; ui('sprog5'); save.soon();
+  CB.hp -= POW(); CB.hurt = 0.3; CB.popHits++; ui('sprog5'); save.soon();
   burst(q.x, 2.2, q.z, ['#6f9a3e', '#e0a33a', C.cream], 12); AU.sfx('hit', { vol: 0.9 }); sfxAt('goblin_hurt', q, { vol: 0.9, rate: 0.72 });
   if (CB.hp <= 0) { gobFalls(); return 1; }
   if (!CB.half && CB.hp <= CHIEF2_MAX() / 2) {
@@ -4348,7 +4381,7 @@ function eagleCalms() {
 function strikeEagle(p) {
   if (G.gob !== 'eagleFight' || ES.mode !== 'stuck') return 0;
   if (Math.hypot(p.x - ES.x, p.z - ES.z) > 4.4) return 0;
-  ES.hp -= G.power; ES.hurt = 0.3; ui('sprog5'); save.soon();
+  ES.hp -= POW(); ES.hurt = 0.3; ui('sprog5'); save.soon();
   AU.sfx('hit', { vol: 0.9 }); sfxAt('eagle_hurt', ES, { vol: 0.85 }); burst(ES.x, 2.0, ES.z, ['#5a3a22', '#c79a4e', C.cream], 14);
   if (ES.hp <= 0) { eagleCalms(); return 1; }
   if (!ES.half && ES.hp <= EAGLE_MAX() / 2) { ES.half = true; note('<small>끼에에엑!</small>독수리가 깃털을 흩뿌린다! 갈색 고리를 피해요', 3.4); }
@@ -4645,7 +4678,7 @@ function strikeOwl(p) {
     if (!OS.told) { OS.told = true; note('<small>퍽! 부엉이가 눈밭에 처박혔다</small>지금이에요, 어지러워할 때 때려요', 2.8); }
   } else if (OS.mode !== 'tumble' || d > 4.4) return 0;
   else if (++OS.knocks >= 3) OS.t = Math.max(OS.t, 2.6 * DF().cool);   // the third blow on the ground: she shakes it off and is up
-  OS.hp -= G.power; OS.hurt = 0.3; ui('sprog6'); save.soon();
+  OS.hp -= POW(); OS.hurt = 0.3; ui('sprog6'); save.soon();
   AU.sfx('hit', { vol: 0.9 }); sfxAt('owl_hurt', OS, { vol: 0.8, rate: 1.1 }); burst(OS.x, 1.6, OS.z, ['#ffffff', '#e4ecf0', '#f2c23a'], 12);
   if (OS.hp <= 0) { owlCalms(); return 1; }
   if (!OS.half && OS.hp <= OWL_MAX() / 2) { OS.half = true; note('<small>부우엉!</small>눈보라가 거세진다! 부엉이가 두 번씩 내리꽂혀요', 3.4); }
@@ -4990,7 +5023,7 @@ function strikeMarsh(p) {
   if (G.frog !== 'fishFight') return hit;
   if (FS.mode === 'dazed' && Math.hypot(p.x - FS.x, p.z - FS.z) < 4.8) {
     if (++FS.knocks >= 3) FS.t = Math.max(FS.t, 3.0 * DF().cool);   // the third blow: he shakes it off and rolls over
-    FS.hp -= G.power; FS.hurt = 0.3; ui('sprog7'); save.soon();
+    FS.hp -= POW(); FS.hurt = 0.3; ui('sprog7'); save.soon();
     AU.sfx('hit', { vol: 0.9 }); sfxAt('catfish_groan', FS, { vol: 0.8, rate: 1.3 }); burst(FS.x, 1.0, FS.z, ['#dfeee8', '#ffffff', '#d8cfa6'], 12);
     if (FS.hp <= 0) { fishCalms(); return 1; }
     if (!FS.half && FS.hp <= FISH_MAX() / 2) { FS.half = true; note('<small>꾸르르륵!</small>메기 대왕이 성났다! 더 빨리 헤엄치고, 깊이 숨었다 나타나요', 3.4); }
@@ -5293,7 +5326,7 @@ function strikeRock(p) {
   if (G.rock === 'rollFight') {
     if (PS.mode === 'dazed' && Math.hypot(p.x - PS.x, p.z - PS.z) < 4.2) {
       if (++PS.knocks >= 3) PS.t = Math.max(PS.t, 3.2 * DF().cool);   // the third blow: he rolls over and up
-      PS.hp -= G.power; PS.hurt = 0.3; ui('sprog8'); save.soon();
+      PS.hp -= POW(); PS.hurt = 0.3; ui('sprog8'); save.soon();
       AU.sfx('hit', { vol: 0.9 }); sfxAt('pangolin_grunt', PS, { vol: 0.8, rate: 1.3 }); burst(PS.x, 1.0, PS.z, ['#e8c4b0', '#ffffff', '#8a6440'], 12);
       if (PS.hp <= 0) { pangoCalms(); return 1; }
       if (!PS.half && PS.hp <= PANGO_MAX() / 2) { PS.half = true; note('<small>씩씩! 데굴대왕이 단단히 화가 났다</small>더 빨리 구르고, 놓치면 곧장 다시 굴러와요', 3.4); }
@@ -5396,19 +5429,20 @@ function applyRockStage() {
 // her roll (the pangolin's gift): Shift tumbles her a few steps forward, out of harm's way while she rolls
 const ROLL_TIME = 0.34, ROLL_COOL = 0.9, ROLL_SPEED = 15;
 let rollNode0 = null;
+const HOP_TIME = 0.2, HOP_COOL = 0.95, HOP_SPEED = 14;   // before that gift Shift is a quick hop aside: half as far, a blink of safety
 function heroRoll() {
-  if (!G.roll || G.dead || G.won || G.talk || G.busy || G.cine || G.rolling > 0 || G.rollT > 0 || G.mode !== 'play') return;
-  const a = heading(); G.rollDir = [Math.sin(a), Math.cos(a)]; G.rolling = ROLL_TIME; G.rollT = ROLL_COOL; G.invuln = Math.max(G.invuln, ROLL_TIME + 0.15);
-  AU.sfx('swing', { vol: 0.55, rate: 0.7 }); const p = hero(); burst(p.x, 0.4, p.z, ['#cdb48a', '#e4d6b0'], 8, 0.7);
+  if (G.dead || G.won || G.talk || G.busy || G.cine || G.rolling > 0 || G.rollT > 0 || G.mode !== 'play') return;
+  const a = heading(); G.rollDir = [Math.sin(a), Math.cos(a)]; G.hopping = !G.roll; const T = G.hopping ? HOP_TIME : ROLL_TIME; G.rolling = T; G.rollT = G.hopping ? HOP_COOL : ROLL_COOL; G.dodge = G.t + T + 0.06; G.invuln = Math.max(G.invuln, T + (G.hopping ? 0.06 : 0.15)); G.atkNext = false;
+  AU.sfx('swing', { vol: 0.55, rate: G.hopping ? 0.95 : 0.7 }); const p = hero(); burst(p.x, 0.4, p.z, ['#cdb48a', '#e4d6b0'], 8, 0.7);
 }
 function heroRollStep(dt) {
   if (G.rollT > 0) G.rollT -= dt;
   const node = H.hero?.pivot.children[0]; if (!node) return;
   rollNode0 ??= node.position.clone();
   if (G.rolling > 0) {
-    G.rolling -= dt; const k = Math.min(1, 1 - Math.max(0, G.rolling) / ROLL_TIME), th = ease(k) * Math.PI * 2, c = 1.5;
-    H.heroWind = { x: G.rollDir[0] * ROLL_SPEED, z: G.rollDir[1] * ROLL_SPEED };
-    node.rotation.x = th; node.position.set(rollNode0.x, rollNode0.y + c * (1 - Math.cos(th)) + Math.sin(k * Math.PI) * 0.35, rollNode0.z - c * Math.sin(th));
+    G.rolling -= dt; const hop = G.hopping, k = Math.min(1, 1 - Math.max(0, G.rolling) / (hop ? HOP_TIME : ROLL_TIME)), th = hop ? 0 : ease(k) * Math.PI * 2, c = 1.5, sp = hop ? HOP_SPEED : ROLL_SPEED;
+    { const h = G.stop > 0 ? 0.06 : 1; H.heroWind = { x: G.rollDir[0] * sp * h, z: G.rollDir[1] * sp * h }; }
+    node.rotation.x = hop ? 0.22 * Math.sin(k * Math.PI) : th; node.position.set(rollNode0.x, rollNode0.y + c * (1 - Math.cos(th)) + Math.sin(k * Math.PI) * (hop ? 0.8 : 0.35), rollNode0.z - c * Math.sin(th));
     if (G.rolling <= 0) { H.heroWind = null; node.rotation.x = 0; node.position.copy(rollNode0); const p = hero(); burst(p.x, 0.3, p.z, ['#cdb48a', '#e4d6b0'], 6, 0.6); }
   }
 }
@@ -5439,9 +5473,9 @@ const SAY_PANGO = {
     '나는 저 돌무더기 밑에 사는 <b>천산갑 데굴대왕</b>이다. 이 울림돌 노래는… 사실 내 <b>자장가</b>였어. 바람이 노래를 불러 주면 둥글게 말고 쿨쿨 잤지.',
     '그런데 돌들이 노래를 잊은 뒤로 도무지 잠이 안 오는 거야. 그래서 골짜기를 데굴데굴 굴러다니며 심술을 부렸지.',
     '오늘 갑자기 노래가 들리길래, 누가 내 돌을 훔쳐 가는 줄 알고 달려 나왔단다. …미안하다.',
-    '노래를 돌려준 답례로 내 <b>구르기 비법</b>을 알려 주마. 몸을 동그랗게 말고 데굴! 구르는 동안엔 아무것도 너를 다치게 못 해. <small>데굴 구르기 · Shift 키로 앞으로 재빨리 굴러요 (구르는 동안 다치지 않아요)</small>'],
+    '노래를 돌려준 답례로 내 <b>구르기 비법</b>을 알려 주마. 몸을 동그랗게 말고 데굴! 구르는 동안엔 아무것도 너를 다치게 못 해. <small>데굴 구르기 · Shift 키가 폴짝 비켜서기 대신 멀리 구르기로 바뀌어요 (구르는 동안 다치지 않아요)</small>'],
     then: () => { G.roll = true; ui('qstaff'); setRock('back'); sfxAt('pangolin_roll', PS, { vol: 0.6, rate: 1.2 });
-      note('<small>데굴대왕의 선물</small>데굴 구르기 · Shift 키로 앞으로 굴러요', 4.2); setTimeout(() => note(`<small>골짜기의 울림돌</small>${RQUEST.back.title}`, 3.4), 4300); } }),
+      note('<small>데굴대왕의 선물</small>데굴 구르기 · 이제 Shift 키로 훨씬 멀리 굴러요', 4.2); setTimeout(() => note(`<small>골짜기의 울림돌</small>${RQUEST.back.title}`, 3.4), 4300); } }),
   back: () => ({ lines: ['산양 영감에게 가 보거라. 나는 여기서… 하아암… 한숨 자련다.'] }),
   done: () => ({ lines: ['쿨… 쿨… 음냐, 자장가가 좋구나…'] }),
 };
@@ -5675,7 +5709,7 @@ function strikeSnow(p) {
     const d = Math.hypot(p.x - MM.x, p.z - MM.z);
     if (MM.mode === 'down' && d < MAM_R + 2.4) {
       if (++MM.knocks >= 3) MM.t = Math.max(MM.t, 3.4 * DF().cool);   // the third blow: he heaves himself up
-      MM.hp -= G.power; MM.hurt = 0.3; ui('sprog9'); save.soon();
+      MM.hp -= POW(); MM.hurt = 0.3; ui('sprog9'); save.soon();
       AU.sfx('hit', { vol: 0.9 }); sfxAt('mammoth_groan', MM, { vol: 0.7, rate: 1.2 }); burst(MM.x + MM.flip * 2, 2.6, MM.z, ['#8a6448', '#ffffff', '#ffe25a'], 12);
       if (MM.hp <= 0) { mamCalms(); return 1; }
       if (!MM.half && MM.hp <= MAM_MAX() / 2) { MM.half = true; note('<small>뿌우우우! 뭉게가 단단히 화가 났다</small>더 빨리 움직이고, 눈보라가 더 세져요', 3.4); }
@@ -6022,7 +6056,7 @@ function strikeOak(p) {
     const d = Math.hypot(p.x - M.x, p.z - M.z);
     if (M.mode === 'down' && d < 4.2) {
       if (++M.knocks >= 3) M.t = Math.max(M.t, 3.6 * DF().cool);   // the third blow: he rocks himself over
-      M.hp -= G.power; M.hurt = 0.3; ui('sprog10'); save.soon();
+      M.hp -= POW(); M.hurt = 0.3; ui('sprog10'); save.soon();
       AU.sfx('hit', { vol: 0.9 }); sfxAt('beetle_snap', M, { vol: 0.5, rate: 1.5 }); burst(M.x, 1.8, M.z, ['#7a5236', '#e0962a', '#ffe25a'], 12);
       if (M.hp <= 0) { beetleCalms(); return 1; }
       if (!M.half && M.hp <= BEETLE_MAX() / 2) { M.half = true; note('<small>부우웅! 뿔대장이 단단히 화가 났다</small>연달아 내리꽂고, 땅울림이 더 멀리 퍼져요', 3.4); }
@@ -6180,24 +6214,45 @@ function legendStep(t, dt, p, alive) { mineStep(t, dt, p, alive); witchStep(t, d
 
 let talkWho = null;
 // a talk of the long story: words with someone, or on their own (Galpi's, the page's)
-function talkWith(who, o) { talkWho = who; G.talk = { ...o, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who)); }
+function talkWith(who, o) { talkWho = who; G.talk = { ...o, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); if (!typing()) AU.blips(5, VOICE(who)); }
 function startTalk(who = nearestNpc()) {
   if (!who || G.mode !== 'play') return;   // a talk due a moment after a fight waits if she has opened the menu: a step closer and the space bar start it
   const sg = saga.talkOf(who); if (sg === 'said') return; if (sg) { talkWith(who, sg); return; }
   const s = who === toriNpc ? (SAY_TORI[G.oak] || SAY_TORI.done)() : who === beetleNpc ? (SAY_BEETLE[G.oak] || SAY_BEETLE.done)() : who === kidNpc ? (SAY_KID[G.mam] || SAY_KID.done)() : who === mamNpc ? (SAY_MAM[G.mam] || SAY_MAM.done)() : who === goatNpc ? (SAY_GOAT[G.rock] || SAY_GOAT.done)() : who === pangoNpc ? (SAY_PANGO[G.rock] || SAY_PANGO.done)() : who === toadNpc ? (SAY_TOAD[G.frog] || SAY_TOAD.done)() : who === fishNpc ? (SAY_FISH[G.frog] || SAY_FISH.done)() : who === craneNpc ? (SAY_CRANE[G.crane] || SAY_CRANE.done)() : who === owlNpc ? (SAY_OWL[G.crane] || SAY_OWL.done)() : who === gobNpc ? (SAY_GOB[G.gob] || SAY_GOB.done)() : who === eagleNpc ? (SAY_EAGLE[G.gob] || SAY_EAGLE.done)() : who === witchNpc ? (SAY_WITCH[G.tale] || SAY_WITCH.done)() : who === spiritNpc ? (SAY_SPIRIT[G.tale] || SAY_SPIRIT.done)() : who === giantNpc ? SAY_BIG[G.giant]?.() : who === ranger ? (SAY_RANGER[G.giant] || RANGER_IDLE)() : who === farmer ? (SAY_FARM[G.farm] || FARM_IDLE)() : who === fisher ? (SAY_FISHER[G.quest] || FISHER_IDLE)() : SAY[G.quest]?.(); if (!s) return;
   talkWho = who; if (who === giantNpc) who.who = GNAME();
-  G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); AU.blips(5, VOICE(who));
+  G.talk = { ...s, i: 0 }; dispatchEvent(new Event('blur')); showTalk(); closeShot('talk', talkShot(who)); sound(0.12, true); if (!typing()) AU.blips(5, VOICE(who));
 }
 const VOICE = (who) => (who?.id === 'galpi' || who?.id === 'galpiC' ? 95 : who?.p ? 76 : who === toriNpc ? 98 : who === beetleNpc ? 38 : who === kidNpc ? 96 : who === mamNpc ? 34 : who === goatNpc ? 60 : who === pangoNpc ? 50 : who === toadNpc ? 46 : who === fishNpc ? 34 : who === craneNpc ? 82 : who === owlNpc ? 54 : who === gobNpc ? 90 : who === eagleNpc ? 62 : who === witchNpc ? 78 : who === spiritNpc ? 86 : who === fisher ? 58 : who === farmer ? 66 : who === giantNpc ? 40 : who === ranger ? 70 : 74);
 const choosing = () => G.talk?.choices && G.talk.i === G.talk.lines.length - 1;
+// the words come one after another, as if read aloud; Space first finishes the line, then turns it
+const TYPE = { n: 0, at: 0, chars: [], talk: null, i: -1, blip: 0 }, TYPE_SPEED = { slow: 22, mid: 42, off: 0 };
+const typing = () => TYPE.at < TYPE.chars.length;
+const speaker = () => (G.talk ? /^([^|<]{1,60})\|/.exec(G.talk.lines[G.talk.i])?.[1] || talkWho?.who || '과수원 할머니' : null);
+const NAME_VOICE = { 갈피: 95, 이야기: 0, 일기: 0, 편지: 0, 색종이: 0, 꼬마: 92, '과수원 할머니': 72, '어부 할아버지': 58, '농부 아저씨': 62, 몽당연필: 64, '꼬마 지우개': 90, '첫째 인형': 86, '막내 인형': 94, '도깨비 뚝딱이': 60, 바우: 38, '다람쥐 토리': 98, '먹물 문어': 52, '녹슨 가위': 50, 왕좀벌레: 44, 빈이: 91, 봄이: 91, 별이: 91, 하루: 91 };
+const lineVoice = () => { const w = speaker(), bar = /^[^|<]{1,60}\|/.test(G.talk?.lines[G.talk.i] || ''); return bar ? NAME_VOICE[w] ?? (w === NM() ? 82 : 74) : VOICE(talkWho); };
 function showTalk() {
   const ch = choosing() ? `<div class="choices">${G.talk.choices.map((c, i) => `<div class="ch${i === G.talk.sel ? ' on' : ''}">${c}</div>`).join('')}</div>` : '';
   const ln = G.talk.lines[G.talk.i], bar = /^([^|<]{1,60})\|/.exec(ln);   // '이름|말': someone else speaks this line
   talkEl.classList.toggle('told', bar?.[1] === '이야기');
-  talkEl.innerHTML = `<div class="who">${bar ? bar[1] : talkWho?.who || '과수원 할머니'}</div><div class="say">${bar ? ln.slice(bar[0].length) : ln}</div>${ch}<div class="more">${choosing() ? '↑↓ 고르기 · 스페이스' : G.talk.i < G.talk.lines.length - 1 ? '스페이스 ▸' : '스페이스 ✕'}</div>`; talkEl.classList.add('on'); }
+  talkEl.innerHTML = `<div class="who">${bar ? bar[1] : talkWho?.who || '과수원 할머니'}</div><div class="say">${bar ? ln.slice(bar[0].length) : ln}</div>${ch}<div class="more">${choosing() ? '↑↓ 고르기 · 스페이스' : G.talk.i < G.talk.lines.length - 1 ? '스페이스 ▸' : '스페이스 ✕'}</div>`;
+  talkEl.classList.add('on');
+  const fresh = TYPE.talk !== G.talk || TYPE.i !== G.talk.i; TYPE.talk = G.talk; TYPE.i = G.talk.i;
+  if (!fresh || !TYPE_SPEED[S.text]) { TYPE.chars = []; TYPE.at = 0; talkEl.classList.remove('typing'); return; }
+  // every letter is laid out from the start, unseen, so the lines never jump as they fill
+  const say = talkEl.querySelector('.say'), out = [], walk = document.createTreeWalker(say, NodeFilter.SHOW_TEXT), nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+  for (const nd of nodes) { const f = document.createDocumentFragment(); for (const word of nd.data.split(/(\s+)/)) { if (!word) continue; if (/^\s+$/.test(word)) { f.append(word); continue; } const w = document.createElement('span'); w.className = 'wd'; for (const c of word) { const q = document.createElement('i'); q.textContent = c; w.append(q); out.push(q); } f.append(w); } nd.replaceWith(f); }
+  TYPE.chars = out; TYPE.at = 0; TYPE.n = 0; TYPE.blip = 0; talkEl.classList.add('typing');
+}
+function typeStep(dt) {
+  if (!typing()) return; if (!G.talk) { TYPE.at = TYPE.chars.length; return; }
+  TYPE.n += dt * TYPE_SPEED[S.text]; const to = Math.min(TYPE.chars.length, Math.floor(TYPE.n));
+  while (TYPE.at < to) { const q = TYPE.chars[TYPE.at++]; q.className = 'v'; if (/[.!?…]/.test(q.textContent)) TYPE.n -= 5; else if (q.textContent === ',') TYPE.n -= 2.5; if (++TYPE.blip % 4 === 1) { const v = lineVoice(); if (v) AU.blips(1, v); } if (TYPE.n < TYPE.at) break; }
+  if (!typing()) talkEl.classList.remove('typing');
+}
+function typeAll() { for (const q of TYPE.chars) q.className = 'v'; TYPE.at = TYPE.chars.length; talkEl.classList.remove('typing'); }
 function nextTalk() {
   G.talk.i++;
-  if (G.talk.i < G.talk.lines.length) { showTalk(); AU.blips(4, VOICE(talkWho)); return; }
+  if (G.talk.i < G.talk.lines.length) { showTalk(); if (!typing()) AU.blips(4, lineVoice() || 60); return; }
   const then = G.talk.then, pick = G.talk.pick, sel = G.talk.sel; G.talk = null; talkEl.classList.remove('on'); then?.(); pick?.(sel);
 }
 const nearestNpc = () => npcs.find((o) => saga.wants(o) && Math.hypot(hero().x - o.x, hero().z - o.z) < (o.r || 4.6) + 0.6) || npcs.find((o) => (!o.can || o.can()) && Math.hypot(hero().x - o.x, hero().z - o.z) < (o.r || 4.6)) || null;
@@ -6385,7 +6440,7 @@ document.addEventListener('keydown', (e) => {
   if (e.target?.tagName === 'INPUT' && e.target.type === 'text') { e.stopPropagation(); return; }   // typing a name
   if (G.mode !== 'play') { if (MOVE.has(e.code)) { e.stopPropagation(); e.preventDefault(); menuKey(e); } return; }
   if (MOVE.has(e.code) || e.code === 'Space') { G.armed = true; hint?.classList.add('gone'); }
-  if (choosing() && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) { const n = G.talk.choices.length; G.talk.sel = (G.talk.sel + (e.code === 'ArrowDown' ? 1 : n - 1)) % n; showTalk(); AU.sfx('click', { vol: 0.5 }); }
+  if (choosing() && !typing() && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) { const n = G.talk.choices.length; G.talk.sel = (G.talk.sel + (e.code === 'ArrowDown' ? 1 : n - 1)) % n; showTalk(); AU.sfx('click', { vol: 0.5 }); }
   if (MOVE.has(e.code) && (G.dead || G.won || G.talk || G.busy || G.cine)) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 addEventListener('keydown', (e) => {
@@ -6400,7 +6455,7 @@ addEventListener('keydown', (e) => {
   else if (e.code === 'KeyR' && !e.repeat && G.won) location.href = location.pathname;
 });
 function space() {
-  if (G.talk) return nextTalk();
+  if (G.talk) { if (typing()) return typeAll(); return nextTalk(); }
   if (G.won && G.wonT > 1.2) return roamOn();
   if (G.dead || G.won || G.busy || G.cine || G.t < 1.6) return;
   if (nearNpc() && !saga.hot() && G.atk < 0 && !beasts.some((b) => !b.dead && !b.dormant && Math.hypot(b.h.group.position.x - hero().x, b.h.group.position.z - hero().z) < 4)) return startTalk();
@@ -6410,27 +6465,48 @@ function space() {
   act();
 }
 function act() {
-  if (G.dead || G.won || G.talk || G.atk >= 0 || G.t < 1.6) return;
-  G.atk = 0; G.atkHit = false;
-  AU.sfx('swing', { vol: 0.7, rate: 1.05 });
+  if (G.dead || G.won || G.talk || G.t < 1.6) return;
+  if (G.atk >= 0) { if (G.atk > SWING * 0.3) G.atkNext = true; return; }   // pressed a little early: the next blow follows on its own
+  G.combo = G.t - (G.atkEnd ?? -9) < 0.4 ? ((G.combo || 0) + 1) % 3 : 0; G.atk = 0; G.atkHit = false; G.atkNext = false; FEEL.swoosh.at = 0.2;
+  AU.sfx('swing', { vol: G.combo === 2 ? 0.95 : 0.7, rate: [1.05, 1.18, 0.82][G.combo] });
 }
 const SWING = 0.42;
+// three blows in a row: the third is a full turn that reaches further, all round her, and lands harder; so does the first
+// blow after a dodge at the last moment
+const spinning = () => G.combo === 2 && G.atk >= 0, POW = () => G.power + (spinning() ? 1 : 0) + (G.counter > G.t ? 1 : 0);
+const FEEL = createFeel({ H, hero: () => hero(), onHeart(q) { if (G.hp < G.maxHp) G.hp++; ui('hearts'); burst(q.x, 1.4, q.z, ['#c8452f', C.cream, '#f0b0a0'], 12, 0.9); AU.sfx('catch', { vol: 0.8 }); AU.jingle('chime', false); save.soon(); } });
 // the staff's long end rises above her hand: a wind-up (that end back), then the sweep brings it forward and down
 const swingAngle = (u) => u < 0.22 ? -0.5 * Math.sin(u / 0.22 * Math.PI / 2) : u < 0.42 ? -0.5 + 2.0 * ((u - 0.22) / 0.2) ** 1.4 : u < 0.62 ? 1.5 : 1.5 * (1 - ((u - 0.62) / 0.38) ** 0.8);
+// one heart left: the page's edge reddens, and now and then a word on how to mend
+let weakT = 0;
+function weakStep(dt) {
+  const weak = G.mode === 'play' && !G.dead && G.hp <= 1 && G.maxHp > 2; if (weak !== weakStep.was) { weakStep.was = weak; document.body.toggleAttribute('data-weak', weak); }
+  weakT -= dt; if (weak && weakT <= 0 && !G.talk && !G.cine && G.t - (weakStep.at ??= G.t) > 1.2) { weakT = 75; note(G.bag.berry > 0 ? '<small>마음이 한 칸 남았어요</small>E 키로 산딸기를 먹어요' : '<small>마음이 한 칸 남았어요</small>덤불에서 산딸기를 따 E 키로 먹어요', 3.2); } if (!weak) weakStep.at = undefined;
+}
+// which tune plays: a fight cuts in at once; the countries' own tunes wait a little, so a walk along a border never flips them
+const LAND_TUNE = { orchard: 'field', farm: 'field', brook: 'field', lake: 'field', ridge: 'wood', wood: 'wood', marsh: 'marsh', snow: 'snow', giant: 'hollow' };
+const TUNE = { now: null, want: null, t: 0 };
+function pickTune(dt, front, fight) {
+  const s = saga.S.ready ? saga.cur() : null, mood = s && (typeof s.mood === 'function' ? s.mood() : s.mood);
+  const w = front ? 'title' : G.won ? 'end' : !G.dead && saga.battle() ? 'boss' : !G.dead && fight() ? 'battle' : inMine() ? 'cave' : mood === 'winter' ? 'feast' : mood === 'night' || mood === 'sepia' || (s && ['B12', 'B13', 'C1'].includes(s.id)) ? 'night' : saga.S.w ? 'white' : LAND_TUNE[G.region] || 'field';
+  if (w !== TUNE.want) { TUNE.want = w; TUNE.t = 0; } else TUNE.t += dt;
+  const quick = !TUNE.now || ['title', 'battle', 'boss', 'end', 'cave'].includes(w) || TUNE.now === 'title' || TUNE.now === 'cave'; if (quick || TUNE.t > 3) TUNE.now = w; return TUNE.now;
+}
 function strike() {
   const p = hero(), a = heading(), fx = Math.sin(a), fz = Math.cos(a);
   let hit = 0;
   for (const b of beasts) {
     if (b.dead || b.dormant) continue;
-    const q = b.h.group.position, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), big = (b.B.scale - 1.2) * 1.4;
-    if (d > 3.9 + big || (d > 1.6 + big && (dx * fx + dz * fz) / d < 0.2)) continue;
-    hit++; b.hp -= G.power; save.soon(); b.hurt = 0.32; b.wind = -1; b.cool = Math.max(b.cool, 0.6);
-    const kb = b.B.kb ?? (b.kind === 'chief' ? 4 : 9); b.kx = dx / (d || 1) * kb; b.kz = dz / (d || 1) * kb;
+    const q = b.h.group.position, dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), big = (b.B.scale - 1.2) * 1.4, spin = spinning();
+    if (d > (spin ? 4.6 : 3.9) + big || (!spin && d > 1.6 + big && (dx * fx + dz * fz) / d < 0.2)) continue;
+    hit++; b.hp -= POW(); save.soon(); b.hurt = 0.32; b.wind = -1; b.cool = Math.max(b.cool, 0.6);
+    const kb = (b.B.kb ?? (b.kind === 'chief' ? 4 : 9)) * (spin ? 1.5 : 1); FEEL.left(b, () => (b.h.group.visible ? b.h.group.position : null), 1.5 + 1.35 * b.B.scale + (b.B.fly ? 0.6 : 0), b.hp / beastMax(b)); b.kx = dx / (d || 1) * kb; b.kz = dz / (d || 1) * kb;
     burst(q.x, 1.4, q.z, b.B.colors, 10);
     sound(0.3, false); AU.sfx('hit', { vol: 0.9 }); const [, ouch, r] = BEAST_VOICE[b.kind]; sfxAt(ouch, q, { vol: b.hp <= 0 ? 0.9 : 0.7, rate: r });
     if (b.hp <= 0) defeat(b);
   }
   hit += strikeGiant(p) + strikeWitch(p) + strikeSpirit(p) + strikeChief(p) + strikeEagle(p) + strikeOwl(p) + strikeMarsh(p) + strikeRock(p) + strikeSnow(p) + strikeOak(p) + saga.strike(p);
+  if (hit) { G.stop = spinning() || G.counter > G.t ? 0.1 : 0.055; if (spinning()) shake(0.16, 0.16); G.counter = 0; }
   if (hit && (G.quest === 'chief' || G.quest === 'bear')) ui();
   if (!hit) pickFrom(p);
 }
@@ -6440,6 +6516,7 @@ function defeat(b) {
   H.fold(b.h, false, 0.12);
   const boss = b.kind === 'chief' || b.kind === 'bear' || b.kind === 'spiderking', q = b.h.group.position; burst(q.x, 1.2, q.z, b.B.colors, boss ? 40 : 22, boss ? 2 : 1.3);
   setTimeout(() => AU.sfx('defeat', { vol: boss ? 1 : 0.75, rate: boss ? 0.8 : b.kind === 'fox' ? 1.15 : 1 }), 120);
+  if (G.hp < G.maxHp && Math.random() < (boss ? 1 : G.hp <= 2 ? 0.45 : 0.16)) FEEL.heart(q.x, q.z, b.y0);
   ui('qprog'); checkQuest(); checkFarm(); checkGiant(); checkMine(); checkGob(); ui(); save.now();
 }
 function pickFrom(p) {
@@ -6463,6 +6540,9 @@ function eat() {
   G.bag[k]--; G.hp = Math.min(G.maxHp, G.hp + (k === 'egg' && ['tusker', 'tuskerBack', 'done'].includes(G.farm) ? 2 : 1)); const p = hero(); burst(p.x, 2.6, p.z, [FRUIT[k]?.body || ITEM_COLOR[k], C.cream], 9, 0.8); AU.sfx('eat', { vol: 0.85 }); ui('n-' + k); ui('hearts');
 }
 function hurtHero(b) {
+  if (G.dodge > G.t && !G.dead && !G.talk && !(G.counter > G.t)) {   // stepped aside at the very last moment: time holds its breath, and the next blow is stronger
+    G.counter = G.t + 2.2; G.stop = 0.16; const p = hero(); burst(p.x, 2.2, p.z, ['#ffffff', '#f0c870', C.cream], 14, 1); AU.sfx('crystal_chime', { vol: 0.55, rate: 1.5 }); note('<small>아슬아슬!</small>다음 한 방이 더 세져요', 1.3);
+  }
   if (G.invuln > 0 || G.dead || G.talk) return;
   if (G.charm && Math.random() < 0.3) {   // the ice charm turns a blow aside now and then
     G.invuln = 0.8; const p = hero(); burst(p.x, 2.2, p.z, ['#ffffff', '#cfeefa', '#8fd0e8'], 12, 0.9); AU.sfx('crystal_chime', { vol: 0.6, rate: 1.3 }); return;
@@ -6511,11 +6591,17 @@ const moveBeast = (b, dx, dz) => {
 };
 // the errand arrow: from her to the goal as the camera sees it, turned in the ledger
 const nearer = (a, b) => { if (!a || !b) return a || b; const p = hero(); return Math.hypot(a.x - p.x, a.z - p.z) <= Math.hypot(b.x - p.x, b.z - p.z) ? a : b; };
+// where to: a red paper pin over the goal once it is near enough to see, and a slip of an arrow at her feet when it is far
+function goalStep(t, dt, alive) {
+  const to = G.goal, p = hero(), d = to ? Math.hypot(to.x - p.x, to.z - p.z) : 0, quiet = alive && !inMine() && !saga.battle() && !beasts.some((b) => b.alert && !b.dead && !b.dormant && Math.hypot(b.h.group.position.x - p.x, b.h.group.position.z - p.z) < 9);
+  FEEL.goal(t, dt, to, d, quiet);
+}
 function pointArrow() {
   const gTo = giantLive() ? GQUEST[G.giant].to?.() : null, fTo = G.farm !== 'meet' && G.farm !== 'done' ? FQUEST[G.farm].to?.() : null;
   const mTo = mineLive() ? MQUEST[G.mine].to?.() : null, tTo = taleLive() ? TQUEST[G.tale].to?.() : null, wTo = gobLive() && G.gob !== 'hunt' ? WQUEST[G.gob].to?.() : null, cTo = craneLive() ? CQUEST[G.crane].to?.() : null, kTo = frogLive() ? KQUEST[G.frog].to?.() : null, rTo = rockLive() ? RQUEST[G.rock].to?.() : null, nTo = mamLive() ? NQUEST[G.mam].to?.() : null, oTo = oakLive() ? OQUEST[G.oak].to?.() : null;
   const sTo = saga.target(), own = saga.leads();   // the long story's own errand leads, unless it waits on the tales
   const to = (G.region === 'mine' && mTo) || (own && sTo) || (G.region === 'marsh' && tTo) || (G.region === 'snow' && nearer(nearer(tTo, cTo), nTo)) || (G.region === 'marsh' && kTo) || (G.region === 'wood' && nearer(wTo, oTo)) || (G.region === 'giant' && nearer(gTo, rTo)) || sTo || gTo || tTo || wTo || cTo || kTo || rTo || nTo || oTo || mTo || fTo;
+  G.goal = to || null;
   if (!to || !arrowEl) { if (arrowEl) arrowEl.style.opacity = 0; return; }
   const p = hero(); _a.set(p.x, p.y + 1, p.z).project(H.camera); _b.set(to.x, 1, to.z).project(H.camera);
   const ang = Math.atan2((_b.x - _a.x) * H.camera.aspect, _b.y - _a.y), d = Math.hypot(to.x - p.x, to.z - p.z);
@@ -6523,10 +6609,11 @@ function pointArrow() {
   arrowEl.style.opacity = d < 5 ? 0.35 : 1;
 }
 H.onStep((t, dt) => {
-  G.t = t;
+  G.t = t; typeStep(dt); const dt0 = dt; if (G.stop > 0) { G.stop -= dt; dt *= 0.06; }   // a landed blow: the game holds still for a blink
   if (lazy) { stream(); warmTextures(); }
+  if (H.hero) peekStep(dt, G.mode === 'play' && !!H.heroHidden && !G.busy && !CS.on);
   { const front = G.mode !== 'play' && G.mode !== 'pause', out = !front;
-    AU.music(front ? 'title' : G.won ? 'end' : ((G.quest === 'chief' || G.quest === 'bear') || (G.giant === 'fight' && GS.mode !== 'sleep' && Math.hypot(hero().x - GIANT_HOME[0], hero().z - GIANT_HOME[1]) < 40) || legendBattle() || saga.battle()) && !G.dead ? 'battle' : inMine() ? 'cave' : saga.S.w ? 'title' : 'field'); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won && !saga.S.w, inMine() ? 'cave' : 'field'); }
+    AU.music(pickTune(dt, front, () => (G.quest === 'chief' || G.quest === 'bear') || (G.giant === 'fight' && GS.mode !== 'sleep' && Math.hypot(hero().x - GIANT_HOME[0], hero().z - GIANT_HOME[1]) < 40) || legendBattle() || saga.battle())); AU.duck(G.mode === 'pause' ? 0.45 : 1); AU.setAmbience(out && !G.won && !saga.S.w, inMine() ? 'cave' : 'field'); }
   if (noteT > 0) { noteT -= dt; if (noteT <= 0) noteEl.classList.remove('on'); }
   mapStep(t, dt);
   if (!H.hero) return;
@@ -6554,9 +6641,10 @@ H.onStep((t, dt) => {
   // the staff swing and its strike
   if (G.atk >= 0) {
     G.atk += dt; const u = Math.min(1, G.atk / SWING);
-    heroDollNode.userData.swing(swingAngle(u));
+    heroDollNode.userData.swing(swingAngle(u)); const by = G.combo === 2 ? -6.283 * Math.min(1, Math.max(0, u - 0.12) / 0.6) : (G.combo ? -1 : 1) * 0.45 * Math.sin(Math.min(1, u * 1.3) * Math.PI * 2); heroDollNode.userData.body.rotation.y = u >= 1 ? 0 : by;
+    if (FEEL.swoosh.at && u >= FEEL.swoosh.at) { FEEL.swoosh.at = 0; FEEL.swoosh(G.combo, heading()); }
     if (!G.atkHit && u >= 0.42) { G.atkHit = true; strike(); }
-    if (u >= 1) { G.atk = -1; heroDollNode.userData.swing(0); }
+    if (u >= 1) { G.atk = -1; G.atkEnd = G.t; heroDollNode.userData.swing(0); if (G.atkNext && !G.dead) { G.atkNext = false; act(); } }
   }
   if (G.calm > 0) G.calm -= dt;   // just woken: the beasts by her bed let her get her bearings
   if (G.flinch > 0) { G.flinch = Math.max(0, G.flinch - dt); heroDollNode.userData.body.rotation.z = Math.sin(G.flinch * 30) * 0.12 * (G.flinch / 0.45); }
@@ -6584,7 +6672,7 @@ H.onStep((t, dt) => {
         if (b.wind < b.B.windup) b.tilt = 0.16 * b.face;
         else { if (!b.lunged) { b.lunged = true; sfxAt('lunge', q, { vol: 0.8, rate: b.kind === 'chief' || b.kind === 'bear' ? 0.75 : b.kind === 'fox' ? 1.2 : 1 }); } const k = (b.wind - b.B.windup) / 0.18; if (d > 1.3) { vx = dx / d * 11; vz = dz / d * 11; } b.tilt = -0.14 * b.face; if (k >= 1) { if (d < b.B.reach + 0.8) hurtHero(b); b.wind = -1; b.cool = b.B.cool * DF().cool; } }
       } else if (d > b.B.reach) { vx = dx / d * b.B.speed * DF().speed; vz = dz / d * b.B.speed * DF().speed; sp = 1; }
-      else if (b.cool <= 0) { b.wind = 0; b.lunged = false; }
+      else if (b.cool <= 0) { b.wind = 0; b.lunged = false; FEEL.mark(() => (b.dead || b.wind < 0 ? null : q), 1.7 + 1.35 * b.B.scale, b.B.windup + 0.1); }
     } else {                                                // roam: amble to a spot near the den, pause, again
       b.wind = -1; if (d > b.B.aggro + 4) b.alert = false;
       if (b.pause > 0) b.pause -= dt;
@@ -6611,6 +6699,7 @@ H.onStep((t, dt) => {
   giantStep(t, dt, p, alive);
   legendStep(t, dt, p, alive);
   saga.step(t, dt, p, alive, MS.k);
+  FEEL.step(t, dt, alive); weakStep(dt0); goalStep(t, dt0, alive);
   // fruit in flight: a hop, a flight to just above her head, a spin, shrink away at the end
   for (let i = G.flights.length - 1; i >= 0; i--) {
     const f = G.flights[i]; f.t += dt; const u = Math.min(1, f.t / 0.7);
@@ -6650,6 +6739,7 @@ const readSave = () => { const d = store.get(SAVE_KEY, null); return d && d.v ==
 function applySave(d) {
   const n0 = (v, hi) => Math.max(0, Math.min(hi, Math.floor(+v) || 0));   // a hand-edited or damaged save: counts stay small whole numbers
   G.quest = d.quest; for (const k of Object.keys(G.bag)) G.bag[k] = n0(d.bag?.[k], 999); G.bonusHp = n0(d.bonusHp, 20); G.power = Math.max(1, n0(d.power, 4)); G.picked = d.picked | 0; G.taken = d.taken | 0;
+  FEEL.clear(); G.counter = 0; G.stop = 0; G.atkNext = false;
   G.playT = +d.playT || 0; G.toldFruit = !!d.toldFruit;
   G.giant = GQUEST[d.giant] ? d.giant : 'none'; G.toldFeast = !!d.toldFeast; if (G.giant === 'freed') G.giant = 'feast';
   G.farm = FQUEST[d.farm] ? d.farm : 'meet'; G.toldRabbit = !!d.toldRabbit; G.toldEgg = !!d.toldEgg; G.ended = !!d.ended;
@@ -6905,10 +6995,11 @@ front.innerHTML = `
     <div class="row"><span>카메라 거리</span>${seg('dist', [['near', '가깝게'], ['mid', '보통'], ['far', '멀리']])}</div>
     <div class="row"><span>렌즈 흐림</span>${seg('blur', [['strong', '강하게'], ['mid', '보통'], ['soft', '약하게']])}</div>
     <div class="row"><span>화질</span>${seg('quality', [['auto', '자동'], ['high', '선명하게'], ['low', '가볍게']])}</div>
+    <div class="row"><span>대화 글자</span>${seg('text', [['slow', '천천히'], ['mid', '보통'], ['off', '한 번에']])}</div>
     <div class="row"><span>난이도</span>${seg('diff', [['easy', '쉬움'], ['normal', '보통'], ['hard', '어려움']])}</div>
     <details class="help"><summary>조작법</summary><ul>
       <li><b>방향키</b> 걷기</li><li><b>M</b> 지도 크게 · 작게 · 숨기기 (지도를 눌러도 커져요)</li><li><b>스페이스</b> 말 걸기 · 지팡이 휘두르기 · 열매 따기</li>
-      <li><b>E</b> 산딸기 먹기 (마음 1칸)</li><li><b>Q</b> 두루미 피리 불기 (받은 뒤)</li><li><b>Shift</b> 데굴 구르기 (배운 뒤)</li><li><b>F</b> 눈뭉치 던지기 (배운 뒤)</li><li><b>Esc</b> 잠깐 쉬기 메뉴</li><li><b>드래그</b> 둘러보기</li></ul></details>
+      <li><b>E</b> 산딸기 먹기 (마음 1칸)</li><li><b>Q</b> 두루미 피리 불기 (받은 뒤)</li><li><b>Shift</b> 폴짝 비켜서기 (배우면 데굴 구르기)</li><li><b>F</b> 눈뭉치 던지기 (배운 뒤)</li><li><b>Esc</b> 잠깐 쉬기 메뉴</li><li><b>드래그</b> 둘러보기</li></ul></details>
     <nav class="menu row-menu"><button type="button" class="opt" data-act="back">돌아가기</button></nav>
   </section>
   <section class="panel dress-card" id="p-dress">
@@ -6932,11 +7023,16 @@ front.innerHTML = `
     <h2>잠깐 쉬기</h2>
     <nav class="menu">
       <button type="button" class="opt" data-act="resume">계속하기</button>
+      <button type="button" class="opt" data-act="book">이야기 책</button>
       <button type="button" class="opt" data-act="dress">꾸미기</button>
       <button type="button" class="opt" data-act="settings">환경 설정</button>
       <button type="button" class="opt" data-act="to-title">저장하고 표지로</button>
     </nav>
     <div class="keys" id="saved"></div>
+  </section>
+  <section class="panel sheet-card book-card" id="p-book">
+    <h2>이야기 책</h2><div class="bookin" tabindex="-1"></div>
+    <nav class="menu row-menu"><button type="button" class="opt" data-act="back">돌아가기</button></nav>
   </section>
   <button type="button" class="pausebtn" data-act="pause" aria-label="잠깐 쉬기 메뉴">≡</button>
   <div class="curtain"></div>`;
@@ -6990,6 +7086,7 @@ function act2(a) {
     else { const d = readSave(); if (d) turn(() => { G.started = true; releaseCamera(); applySave(d); setMode('play'); note(`<small>이어 하기</small>${saga.ledger().title}`, 3.4); }); }
   }
   else if (a === 'settings') { back = G.mode === 'pause' ? 'pause' : 'title'; syncPanels(); show('settings'); }
+  else if (a === 'book') { back = 'pause'; const bk = panel('book').querySelector('.bookin'); bk.innerHTML = bookPage({ saga, G, TALES, owned, played: G.playT }); show('book'); const now = bk.querySelector('.now'); bk.scrollTop = now ? now.offsetTop - bk.clientHeight / 2 : 1e5; }
   else if (a === 'back') { syncPanels(); show(back); }
   else if (a === 'story-next') { dressFrom = 'new'; spin = shown = 0; syncPanels(); setMode('dress'); }
   else if (a === 'dress') { dressFrom = 'pause'; spin = shown = 0; syncPanels(); turn(() => { holdCamera(); setMode('dress'); }); }
@@ -7018,6 +7115,7 @@ function menuKey(e) {
   const items = [...pane.querySelectorAll('button.opt:not([disabled]), .seg, .swatches, input')].filter((el) => el.offsetParent !== null);
   const at = items.findIndex((el) => el === document.activeElement || el.contains(document.activeElement));
   const up = e.code === 'ArrowUp' || e.code === 'KeyW', down = e.code === 'ArrowDown' || e.code === 'KeyS';
+  if ((up || down) && pane.id === 'p-book') { pane.querySelector('.bookin').scrollBy({ top: down ? 90 : -90, behavior: 'smooth' }); return; }
   if (up || down) { const n = items[(at + (down ? 1 : -1) + items.length) % items.length] || items[0]; (n.matches('.seg, .swatches') ? n.querySelector('[aria-pressed=true]') || n.querySelector('button') : n).focus(); return; }
   const row = items[at];
   if (row?.type === 'range') { row.value = +row.value + (e.code === 'ArrowRight' || e.code === 'KeyD' ? 5 : -5); row.dispatchEvent(new Event('input')); return; }
@@ -7061,7 +7159,7 @@ const TALES = [
 ].map((t) => ({ ...t, col: PAPER_COL[t.id] }));
 const QORD = Object.keys(QUEST);
 saga.bind({
-  G, H, AU, QUEST, NAME, TALES, NM, DF, note, burst, sfxAt, shake, sound, ui, save, hero, heading, beastMax, talkWith, fruitTo, legendBattle, decal, SHADOW_GEO, hurtHero, closeShot, bossShot, win, look, makeDoll: heroDoll,
+  G, H, AU, QUEST, NAME, TALES, NM, DF, spinning, FEEL, speaker, note, burst, sfxAt, shake, sound, ui, save, hero, heading, beastMax, talkWith, fruitTo, legendBattle, decal, SHADOW_GEO, hurtHero, closeShot, bossShot, win, look, makeDoll: heroDoll,
   stream: (all) => { if (lazy) stream(all); }, questAt: (id) => QORD.indexOf(G.quest) >= QORD.indexOf(id), granny: () => npc, partner: () => talkWho, hideAgain, curtain,
   mk: ([pts, paint], seed, ppu = 40) => { const m = makeCard(pts, { paint, paper: H.paper, thickness: 0.08, edgeWidth: 0.05, pxPerUnit: ppu, folds: [], back: 'mirror', seed }); m.castShadow = true; return m; },
   pieces: { fTori: squirrelPiece, fFarmer: farmerPiece, fToad: toadPiece, fGob: gobChiefPiece, fSpirit: () => spiritPiece('calm', true), fGiant: () => giantHead('kind'), fCrane: cranePiece, fGoat: goatPiece, fRanger: rangerPiece, fHare: hareKidPiece, fWitch: witchPiece },
@@ -7081,5 +7179,5 @@ if (capture || Q.has('play') || flags.TEST) {
 window.__game = { saga, TALES, H, AU, turnTo: (a) => { spin = shown = a; },  G, S, beasts, sources, npc: () => npc, fisher: () => fisher, farmer: () => farmer, npcs, farmAct, critters, sprouts, eggs: () => eggs, FQUEST, roamOn, win, GS, GQUEST, setGiant, giantAct, rig: () => rig, ranger: () => ranger, giantNpc: () => giantNpc, tremor, applyGiantStage, thornSpot, REGION, act, space, strike, eat, ui, setQuest, startTalk, nextTalk, hurtHero, QUEST, act2, look, rebuildHero, save, applySave, readSave,
   OS, CQUEST, setCrane, chicks, applySnowStage, blowWhistle, craneNpc: () => craneNpc, owlNpc: () => owlNpc, owlRig: () => owlRig, craneH: () => craneH, chicksHome, followers, FS, KQUEST, setFrog, swarms, lanterns, frogs, applyMarshStage, strikeMarsh, BK, JAY, ACORNS, OAKS, SPRINGS, LOGB, OAK, OQUEST, setOak, applyOakStage, strikeOak, shakeOak, fellTree, toriNpc: () => toriNpc, beetleNpc: () => beetleNpc, beetleRig: () => beetleRig, MM, SM, BALLS, SHOTS, NQUEST, setMam, applySnowmanStage, strikeSnow, throwSnow, kickBall, YARD, SITE, kidNpc: () => kidNpc, mamNpc: () => mamNpc, mamRig: () => mamRig, hareH: () => hareH, snowman: () => snowman, PS, SONG, RQUEST, setRock, ringStones, applyRockStage, strikeRock, tapStone, heroRoll, RING, STONES, goatNpc: () => goatNpc, pangoNpc: () => pangoNpc, pangoRig: () => pangoRig, goatH: () => goatH, toadNpc: () => toadNpc, fishNpc: () => fishNpc, fishRig: () => fishRig, POOL, LANTERN_A, poolAt,
   CB, ES, WQUEST, setGob, checkGob, applyWoodStage, WAKE_AT, saveNow: () => save.now(), eagleFly, gobLurkers, gobCrew, gobStumps, gobNpc: () => gobNpc, eagleNpc: () => eagleNpc, gobH: () => gobH, eagleRig: () => eagleRig, campEgg: () => campEgg, nestEgg: () => nestEgg,
-  showLine: (o) => { G.talk = o; showTalk(); }, MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
+  FEEL, hurt: hurtHero, showLine: (o) => { G.talk = o; showTalk(); }, MINE, MAZE, mineChests: () => mineChests, mineAct, setMine, MQUEST, WS, SS, setTale, TQUEST, witchNpc: () => witchNpc, spiritNpc: () => spiritNpc, witchH: () => witchH, spiritRig: () => spiritRig, applyLegendStage, travel, legendBattle, MS, heroAt: () => ({ x: hero().x, z: hero().z }) };
 

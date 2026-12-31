@@ -390,13 +390,12 @@ export function createSaga(E) {
   // the cast stand as cards that face the page, nod while they speak; the granny lies in her bed while she sleeps
   function castStep(t, dt, p) {
     for (const o of onStage.values()) {
-      const g = o.h.group, talking = X.G.talk && dist(p, o) < 9 && X.G.talk.lines?.length && wantsOr(o), want = p.x >= o.x ? 1 : -1; if (Math.hypot(o.x - p.x, o.z - p.z) > 60) continue;
+      const g = o.h.group, talking = X.G.talk && dist(p, o) < 14 && X.speaker() === val(o.who), want = p.x >= o.x ? 1 : -1; if (Math.hypot(o.x - p.x, o.z - p.z) > 60) continue;
       face(o.h, o.x, o.z); g.rotation.z = Math.sin(t * (talking ? 8 : 1.6) + o.bob) * (talking ? 0.035 : 0.015); g.position.y = o.y0 + (talking ? Math.abs(Math.sin(t * 8)) * 0.1 : 0);
       if (o.turns) { o.flipS += (want - o.flipS) * (1 - Math.exp(-dt * 10)); o.h.pivot.scale.x = Math.abs(o.flipS) < 0.3 ? 0.3 * want : o.flipS; }
     }
     const gr = X.granny?.(); if (gr) gr.h.group.visible = !(at('B12') && !at('M12'));
   }
-  const wantsOr = (o) => wants(o) || !!o.idle;
 
   // ---- the light of the chapter ---------------------------------------------------------------------------------------------------
   let bg0 = null; const BG = new THREE.Color('#f3efe4');

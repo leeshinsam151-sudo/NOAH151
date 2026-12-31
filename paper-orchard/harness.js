@@ -814,6 +814,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       if (checkT <= 0 || force) {
         const st = force ? 0 : AS.interval; checkT = AS.interval;
         const baseN = assistBlocked(0, 0), hidden = baseN >= 2;
+        H.heroHidden = hidden && (Math.abs(aYaw) + Math.abs(aPitch) < 0.5 || assistBlocked(aYaw, aPitch) >= 2);   // still behind it from where the lens stands: a game may open a view (scene.js, PEEK)
         if (hidden) { occT += st; clearT = 0; } else { clearT += st; occT = 0; }
         if (gYaw === 0 && gPitch === 0) { if (hidden && (force || occT >= AS.delay)) assistPick(baseN); }
         else if (!hidden) { if (clearT >= AS.release) { gYaw = 0; gPitch = 0; } }
